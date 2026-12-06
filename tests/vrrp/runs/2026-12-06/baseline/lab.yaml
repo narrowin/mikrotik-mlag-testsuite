@@ -1,0 +1,27 @@
+start_deadline_s: 120
+state:
+  - name: Both routers run RouterOS 7.24.7 and reach the WAN host
+    checks:
+      - {device: primary, check: version, expected: "7.24.7"}
+      - {device: backup, check: version, expected: "7.24.7"}
+      - device: primary
+        check: ping
+        params: {dest: 198.51.100.10, count: 3}
+        expected: {reachable: true}
+      - device: backup
+        check: ping
+        params: {dest: 198.51.100.10, count: 3}
+        expected: {reachable: true}
+  - name: The primary is VRRP master and the backup is ready to take over
+    checks:
+      - device: primary
+        check: property
+        params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: master}
+        expected: true
+      - device: backup
+        check: property
+        params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: backup}
+        expected: true
+streams:
+  - {name: gateway, from: 'client:lan', to: '192.0.2.254'}
+  - {name: routed, from: 'client:lan', to: 'service:wan'}

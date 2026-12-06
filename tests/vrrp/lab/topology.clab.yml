@@ -1,0 +1,41 @@
+name: vrrp
+mgmt:
+  network: vrrp-mgmt
+  ipv4-subnet: 172.30.121.0/24
+  external-access: false
+topology:
+  kinds:
+    mikrotik_chr:
+      image: mikrotik/chr:7.24.7@sha256:d2680bc94819f1a5ba7f3ad076510a3121e0da16f22119817bafcf69ff54c2a5
+    linux:
+      image: mlag-host:local
+  nodes:
+    primary:
+      kind: mikrotik_chr
+      startup-config: primary.rsc
+    backup:
+      kind: mikrotik_chr
+      startup-config: backup.rsc
+    client:
+      kind: linux
+      exec:
+        - ip link add lan type bridge
+        - ip link set eth1 master lan
+        - ip link set eth2 master lan
+        - ip link set lan up
+        - ip addr add 192.0.2.10/24 dev lan
+        - ip route add 198.51.100.10/32 via 192.0.2.254
+    service:
+      kind: linux
+      exec:
+        - ip link add wan type bridge
+        - ip link set eth1 master wan
+        - ip link set eth2 master wan
+        - ip link set wan up
+        - ip addr add 198.51.100.10/24 dev wan
+  links:
+    # Containerlab eth1 and eth2 are RouterOS ether2 and ether3.
+    - endpoints: [primary:eth1, client:eth1]
+    - endpoints: [backup:eth1, client:eth2]
+    - endpoints: [primary:eth2, service:eth1]
+    - endpoints: [backup:eth2, service:eth2]
