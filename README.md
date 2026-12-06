@@ -80,7 +80,7 @@ sudo tests/shared/containerlab destroy -t tests/small/lab/topology.clab.yml --cl
 
 The suite uses our [public CHR image and qualified containerlab clients](https://github.com/narrowin/mikrotik-mlag-testsuite/releases/tag/chr-startup-hooks-7.26beta7-20261127). Every topology pins the image by digest. `tests/shared/containerlab` downloads the ARM64 or AMD64 client, verifies its pinned SHA-256 and caches it. It leaves the installed containerlab unchanged.
 
-The suite pins a [qualified Networka source artifact](vendor/README.md) with tc NIC discovery. The kind supplies tc data connections, management provisioning and Linux IPv6 suppression. The labs require no QEMU wrapper, bridge-learning workaround or custom CHR mounts. Historical results retain the image and client used for those runs; they are not reclassified as results of this stack.
+The suite pins Networka to its `main` branch, and `uv.lock` fixes the commit ([Networka ADR 0025](https://narrowin.github.io/networka/adr/0025-a-lab-repository-pins-networka-to-main-and-its-lock-file-fixes-the-commit/)); `uv lock --upgrade-package networka` moves it. The live runs of 28 November 2026 used Networka 0.5.2+chr.5, a source archive of Networka commit `8b504ba`, which is on `main`. The kind supplies tc data connections, management provisioning and Linux IPv6 suppression. The labs require no QEMU wrapper, bridge-learning workaround or custom CHR mounts. Historical results retain the image and client used for those runs; they are not reclassified as results of this stack.
 
 ### GitHub Codespaces and the dev container
 
