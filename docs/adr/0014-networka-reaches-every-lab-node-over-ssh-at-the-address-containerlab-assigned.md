@@ -8,7 +8,7 @@ Networka reads device state and runs commands on every testable node over SSH, s
 The Linux host image in `tests/shared/host.Dockerfile` runs `sshd` for that reason.
 A lab's `devices.yml` holds only the device types and the lab logins.
 Networka takes each node's management address from the `topology-data.json` that containerlab writes when it deploys the lab.
-Host keys are neither checked nor stored: every `devices.yml` sets `ssh_known_hosts_file: /dev/null`.
+Host keys are neither checked nor stored: every lab inventory sets `ssh_strict_host_key_checking: false` for its disposable nodes.
 
 ## Why
 

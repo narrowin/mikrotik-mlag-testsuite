@@ -1,7 +1,7 @@
 # Reboot and power loss are separate tests, and a reboot is a real RouterOS reboot
 
 A reboot test runs `/system reboot` on the switch and proves a new boot from its uptime.
-A power loss test pauses the CHR guest and withdraws carrier on all its data cables, keeps it off for 20 s, then resets and resumes it and proves a fresh boot.
+A power loss test uses `containerlab stop` to stop the CHR and withdraw carrier on its data cables. It keeps the switch off for the hold in the test, then uses `containerlab start` and proves a fresh boot. Evidence format 1 used a guest pause and cold reset.
 Medium and small-mac-move have both for the MLAG primary and the MLAG secondary, and Small has the reboot.
 
 ## Why
