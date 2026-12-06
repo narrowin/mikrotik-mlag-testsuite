@@ -26,6 +26,3 @@ if [ "$port" = bond0 ]; then
     # The unknown-unicast flood probe needs a fixed MAC for an address no host answers.
     ip neigh replace 10.110.0.99 lladdr 02:00:00:21:00:99 nud permanent dev bond0
 fi
-
-# start.sh waits for this file, which exists only when every line above succeeded.
-touch /run/host-setup.done

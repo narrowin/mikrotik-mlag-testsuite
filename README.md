@@ -2,7 +2,7 @@
 
 This suite measures how long traffic stops when a switch or link fails in a MikroTik MLAG pair. With multi-chassis link aggregation (MLAG), a server or switch connects to two MikroTik switches over one bonded link and stays connected when one of them fails. The suite builds virtual MLAG networks and breaks them in one way at a time. A test reboots a switch, cuts its power, cuts a link or delays or drops traffic on a link. Packet captures then show how long traffic stopped. The main finding on RouterOS 7.26beta7 is that [an MLAG bond whose bond member has no LACP partner keeps forwarding](docs/findings/mlag-bond-without-lacp-partner-keeps-forwarding.md): frames loop back to their sender, and traffic between two MLAG pairs stops while one MLAG primary reboots. All measured RouterOS behaviour is in the [findings](docs/findings/README.md).
 
-The labs run RouterOS itself. MikroTik publishes the Cloud Hosted Router (CHR) as an official container image, [`mikrotik/chr`](https://hub.docker.com/r/mikrotik/chr) on Docker Hub, for amd64 and arm64. Each container runs the full CHR in a QEMU virtual machine, so the tests exercise RouterOS's own bridge, LACP and MLAG code. Switch-chip offload on CRS hardware is not covered. Current labs use our checksum-pinned public tc/startup-hook image; its RouterOS disk is unchanged from the official 7.26beta7 image.
+The labs run RouterOS itself. MikroTik publishes the Cloud Hosted Router (CHR) as an official container image, [`mikrotik/chr`](https://hub.docker.com/r/mikrotik/chr) on Docker Hub, for amd64 and arm64. Each container runs the full CHR in a QEMU virtual machine, so the tests exercise RouterOS's own bridge, LACP and MLAG code. Switch-chip offload on CRS hardware is not covered. Every topology pins the official `mikrotik/chr:7.26beta7` image by digest.
 
 [Containerlab](https://containerlab.dev) runs that image with its [`mikrotik_chr` kind](https://containerlab.dev/manual/kinds/mikrotik_chr/). Each lab is one folder under [`tests/`](docs/tests/README.md) with a Containerlab topology, one RouterOS startup config and one YAML file per test. [Networka](https://narrowin.github.io/networka/) runs the tests with `nw test run`. It sends numbered pings every 100 ms between the test hosts and compares each stop with the limit in the test file.
 
@@ -53,11 +53,11 @@ Start with the [Small lab](tests/small/README.md): two CHRs as the MLAG pair, jo
 
 - A Linux host with Docker, sudo, tcpdump, tshark, ping, nsenter and `tc` from iproute2. On a Mac with Apple Silicon, use a Linux VM such as one in [OrbStack](https://orbstack.dev/download).
 - [uv](https://docs.astral.sh/uv/) and [Git](https://git-scm.com/install/).
-- curl, gzip and sha256sum. The shared launcher downloads our qualified containerlab client automatically.
+- Containerlab built from upstream `main`, as described in [Containerlab version](#containerlab-version).
 
 ### Run a test
 
-Run from the repository root. The launcher selects our checksum-pinned public client automatically.
+Run from the repository root.
 
 ```sh
 git clone https://github.com/narrowin/mikrotik-mlag-testsuite.git
@@ -65,13 +65,13 @@ cd mikrotik-mlag-testsuite
 sudo tests/shared/start.sh tests/small
 ```
 
-`start.sh` returns once the bond of every Linux host is up. It fails after 60 s and names the host whose bond is down.
+`start.sh` returns when containerlab has deployed the lab, while bonds and MLAG may still be forming. `nw test run` then retries the lab's state checks for up to the lab file's `start_deadline_s`, 120 s, before it starts the test.
 
-Then run the cable test and replay it. `nw test run` runs as root because it captures packets in the lab containers. `lab_nw` passes your `PATH` to sudo so that root finds uv and `tc`. It keeps the Python environment outside the checkout, so root does not own a `.venv` in it.
+Then run the cable test and replay it. `nw test run` runs as root because it captures packets in the lab containers. `lab_nw` passes your `PATH` to sudo so that root finds uv and `tc`. It drops `SSH_AUTH_SOCK`, so the switches see the lab password and not every key of a forwarded SSH agent, which RouterOS rejects with too many authentication failures. It keeps the Python environment outside the checkout, so root does not own a `.venv` in it.
 
 ```sh
 lab_nw() {
-  sudo env "PATH=/usr/sbin:/sbin:$PATH" "UV_PROJECT_ENVIRONMENT=/var/tmp/mlag-lab-venvs$PWD" \
+  sudo env -u SSH_AUTH_SOCK "PATH=/usr/sbin:/sbin:$PATH" "UV_PROJECT_ENVIRONMENT=/var/tmp/mlag-lab-venvs$PWD" \
     uv run --locked nw "$@"
 }
 mkdir -p test-results
@@ -86,18 +86,25 @@ lab_nw test replay "$RUN/bond-member-loss"
 Remove the lab when you are done.
 
 ```sh
-sudo tests/shared/containerlab destroy -t tests/small/lab/topology.clab.yml --cleanup
+sudo containerlab destroy -t tests/small/lab/topology.clab.yml --cleanup
 ```
 
 ### Containerlab version
 
-The suite uses our [public CHR image and qualified containerlab clients](https://github.com/narrowin/mikrotik-mlag-testsuite/releases/tag/chr-startup-hooks-7.26beta7-20261127). Every topology pins the image by digest. `tests/shared/containerlab` downloads the ARM64 or AMD64 client, verifies its pinned SHA-256 and caches it. It leaves the installed containerlab unchanged.
+The labs need containerlab's native `mikrotik_chr` kind from [srl-labs/containerlab#3636](https://github.com/srl-labs/containerlab/pull/3636) and its follow-ups on `main`. No release contains it yet; v0.83.0 does not. Build containerlab from upstream `main` at commit `b58232c09` or later with Go 1.26:
 
-The suite pins Networka to its `main` branch, and `uv.lock` fixes the commit ([Networka ADR 0025](https://narrowin.github.io/networka/adr/0025-a-lab-repository-pins-networka-to-main-and-its-lock-file-fixes-the-commit/)); `uv lock --upgrade-package networka` moves it. The live runs of 28 November 2026 used Networka 0.5.2+chr.5, a source archive of Networka commit `8b504ba`, which is on `main`. The kind supplies tc data connections, management provisioning and Linux IPv6 suppression. The labs require no QEMU wrapper, bridge-learning workaround or custom CHR mounts. Historical results retain the image and client used for those runs; they are not reclassified as results of this stack.
+```sh
+go install github.com/srl-labs/containerlab@b58232c09cc1ff65f206fe1a1dab770592503540
+sudo install "$(go env GOPATH)/bin/containerlab" /usr/local/bin/containerlab
+```
+
+Every topology pins the official [`mikrotik/chr`](https://hub.docker.com/r/mikrotik/chr) 7.26beta7 image by digest ([ADR 0020](docs/adr/0020-labs-run-on-upstream-containerlab-and-the-official-chr-image.md)).
+
+The suite pins Networka to its `main` branch, and `uv.lock` fixes the commit ([Networka ADR 0025](https://narrowin.github.io/networka/adr/0025-a-lab-repository-pins-networka-to-main-and-its-lock-file-fixes-the-commit/)); `uv lock --upgrade-package networka` moves it. The live runs of 28 November 2026 used Networka 0.5.2+chr.5, a source archive of Networka commit `8b504ba`, which is on `main`. The kind joins each data port to its QEMU tap through a bridge with MAC learning off that forwards LACP and LLDP, and it provisions the management address. The labs need no QEMU wrapper, bridge-learning step or custom CHR mounts. Historical results retain the image and client used for those runs; they are not reclassified as results of this stack.
 
 ### GitHub Codespaces and the dev container
 
-The [dev container](.devcontainer/devcontainer.json) has uv, tshark and Containerlab 0.83.0. A GitHub Codespace uses the same container. The shared launcher uses our published client there as well; Docker privileged-container support is required. You need a GitHub account and available Codespaces usage.
+The [dev container](.devcontainer/devcontainer.json) has uv, tshark and containerlab built from upstream `main` at commit `b58232c09`. A GitHub Codespace uses the same container. Docker privileged-container support is required. You need a GitHub account and available Codespaces usage.
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/narrowin/mikrotik-mlag-testsuite?quickstart=1)
 

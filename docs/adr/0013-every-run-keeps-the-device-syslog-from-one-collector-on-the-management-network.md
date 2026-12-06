@@ -12,6 +12,7 @@ On 2026-11-24 the operator rejected an allowlist of device addresses, because a 
 ## Consequences
 
 Every startup config names the collector's fixed address, and the collector runs a pinned rsyslog image.
+`tests/shared/rsyslog.conf` is a copy of Networka's [example collector config](https://github.com/narrowin/networka/blob/main/docs/examples/lab/rsyslog.conf), which writes the line format Networka reads.
 The pinned rsyslog image restarts in a loop when its UDP input has no port, so `tests/shared/rsyslog.conf` sets `port="514"` explicitly.
 RouterOS 7.26beta7 can leave remote logging silent after a reboot, so every startup config adds a `refresh-collector` scheduler that reselects the management VRF once its route is active.
 

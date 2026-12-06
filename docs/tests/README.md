@@ -13,7 +13,7 @@ Numerical limits are local acceptance criteria with their reason beside them; a 
 | `lab/topology.clab.yml` | Containerlab topology. It sets the lab name, its own management subnet, the pinned CHR image, the Linux hosts and the `syslog` collector node. |
 | `lab/switch.rsc` or `lab/routeros.rsc` | RouterOS startup config for every CHR, with per-node branches on `.ShortName`. It brings the lab into the state the tests need, including the spanning tree mode and remote logging to the collector. |
 | `lab/devices.yml` | Networka inventory: device types and the lab logins. Containerlab supplies the addresses. |
-| `lab/host-setup.sh` | Bonds, addresses and fixed neighbours of the Linux hosts. Containerlab runs it once per host at deploy. Its last line, `touch /run/host-setup.done`, tells `start.sh` the setup finished. |
+| `lab/host-setup.sh` | Bonds, addresses and fixed neighbours of the Linux hosts. Containerlab runs it once per host at deploy. The lab file's bond checks show whether it worked. |
 | `lab/lab.yaml` | Streams, state checks run before and after every test, and the collector file `syslog/switches.log`. The MAC-move lab has two lab files, `direct-lab.yaml` and `link-lab.yaml`. |
 | `tests/*.yaml` | One test each. The `lab` field names the lab file relative to the test file, for example `../lab/lab.yaml`. |
 
@@ -21,14 +21,14 @@ Containerlab writes the running lab to `lab/clab-<name>/`, which the root `.giti
 Two-pair strict, Small strict and the MAC-move lab use some files of another lab, as their READMEs say.
 
 Every lab uses the files in [tests/shared](../../tests/shared): the [Dockerfile](../../tests/shared/host.Dockerfile) of the host image, the collector config [rsyslog.conf](../../tests/shared/rsyslog.conf) and [start.sh](../../tests/shared/start.sh).
-`tests/shared/start.sh <lab-folder> [age]` builds the host image `mlag-host:local`, creates the collector folder and deploys the lab. It returns once every Linux host has finished its host setup and its bond is up, or fails after 60 s and names the host. Only the MAC-move lab takes the `age` profile.
+`tests/shared/start.sh <lab-folder> [age]` builds the host image `mlag-host:local`, creates the collector folder and deploys the lab. It returns when containerlab has deployed the lab, while bonds and MLAG may still be forming. `nw test run` retries the lab's state checks for up to the lab file's `start_deadline_s`, 120 s, and gives `error` if they do not pass. Only the MAC-move lab takes the `age` profile.
 
 ## Run a lab
 
 Live tests run in the OrbStack VM `mlag-external` (`orb -m mlag-external`), where the repository has the same path.
 The host needs Docker, sudo, tcpdump, tshark, ping, nsenter and `tc` from iproute2.
-`tests/shared/containerlab` selects our published ARM64/AMD64 client, verifies its SHA-256 and caches it. Every topology uses the public CHR tc image pinned by digest. The installed containerlab is unchanged.
-`uv.lock` pins a commit from Networka `main`. Networka uses `containerlab stop` and `containerlab start` for power loss, so run it with the same client used to deploy the lab. Replay historical runs with the Networka revision that recorded them if their evidence format differs. [Networka lab tests](https://narrowin.github.io/networka/lab-tests/).
+The installed `containerlab` must be built from upstream `main` at commit `b58232c09` or later, as the [root README](../../README.md#containerlab-version) describes. Every topology pins the official `mikrotik/chr` 7.26beta7 image by digest.
+`uv.lock` pins a commit from Networka `main`. Networka uses `containerlab stop` and `containerlab start` for power loss. Replay historical runs with the Networka revision that recorded them if their evidence format differs. [Networka lab tests](https://narrowin.github.io/networka/lab-tests/).
 
 Check first what is running and deployed, and touch no lab you did not start.
 
@@ -42,11 +42,8 @@ The lab inventories explicitly disable strict SSH host-key checking for disposab
 
 ```sh
 export PATH=/var/tmp/pt1-tools:$PATH  # uv 0.13.10
-CLAB="$PWD/tests/shared/containerlab"
-CLAB_BIN=$(mktemp -d)
-ln -s "$CLAB" "$CLAB_BIN/containerlab"
 lab_nw() {
-  sudo env "PATH=$CLAB_BIN:/usr/sbin:/sbin:$PATH" "UV_PROJECT_ENVIRONMENT=/var/tmp/mlag-lab-venvs$PWD" \
+  sudo env -u SSH_AUTH_SOCK "PATH=/usr/sbin:/sbin:$PATH" "UV_PROJECT_ENVIRONMENT=/var/tmp/mlag-lab-venvs$PWD" \
     uv run --locked nw "$@"
 }
 LAB=tests/small NAME=small-mlag CONFIG=tests/small/lab/devices.yml TEST=bond-member-loss
@@ -55,9 +52,7 @@ mkdir -p test-results
 RUN=$(mktemp -d test-results/run.XXXXXX)
 lab_nw test run "$LAB/tests/$TEST.yaml" --lab "$LAB/lab/clab-$NAME" --config "$CONFIG" --save "$RUN"
 lab_nw test replay "$RUN/$TEST"
-sudo "$CLAB" destroy -t "$LAB/lab/topology.clab.yml" --cleanup
-unlink "$CLAB_BIN/containerlab"
-rmdir "$CLAB_BIN"
+sudo containerlab destroy -t "$LAB/lab/topology.clab.yml" --cleanup
 ```
 
 `nw test run` exits 0 on pass, 1 on fail and 2 when the result is not verified. `nw test replay` judges the saved evidence again and exits 2 when the result differs from the saved `result.json`.
@@ -100,7 +95,7 @@ A test is a list of steps. This step from [tests/medium/tests/primary-reboot.yam
 1. Choose a new lab name and an unused management subnet `172.30.x.0/24`, with the collector at `.10`. The labs in use take 100, 101, 102, 103, 110, 111, 112, 113, 114, 115 and 120.
 2. Create the folder `tests/<lab>/` with the subfolders `lab/` and `tests/`.
 3. Write the startup config in `lab/` with `protocol-mode=none` on every bridge. Copy the remote logging and the `refresh-collector` scheduler from [tests/small/lab/switch.rsc](../../tests/small/lab/switch.rsc) and set the collector address.
-4. Write the topology, `devices.yml`, `host-setup.sh` and `lab.yaml` in `lab/`. The topology binds the collector config as `../../shared/rsyslog.conf`. In `lab.yaml`, check `stp_mode: none` on every bridge and MLAG connected on every peer.
+4. Write the topology, `devices.yml`, `host-setup.sh` and `lab.yaml` in `lab/`. The topology binds the collector config as `../../shared/rsyslog.conf`. In `lab.yaml`, check `stp_mode: none` on every bridge and MLAG connected on every peer. Check every host bond member, and set `start_deadline_s: 120` so a test waits for a freshly deployed lab.
 5. Start the lab with `tests/shared/start.sh tests/<lab>`. The script reads the lab name from the topology.
 6. Add a README in the shape of the other labs.
 

@@ -32,6 +32,3 @@ case "$(hostname)" in
         ip neigh replace 198.18.40.1 lladdr 00:00:5e:00:01:27 nud permanent dev vlan390
         ;;
 esac
-
-# start.sh waits for this file, which exists only when every line above succeeded.
-touch /run/host-setup.done

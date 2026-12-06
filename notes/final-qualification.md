@@ -17,7 +17,7 @@ In Small `cable-packet-loss`, run `final-commit-small`, the generated result rec
 
 ## What is included
 
-- The generic image proposal adds `iproute2-tc` and seven startup-hook lines; the RouterOS guest disk is unchanged. [Image source](chr-startup-hooks/README.md) and [MikroTik reply](mikrotik-sup-217550-reply.md).
+- The generic image proposal adds `iproute2-tc` and seven startup-hook lines; the RouterOS guest disk is unchanged. [Image source](https://github.com/narrowin/mikrotik-mlag-testsuite/blob/f9eb5c5/notes/chr-startup-hooks/README.md) and [MikroTik reply](mikrotik-sup-217550-reply.md).
 - Containerlab supplies its hook and launcher internally, connects data interfaces through tc, and removes the data-bridge fallback and workarounds. Management provisioning and necessary Linux data-interface IPv6 handling remain. [Committed fork change](https://github.com/mischadiehm/containerlab/commit/f3733e41ab78f8144982d59973061e51925d36da).
 - Small uses `lacp-strict=yes min-links=1` on RouterOS host bonds and `coupled_control off` on Linux hosts. These startup-config changes address sustained one-way packet-loss failover.
 - Networka identifies tc-backed QEMU NICs, drains owned delay queues, and reads the affected Linux member through its normal SSH intent path before collecting complete recovery state across devices. Native cancellation and connection retry waits share operation cancellation. [Committed engine change](https://github.com/narrowin/networka/commit/8b504ba1b8f12f6d30ce6496d9e8c08816149424).
@@ -26,7 +26,7 @@ The final packaged and installed source bytes match all eight reviewed Networka 
 
 ## Coverage
 
-The complete final Small test set is qualified on ARM64 CHR under QEMU TCG. [Public-kit anonymous reproduction](chr-startup-hooks/PUBLIC-KIT-RESULTS.md) separately passed deployment, LACP, IPv4/IPv6 forwarding and restart on ARM64 and AMD64. Final Networka fault tests were not repeated on AMD64 or physical hardware. Other maintained topology definitions use the public stack, but their full test sets were not rerun; Small RSTP shares the updated startup config and is not claimed qualified.
+The complete final Small test set is qualified on ARM64 CHR under QEMU TCG. [Public-kit anonymous reproduction](https://github.com/narrowin/mikrotik-mlag-testsuite/blob/f9eb5c5/notes/chr-startup-hooks/PUBLIC-KIT-RESULTS.md) separately passed deployment, LACP, IPv4/IPv6 forwarding and restart on ARM64 and AMD64. Final Networka fault tests were not repeated on AMD64 or physical hardware. Other maintained topology definitions use the public stack, but their full test sets were not rerun; Small RSTP shares the updated startup config and is not claimed qualified.
 
 The [original bridge comparison](bridge-tc-comparison.md) already reproduced failure without tc. It excludes tc as a necessary cause of that reproduced failure; it does not establish equal recovery timing in every circumstance.
 

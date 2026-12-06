@@ -1,3 +1,7 @@
+---
+status: superseded by ADR 0020, 0020-labs-run-on-upstream-containerlab-and-the-official-chr-image.md
+---
+
 # Use the qualified public tc stack and a reproducible engine artifact
 
 On 27 November 2026 the operator requested that the whole lab checkout use our

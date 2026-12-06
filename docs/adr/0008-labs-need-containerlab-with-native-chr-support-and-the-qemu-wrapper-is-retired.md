@@ -1,3 +1,7 @@
+---
+status: superseded by ADR 0020, 0020-labs-run-on-upstream-containerlab-and-the-official-chr-image.md
+---
+
 # Labs need containerlab with native CHR support, and the QEMU wrapper is retired
 
 The labs under `tests/` run on a containerlab build with native CHR support, from commit `06ac3ca4d` of srl-labs/containerlab#3636.
