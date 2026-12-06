@@ -1,0 +1,42 @@
+name: access-uplink-member-loss
+purpose: Cut and restore the access switch's uplink member to the MLAG primary and measure both host streams.
+source: https://manual.mikrotik.com/docs/high-availability-solutions/multi-chassis-link-aggregation-group/
+lab: ../lab/lab.yaml
+steps:
+  - name: Baseline
+    action:
+      observe: true
+    hold_s: 4  # Four seconds of traffic before withdrawing the cable.
+    max_outage_s: &loss-free
+      host1-to-host2: 0
+      host2-to-host1: 0
+    expected: Both streams deliver without an outage.
+  - name: Primary access uplink member down
+    cable: access-switch:eth1
+    state: down
+    hold_s: 8  # Hold past two fast LACP timeouts.
+    max_outage_s:
+      host1-to-host2: 1  # Same one-second carrier-loss limit as the Small lab.
+      host2-to-host1: 1
+    check_state:
+      - name: The access switch can use its surviving MLAG bond member.
+        checks:
+          - device: access-switch
+            check: lacp_member
+            params: {bond: uplink, member: ether3}
+            expected: {synchronization: true, collecting: true, distributing: true}
+    expected: Traffic uses the surviving access uplink member while the primary member is down.
+  - name: Primary access uplink member back
+    cable: access-switch:eth1
+    state: up
+    hold_s: 8  # Observe rejoin past two fast LACP timeouts.
+    max_outage_s:
+      host1-to-host2: 4  # Same return limit as Small, allowing three fast LACP intervals and one late message.
+      host2-to-host1: 4
+    expected: The restored member rejoins, and the access switch remains root.
+  - name: Member recovery
+    action:
+      observe: true
+    hold_s: 3  # Observe clean traffic for one fast LACP timeout.
+    max_outage_s: *loss-free
+    expected: Both streams deliver and the final state check finds both access uplink members eligible.
