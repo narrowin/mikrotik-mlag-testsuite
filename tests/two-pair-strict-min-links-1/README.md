@@ -1,0 +1,17 @@
+# Two-pair strict lab with min-links=1
+
+This is the [two-pair strict lab](../two-pair-strict/README.md) with `min-links=1` on the inter-pair bond of all four switches. Both labs use RouterOS 7.26beta7, spanning tree off, and `lacp-strict=yes`. The [lab file](lab/lab.yaml) checks the RouterOS version and both bond settings before each test, after reboot, and at the end.
+
+The four reboot tests are shared with the [two-pair lab](../two-pair/README.md#tests-and-their-limits). Use the [comparison procedure](../two-pair-strict/README.md#compare-min-links) to select and verify the traffic path.
+
+The [6 December comparison](../two-pair-strict/min-links-comparison.md#results) gives the measured outage and path evidence for every reboot.
+
+The [6 December Networka main power-loss check](runs/live-20261206-networka-main/power-loss-a-primary/report.md) passed with Networka `25f9a188`. The saved events confirm that containerlab stopped and started switch-a1, with the stopped node's PID at zero and a fresh process on return. The generated report still says the guest was paused. This run verified the lifecycle and endpoint streams. The earlier comparison has the separate wire-path evidence for both `min-links` values.
+
+```sh
+LAB=tests/two-pair-strict-min-links-1
+NAME=two-pair-strict-min-links-1
+CONFIG=tests/two-pair/lab/devices.yml
+```
+
+Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.md#run-a-lab).

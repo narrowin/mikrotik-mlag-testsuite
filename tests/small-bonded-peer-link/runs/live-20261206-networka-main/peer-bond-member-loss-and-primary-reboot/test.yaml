@@ -1,0 +1,109 @@
+name: peer-bond-member-loss-and-primary-reboot
+purpose: >-
+  Cut one member of the two-member LACP peer link, then reboot the MLAG primary
+  before restoring that member. Measure traffic through loss, reboot and return.
+source: https://forum.mikrotik.com/t/ros-mlag-use-cases-known-issues-and-fixes/274744/16
+lab: ../lab/lab.yaml
+steps:
+  - name: Both peer bond members forwarding
+    action:
+      observe: true
+    hold_s: 4  # Observe more than three fast LACP intervals before the first fault.
+    max_outage_s: &loss-free
+      host1-to-mac-move-host: 0  # Steady-state delivery must have no outage.
+      mac-move-host-to-host1: 0
+      host1-to-host2: 0
+    expected: Both peer bond members are synchronized, collecting and distributing.
+    check_state: &both-members
+      - name: The peer bond member selected for withdrawal forwards on both peers.
+        checks:
+          - device: switch1
+            check: lacp_member
+            params: &first-member
+              bond: peer-bond
+              member: ether6
+            expected: &forwarding
+              synchronization: true
+              collecting: true
+              distributing: true
+          - device: switch2
+            check: lacp_member
+            params: *first-member
+            expected: *forwarding
+  - name: Peer bond member eth5 down
+    cable: switch1:eth5
+    state: down
+    hold_s: 16  # Observe beyond three default 5 s MLAG heartbeat intervals.
+    max_outage_s: &member-limits
+      host1-to-mac-move-host: &member-limit 1  # Same local carrier-loss limit as the Small cable test.
+      mac-move-host-to-host1: *member-limit
+      host1-to-host2: *member-limit
+    expected: ICCP stays connected and the surviving member carries traffic and ICCP.
+    log:
+      must_not:
+        - switch: every
+          text: peer link down
+        - switch: every
+          text: heartbeat timeout
+    check_state: &one-member
+      - name: Both peers keep ICCP and the surviving member while ether6 has no carrier.
+        checks:
+          - device: switch1
+            check: interface_up
+            params: &removed
+              interface: ether6
+            expected: false
+          - device: switch2
+            check: interface_up
+            params: *removed
+            expected: false
+          - device: switch1
+            check: mlag
+            params: &bridge
+              bridge: bridge
+            expected: &connected
+              connected: true
+          - device: switch2
+            check: mlag
+            params: *bridge
+            expected: *connected
+          - device: switch1
+            check: lacp_member
+            params: &remaining
+              bond: peer-bond
+              member: ether2
+            expected: *forwarding
+          - device: switch2
+            check: lacp_member
+            params: *remaining
+            expected: *forwarding
+  - name: Reboot the primary with one peer bond member down
+    action:
+      reboot: switch1
+    recovery_deadline_s: 120  # Allow CHR reboot, SSH cooldown and the default 60 s MLAG initialization interval.
+    hold_s: 16  # Continue through three default MLAG heartbeat intervals after recovery.
+    max_outage_s:
+      host1-to-mac-move-host: &reboot-limit 5  # Same local availability limit as Small primary reboot.
+      mac-move-host-to-host1: *reboot-limit
+      host1-to-host2: *reboot-limit
+    expected: The primary boots again and rejoins over the only available peer bond member.
+    check_state: *one-member
+  - name: Peer bond member eth5 restored
+    cable: switch1:eth5
+    state: up
+    hold_s: 8  # Allow more than two fast LACP timeout intervals for the member to rejoin.
+    max_outage_s: *member-limits
+    expected: Both members are eligible again and ICCP stays connected.
+    log:
+      must_not:
+        - switch: every
+          text: peer link down
+        - switch: every
+          text: heartbeat timeout
+    check_state: *both-members
+  - name: Peer bond recovery
+    action:
+      observe: true
+    hold_s: 3  # Confirm steady delivery for one fast LACP timeout.
+    max_outage_s: *loss-free
+    expected: All traffic is delivered with both peer bond members forwarding.

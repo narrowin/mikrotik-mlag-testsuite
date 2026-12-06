@@ -1,10 +1,10 @@
 # Medium lab with two MLAG pairs and lacp-strict
 
-This is the [two-pair lab](../two-pair/README.md) with `lacp-strict=yes` on the inter-pair bond of all four switches, set in the startup config.
+This is the [two-pair lab](../two-pair/README.md) with `lacp-strict=yes min-links=0` on the inter-pair bond of all four switches, set in the startup config.
 With `lacp-strict=yes` a bond member without an LACP partner stops carrying traffic even while its link keeps carrier.
 The lab has its own name, `two-pair-strict`, and management subnet, so it can run next to the two-pair lab.
 
-The folder holds only what differs: [topology.clab.yml](lab/topology.clab.yml), which sets `LACP_STRICT` for the shared startup config, and [lab.yaml](lab/lab.yaml), which checks `lacp-strict=yes` before and after every test.
+The folder holds only what differs: [topology.clab.yml](lab/topology.clab.yml), which sets `LACP_STRICT` for the shared startup config, and [lab.yaml](lab/lab.yaml), which checks `lacp-strict=yes`, `min-links=0` and RouterOS 7.26beta7 before and after every test.
 Each test in `tests/` is a symbolic link to the two-pair test of the same name, and Networka resolves its `lab: ../lab/lab.yaml` from the link's folder, so it runs with this lab's `lab.yaml`.
 The startup config, host setup and inventory are the two-pair lab's files in [tests/two-pair/lab](../two-pair/lab).
 
@@ -45,3 +45,22 @@ Old values are quoted from the results index at commit `3af4cd8` (`results/index
 | reboot-b-secondary | No old result | PASS, 0 lost | Not comparable |
 
 In one run each, `lacp-strict=yes` changed no verdict: every test has the verdict it has in the two-pair lab. The primary reboot stops of 18.7 to 19.4 s are about 2 to 3 s longer than the two-pair lab's 16.2 to 16.8 s.
+
+## Compare min-links
+
+Use this lab for `min-links=0` and the [min-links=1 lab](../two-pair-strict-min-links-1/README.md) for the other value. Both labs use the same reboot YAML, `lacp-strict=yes`, CHR image digest, test limits, and host bond settings. Each lab has its own management network.
+
+The [6 December comparison](min-links-comparison.md) records each reboot's outage in both directions and the packet evidence for its path.
+The [power loss and RSTP comparison](power-loss-rstp-comparison.md) uses the same path evidence and records power loss and return separately.
+
+Set `TWO_PAIR_HOST1_OCTET` at deployment. Use `11` for faults on switch-a1 and switch-b1, or `10` for switch-a2 and switch-b2. The changed host1 IP selects the other bond member with the existing Linux `layer2+3` hash. Host2 stays at `10.110.0.12`, and the hosts retain their MAC addresses and permanent neighbours. Redeploy the lab to change the path.
+
+```sh
+sudo env TWO_PAIR_HOST1_OCTET=10 tests/shared/start.sh "$LAB"
+```
+
+If the pinned Networka build requires host-key verification, copy the [shared inventory](../two-pair/lab/devices.yml) to the ignored run directory. Set `ssh_strict_host_key_checking: true` and point `ssh_known_hosts_file` at a file with the freshly deployed lab nodes' keys. Use the management addresses in `topology-data.json`, pass the copied inventory file to `--config`, and refresh the keys after redeploying. The historical inventory's `/dev/null` setting alone did not authenticate on this campaign's Networka pin.
+
+Capture on `eth2` in the container network namespaces at both ends of the selected inter-pair member and at one end of the other member. For CHR, container `eth2` is RouterOS `ether3`. First send test pings in both directions through the host bonds. Verify their requests and replies on both selected capture points before running the reboot. Keep the captures during the Networka run and use the ICMP IDs in its `stream_started` events to verify the same path in the three seconds before `reboot_start`. Match request and reply by identifier, sequence, endpoints and payload. Require no duplicates on the other member and no capture drops. A failed path check leaves the reboot unqualified for that path.
+
+Networka judges the outage at the host endpoints and proves the reboot by uptime. The inter-pair captures give independent path evidence. Save them with the run and replay the Networka result as in [Run a lab](../../docs/tests/README.md#run-a-lab).

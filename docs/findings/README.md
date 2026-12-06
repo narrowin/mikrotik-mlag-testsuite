@@ -1,6 +1,6 @@
 # Findings
 
-These pages record what the tests showed about RouterOS 7.26beta7 MLAG on CHR.
+These pages record what the tests showed about MikroTik MLAG on CHR.
 Each number on them comes from a generated report or index, named with its lab, test and run.
 They cover RouterOS in the software bridge of CHR, not CRS switch hardware, as [ADR 0007](../adr/0007-the-labs-run-routeros-chr-in-containerlab-and-do-not-test-switch-hardware.md) says.
 
@@ -10,6 +10,8 @@ They cover RouterOS in the software bridge of CHR, not CRS switch hardware, as [
 | [A silent bond member](silent-bond-member.md) | With 100 % packet loss on one cable, or a bond member taken down on the host side, the MLAG peer keeps sending to that bond member. |
 | [Spanning tree with MLAG](spanning-tree-with-mlag.md) | Only spanning tree off passed every Medium run; with RSTP or MSTP and the MLAG pair as root, the MLAG primary reboot went over 5 s. |
 | [Reboot and power loss timing](reboot-and-power-loss-timing.md) | A CHR reboot is about as short as the MLAG heartbeat timeout, and it costs more traffic than a power loss. |
+| [Medium RSTP root placement](../../tests/medium/runs/live-20261206-rstp-root-placement/README.md) | The beta7 primary reboot with the root on the MLAG pair and on the access switch. |
+| [Two-pair 7.24.7 LTS comparison](../../tests/two-pair/runs/live-20261206-lts/README.md) | Reboot and power loss with `min-links=0` and `1`, with spanning tree off and RSTP. |
 | [Two-site design](two-site-design.md) | Two straight DCI links leave no path when opposite cores fail, and MikroTik documents no design for two joined MLAG pairs. |
 
 The current results of every lab are in the [README results table](../../README.md#results).

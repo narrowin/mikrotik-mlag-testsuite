@@ -1,5 +1,7 @@
 # Medium lab with two MLAG pairs and RSTP
 
+The [power loss and RSTP comparison](../two-pair-strict/power-loss-rstp-comparison.md) uses this wiring and root placement with `lacp-strict=yes` and compares `min-links=0` with `min-links=1`.
+
 This is the [two-pair lab](../two-pair/README.md) with RSTP on every bridge and the MLAG pair as root bridge. Pair A has priority `0x2000` and is the root, pair B `0x4000`. The host ports stay edge ports, and the peer links and the inter-pair bond keep `edge=auto`, as in the old field setup.
 Both MLAG peers carry the same bridge priority and the same port STP settings, as the MikroTik MLAG manual requires. The switches also send the `stp` log topic to the collector.
 The lab has its own name, `two-pair-rstp`, and management subnet, `172.30.114.0/24`, so it can run next to the base lab.

@@ -1,11 +1,11 @@
 # Both peers of a pair give a bond the same mlag-id, and lacp-rate=1sec lets a member rejoin in seconds, not 30 to 90 s.
 {{if eq .ShortName "switch-a1" "switch-a2"}}
 # Pair A carries host2 on ether4.
-/interface bonding add name=inter-pair mode=802.3ad mlag-id=11 slaves=ether3 lacp-rate=1sec lacp-strict={{.Env.LACP_STRICT}}
+/interface bonding add name=inter-pair mode=802.3ad mlag-id=11 slaves=ether3 lacp-rate=1sec lacp-strict={{.Env.LACP_STRICT}}{{if .Env.INTER_PAIR_MIN_LINKS}} min-links={{.Env.INTER_PAIR_MIN_LINKS}}{{end}}
 /interface bonding add name=host2 mode=802.3ad mlag-id=12 slaves=ether4 lacp-rate=1sec
 {{else}}
 # Pair B carries host1 on ether4.
-/interface bonding add name=inter-pair mode=802.3ad mlag-id=21 slaves=ether3 lacp-rate=1sec lacp-strict={{.Env.LACP_STRICT}}
+/interface bonding add name=inter-pair mode=802.3ad mlag-id=21 slaves=ether3 lacp-rate=1sec lacp-strict={{.Env.LACP_STRICT}}{{if .Env.INTER_PAIR_MIN_LINKS}} min-links={{.Env.INTER_PAIR_MIN_LINKS}}{{end}}
 /interface bonding add name=host1 mode=802.3ad mlag-id=22 slaves=ether4 lacp-rate=1sec
 {{end}}
 # Lower MLAG priority makes switch-a1 and switch-b1 the MLAG primaries. The bridge settings follow the old two-pair suite, including its fixed bridge MACs.{{/* STP_MODE none keeps spanning tree off. Any other mode makes pair A the root (priority 0x2000) and pair B the next (0x4000), with the same settings on both peers of a pair. The peer link and inter-pair ports keep edge=auto as in the old field setup. */}}

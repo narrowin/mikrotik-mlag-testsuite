@@ -108,10 +108,12 @@ Traffic between the pairs stops until the rebooted switch forwards again.
   - [Two-pair strict lab](../../tests/two-pair-strict/README.md), reboot-a-primary: FAIL, an outage of 19.4467 to 19.6514 s on host1 to host2.
   - [Two-pair RSTP lab](../../tests/two-pair-rstp/README.md), reboot-a-primary: FAIL, an outage of 25.7228 to 25.9308 s on host1 to host2.
 
+**6 December follow-up.** With RouterOS 7.26beta7 and `lacp-strict=yes` in both labs, all four peer reboots exceeded the 5 s limit with `min-links=0` and passed with `min-links=1`. Before each reboot, captures proved both streams used the inter-pair member of the peer under test. [Per-direction reports and path evidence](../../tests/two-pair-strict/min-links-comparison.md)
+
+With spanning tree off, actual power loss recovered within 0.22 s under both settings. All four power-return tests failed with `min-links=0` and passed with `min-links=1`. With RSTP and `min-links=1`, reboots of both peers in root pair A still exceeded 5 s, as did initial power loss on switch-a1. All four RSTP power returns met the limit with `min-links=1`. [Power loss, power return, and RSTP evidence](../../tests/two-pair-strict/power-loss-rstp-comparison.md)
+
 **Not verified.**
 
-- Whether `lacp-strict=yes` on `interpair` changes the cause. The one old-suite run, `results/2026-11-24-two-pair/stp-off-strict`, ended in ERROR with an outage of 16.45 to 16.65 s and the same bond member flags. The current two-pair strict lab fails as shown above.
-- Power loss on the two-pair lab. There the link goes down, which may avoid the outage.
 - Whether hardware shows the same outage on a reboot. A rebooting CHR keeps its link up, and most hardware drops it. Any fault that stops forwarding while the link stays up triggers the behaviour.
 
 **Reproduce.**

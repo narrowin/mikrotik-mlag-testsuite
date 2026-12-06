@@ -28,7 +28,7 @@ Every lab uses the files in [tests/shared](../../tests/shared): the [Dockerfile]
 Live tests run in the OrbStack VM `mlag-external` (`orb -m mlag-external`), where the repository has the same path.
 The host needs Docker, sudo, tcpdump, tshark, ping, nsenter and `tc` from iproute2.
 `tests/shared/containerlab` selects our published ARM64/AMD64 client, verifies its SHA-256 and caches it. Every topology uses the public CHR tc image pinned by digest. The installed containerlab is unchanged.
-The lockfile pins the bundled Networka `0.5.2+chr.5` source artifact, which supports tc NIC discovery, delayed-queue cleanup and prompt impairment recovery checks. [Provenance and patch](../../vendor/README.md). Historical saved runs retain their original engine versions.
+`uv.lock` pins a commit from Networka `main`. Networka uses `containerlab stop` and `containerlab start` for power loss, so run it with the same client used to deploy the lab. Replay historical runs with the Networka revision that recorded them if their evidence format differs. [Networka lab tests](https://narrowin.github.io/networka/lab-tests/).
 
 Check first what is running and deployed, and touch no lab you did not start.
 
@@ -38,12 +38,15 @@ sudo containerlab inspect --all
 ```
 
 Run from the repository root. Each lab README gives `LAB`, `NAME` and `CONFIG`, and the start profile if the lab has one.
+The lab inventories explicitly disable strict SSH host-key checking for disposable lab nodes, whose keys change when the lab is redeployed.
 
 ```sh
 export PATH=/var/tmp/pt1-tools:$PATH  # uv 0.13.10
 CLAB="$PWD/tests/shared/containerlab"
+CLAB_BIN=$(mktemp -d)
+ln -s "$CLAB" "$CLAB_BIN/containerlab"
 lab_nw() {
-  sudo env "PATH=/usr/sbin:/sbin:$PATH" "UV_PROJECT_ENVIRONMENT=/var/tmp/mlag-lab-venvs$PWD" \
+  sudo env "PATH=$CLAB_BIN:/usr/sbin:/sbin:$PATH" "UV_PROJECT_ENVIRONMENT=/var/tmp/mlag-lab-venvs$PWD" \
     uv run --locked nw "$@"
 }
 LAB=tests/small NAME=small-mlag CONFIG=tests/small/lab/devices.yml TEST=bond-member-loss
@@ -53,9 +56,21 @@ RUN=$(mktemp -d test-results/run.XXXXXX)
 lab_nw test run "$LAB/tests/$TEST.yaml" --lab "$LAB/lab/clab-$NAME" --config "$CONFIG" --save "$RUN"
 lab_nw test replay "$RUN/$TEST"
 sudo "$CLAB" destroy -t "$LAB/lab/topology.clab.yml" --cleanup
+unlink "$CLAB_BIN/containerlab"
+rmdir "$CLAB_BIN"
 ```
 
 `nw test run` exits 0 on pass, 1 on fail and 2 when the result is not verified. `nw test replay` judges the saved evidence again and exits 2 when the result differs from the saved `result.json`.
+
+## Update the README results
+
+Archive the generated `report.md` and `result.json` with the saved `lab.yaml` and `test.yaml` in the lab's `runs/` folder. Keep packet captures and raw device replies in `test-results/`.
+List the archived runs in [tests/results.yaml](../../tests/results.yaml) and name the campaign version, Networka revision and test scope in the linked report or lab README.
+Generate the README table and its SVG together from the repository root.
+
+```sh
+uv run --locked nw test summary tests/results.yaml
+```
 
 ## Add a test
 

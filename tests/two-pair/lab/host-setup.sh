@@ -6,18 +6,27 @@ n=$(hostname)
 n=1${n#host}
 
 # miimon 100 stops sending on a cut cable and lacp_rate fast matches the switches.
-# The layer2+3 hash and the fixed MACs and addresses put each stream on the cable to the MLAG primaries in every run.
+# The default MACs and addresses use the primary path. The strict labs can set host1 to .10
+# to select the secondary path with the same links, MACs and layer2+3 hash.
 ip link add bond0 address "02:00:00:11:00:$n" type bond mode 802.3ad miimon 100 lacp_rate fast xmit_hash_policy layer2+3
 # A cable joins a bond only while it is down.
 for cable in eth1 eth2; do
     ip link set "$cable" down
     ip link set "$cable" master bond0
 done
-ip address add "10.110.0.$n/24" dev bond0
+host1_octet=${TWO_PAIR_HOST1_OCTET:-11}
+case "$host1_octet" in
+    10|11) ;;
+    *) echo "TWO_PAIR_HOST1_OCTET must be 10 or 11" >&2; exit 1 ;;
+esac
+case "$n" in
+    11) address=$host1_octet; peer_address=12; peer_mac=12 ;;
+    12) address=12; peer_address=$host1_octet; peer_mac=11 ;;
+esac
+ip address add "10.110.0.$address/24" dev bond0
 ip link set bond0 up
-# A permanent neighbour for the other host keeps the pinger sending while the switches drop traffic.
-peer=$((23 - n))
-ip neigh replace "10.110.0.$peer" lladdr "02:00:00:11:00:$peer" nud permanent dev bond0
+# A permanent neighbour keeps the pinger sending while the switches drop traffic.
+ip neigh replace "10.110.0.$peer_address" lladdr "02:00:00:11:00:$peer_mac" nud permanent dev bond0
 
 # start.sh waits for this file, which exists only when every line above succeeded.
 touch /run/host-setup.done

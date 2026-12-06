@@ -15,7 +15,7 @@ The old `mlag-lab` suite was removed. Its code, and how `results/` was produced,
 <!-- results:start -->
 ![Worst outage per lab with RSTP off and on, against its limit](docs/diagrams/results-worst-outage.svg)
 
-RSTP off means no spanning tree on any bridge (`protocol-mode=none`). RSTP on has the MLAG pair as root; RSTP, access switch root has the Medium access switch as root. RouterOS 7.26beta7 in our CHR image pinned by digest; live runs of 28 November 2026 with Networka 0.5.2+chr.5; Small and Small strict show round 1 of five, one ping every 100&nbsp;ms per stream.
+RSTP off means no spanning tree on any bridge (`protocol-mode=none`). RSTP on places the root on the MLAG pair (pair A in the two-pair lab). RSTP, access switch root places it on the Medium access switch. Rows without a date use the 28 November 2026 RouterOS 7.26beta7 campaign with Networka 0.5.2+chr.5. Small and Small strict show round 1 of five. The dated rows link to their own RouterOS and Networka versions and test scope, one ping every 100&nbsp;ms per stream.
 
 | Lab | Topology | RSTP off | RSTP on | RSTP, access switch root | Worst outage, RSTP off | Worst outage, RSTP on | Worst outage, RSTP, access switch root |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -26,9 +26,20 @@ RSTP off means no spanning tree on any bridge (`protocol-mode=none`). RSTP on ha
 | [Two-pair](tests/two-pair/README.md) | Two MLAG pairs | ![FAIL](docs/diagrams/result-fail.svg "FAIL") 4&nbsp;of&nbsp;6 | ![FAIL](docs/diagrams/result-fail.svg "FAIL") [3&nbsp;of&nbsp;6](tests/two-pair-rstp/README.md) | not run | 16.59–16.80&nbsp;s of&nbsp;5&nbsp;s, Reboot switch-b1, host1&nbsp;→&nbsp;host2 | 22.84–23.04&nbsp;s of&nbsp;5&nbsp;s, Reboot switch-b1, host1&nbsp;→&nbsp;host2 | — |
 | [Two-pair strict](tests/two-pair-strict/README.md) | Two MLAG pairs + `lacp-strict` | ![FAIL](docs/diagrams/result-fail.svg "FAIL") 4&nbsp;of&nbsp;6 | not run | not run | 19.15–19.36&nbsp;s of&nbsp;5&nbsp;s, Reboot switch-a1, host1&nbsp;→&nbsp;host2 | — | — |
 | [Large](tests/large/README.md) | Two sites, four MLAG pairs | ![FAIL](docs/diagrams/result-fail.svg "FAIL") 4&nbsp;of&nbsp;6 | not run | not run | 19.68–19.89&nbsp;s of&nbsp;5&nbsp;s, Reboot dc2-core1, dc2-traffic&nbsp;→&nbsp;dc1-traffic | — | — |
+| [Small bonded peer link (6 Dec)](tests/small-bonded-peer-link/README.md) | One MLAG pair, two peer link members, 7.26beta7 | ![PASS](docs/diagrams/result-pass.svg "PASS") 1&nbsp;of&nbsp;1 | not run | not run | 2.85–3.07&nbsp;s of&nbsp;5&nbsp;s, Reboot the primary with one peer bond member down, host1&nbsp;→&nbsp;host2 | — | — |
+| [Two-pair strict, min-links=0 (6 Dec)](tests/two-pair-strict/min-links-comparison.md) | Two MLAG pairs, `lacp-strict=yes min-links=0`, 7.26beta7 | ![FAIL](docs/diagrams/result-fail.svg "FAIL") [0&nbsp;of&nbsp;8](tests/two-pair-strict/power-loss-rstp-comparison.md#power-loss-with-spanning-tree-off) | ![FAIL](docs/diagrams/result-fail.svg "FAIL") [0&nbsp;of&nbsp;9](tests/two-pair-strict/power-loss-rstp-comparison.md#reboot-with-rstp) | not run | 19.14–19.35&nbsp;s of&nbsp;5&nbsp;s, switch-b1 power restored, host2&nbsp;→&nbsp;host1 | 24.21–24.41&nbsp;s of&nbsp;5&nbsp;s, Reboot switch-a1, host1&nbsp;→&nbsp;host2 | — |
+| [Two-pair strict, min-links=1 (6 Dec)](tests/two-pair-strict/min-links-comparison.md) | Two MLAG pairs, `lacp-strict=yes min-links=1`, 7.26beta7 | ![PASS](docs/diagrams/result-pass.svg "PASS") [8&nbsp;of&nbsp;8](tests/two-pair-strict/power-loss-rstp-comparison.md#power-loss-with-spanning-tree-off) | ![FAIL](docs/diagrams/result-fail.svg "FAIL") [6&nbsp;of&nbsp;9](tests/two-pair-strict/power-loss-rstp-comparison.md#reboot-with-rstp) | not run | 3.02–3.23&nbsp;s of&nbsp;5&nbsp;s, Reboot switch-b2, host2&nbsp;→&nbsp;host1 | 21.04–21.24&nbsp;s of&nbsp;5&nbsp;s, Reboot switch-a1, host2&nbsp;→&nbsp;host1 | — |
+| [Medium RSTP reboot (6 Dec)](tests/medium/runs/live-20261206-rstp-root-placement/README.md) | One MLAG pair + access switch, 7.26beta7 | not run | ![FAIL](docs/diagrams/result-fail.svg "FAIL") 0&nbsp;of&nbsp;1 | ERROR 0&nbsp;of&nbsp;1, 1&nbsp;error | — | 18.65–18.86&nbsp;s of&nbsp;5&nbsp;s, Reboot switch1, host2&nbsp;→&nbsp;host1 | — |
+| [Medium RSTP reboot, timer control (6 Dec)](tests/medium/runs/live-20261206-rstp-root-placement/README.md) | Medium with `point-to-point=no` on the access uplink, 7.26beta7 | not run | ![FAIL](docs/diagrams/result-fail.svg "FAIL") 0&nbsp;of&nbsp;1 | ![FAIL](docs/diagrams/result-fail.svg "FAIL") 0&nbsp;of&nbsp;1 | — | 14.51–14.72&nbsp;s of&nbsp;5&nbsp;s, Reboot switch1, host2&nbsp;→&nbsp;host1 | 8.98–9.19&nbsp;s of&nbsp;5&nbsp;s, Reboot switch1, host1&nbsp;→&nbsp;host2 |
+| [Two-pair LTS, min-links=0 (6 Dec)](tests/two-pair/runs/live-20261206-lts/README.md) | Two MLAG pairs, `min-links=0`, 7.24.7 | ![FAIL](docs/diagrams/result-fail.svg "FAIL") 0&nbsp;of&nbsp;8, 4&nbsp;errors | ![FAIL](docs/diagrams/result-fail.svg "FAIL") 0&nbsp;of&nbsp;8, 4&nbsp;errors | not run | 28.11–28.32&nbsp;s of&nbsp;5&nbsp;s, switch-b2 power restored, host1&nbsp;→&nbsp;host2 | 30.03–30.24&nbsp;s of&nbsp;5&nbsp;s, switch-b2 power restored, host1&nbsp;→&nbsp;host2 | — |
+| [Two-pair LTS, min-links=1 (6 Dec)](tests/two-pair/runs/live-20261206-lts/README.md) | Two MLAG pairs, `min-links=1`, 7.24.7 | ![FAIL](docs/diagrams/result-fail.svg "FAIL") 0&nbsp;of&nbsp;8, 4&nbsp;errors | ![FAIL](docs/diagrams/result-fail.svg "FAIL") 0&nbsp;of&nbsp;8, 4&nbsp;errors | not run | 29.11–29.31&nbsp;s of&nbsp;5&nbsp;s, switch-b2 power restored, host2&nbsp;→&nbsp;host1 | 29.23–29.44&nbsp;s of&nbsp;5&nbsp;s, switch-a2 power restored, host2&nbsp;→&nbsp;host1 | — |
 
 The values are generated with `nw test summary tests/results.yaml` from the runs that [tests/results.yaml](tests/results.yaml) lists. Outages exceeding their limits are highlighted first; among those, the longest upper bound is shown. With no limit breach, the longest valid outage is shown. Intentional host interruptions within their combined limits are shown separately in each run report and excluded from this comparison; breaches remain eligible and are labelled.
 <!-- results:end -->
+
+The table counts every verdict. The worst-outage columns and chart use measured bounds that Networka could judge. The linked reports include diagnostic ranges and recovery deadlines.
+
+The [Networka main power-loss check](tests/two-pair-strict-min-links-1/runs/live-20261206-networka-main/power-loss-a-primary/report.md) is a replay-verified repeat of one beta7 case using containerlab stop and start.
 
 [results/](results/README.md) is the frozen result of the old `mlag-lab` suite and is not regenerated.
 
@@ -96,10 +107,12 @@ If you use Codespaces, choose **Stop codespace** when you are done to stop compu
 | --- | --- |
 | [Small](tests/small/README.md) | One MLAG pair and three Linux hosts bonded to both peers. |
 | [Small with a MAC-move host](tests/small-mac-move/README.md) | The Small pair with a MAC-move host on an active-backup bond. |
+| [Small with a bonded peer link](tests/small-bonded-peer-link/README.md) | The Small lab with a MAC-move host and two LACP members on the peer link. |
 | [Small strict](tests/small-strict/README.md) | The Small lab with `lacp-strict=yes min-links=1` on the host bonds and coupled LACP control off on the hosts. |
 | [Medium](tests/medium/README.md) | One MLAG pair, an access switch with one LACP bond to both peers, and two hosts. |
 | [Two-pair](tests/two-pair/README.md) | Two MLAG pairs joined by one LACP bond. |
 | [Two-pair strict](tests/two-pair-strict/README.md) | The two-pair lab with `lacp-strict=yes` on the bond between the pairs. |
+| [Two-pair strict, min-links=1](tests/two-pair-strict-min-links-1/README.md) | The two-pair strict lab with a minimum of one active local inter-pair bond member. |
 | [Large](tests/large/README.md) | Two sites, each with a core and a distribution MLAG pair, and a VRRP firewall at each site. |
 
 ## Documentation and help

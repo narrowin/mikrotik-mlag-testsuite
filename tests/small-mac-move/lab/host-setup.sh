@@ -22,7 +22,7 @@ ip address add "10.110.0.$host/24" dev bond0
 ip link set bond0 up
 
 if [ "$host" = 50 ]; then
-    ip link set bond0 type bond active_slave eth1
+    ip link set bond0 type bond active_slave "${MAC_MOVE_INITIAL_MEMBER:-eth1}"
 fi
 
 # Keep the unknown-unicast probe readable without an ARP reply.
