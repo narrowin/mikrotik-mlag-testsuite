@@ -1,0 +1,65 @@
+# Starts a release run for every new RouterOS release on a tracked channel (ADR 0021).
+# It reads the stable, long-term and testing tags of mikrotik/chr on Docker Hub,
+# finds the version tag with the same digest, and dispatches release-run.yml for
+# each version that tests/releases.yaml does not list and no release run is busy with.
+name: Release watch
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: release-watch
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Dispatch a release run per new release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          url='https://hub.docker.com/v2/repositories/mikrotik/chr/tags?page_size=100'
+          : > tags.json
+          while [ -n "$url" ] && [ "$url" != null ]; do
+            page=$(curl -fsSL --retry 3 "$url")
+            jq -c '.results[] | {name, digest, last_updated}' <<<"$page" >> tags.json
+            url=$(jq -r '.next' <<<"$page")
+          done
+          known=$(yq '.[].version' tests/releases.yaml)
+          busy=$(gh run list --workflow release-run.yml --limit 200 \
+            --json displayTitle,status \
+            --jq '.[] | select(.status != "completed") | .displayTitle' || true)
+          for channel in stable long-term testing; do
+            # The concrete version tag is the newest numbered tag with the channel's digest.
+            version=$(jq -rs --arg c "$channel" '
+              (map(select(.name == $c)) | first | .digest) as $d
+              | map(select(.digest == $d and (.name | test("^[0-9]"))))
+              | sort_by(.last_updated) | last | .name // empty' tags.json)
+            digest=$(jq -rs --arg v "$version" 'map(select(.name == $v)) | first | .digest // empty' tags.json)
+            if [ -z "$version" ] || [ -z "$digest" ]; then
+              echo "::warning::$channel: no version tag shares its digest"
+              continue
+            fi
+            if grep -qxF "$version" <<<"$known"; then
+              echo "$channel: $version is in tests/releases.yaml"
+              continue
+            fi
+            if grep -qxF "Release run $version" <<<"$busy"; then
+              echo "$channel: release run for $version is queued or running"
+              continue
+            fi
+            image="mikrotik/chr:$version@$digest"
+            echo "$channel: dispatching release run for $image"
+            gh workflow run release-run.yml --ref main \
+              -f version="$version" -f image="$image" -f channel="$channel"
+          done
