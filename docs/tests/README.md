@@ -10,7 +10,7 @@ Numerical limits are local acceptance criteria with their reason beside them; a 
 | File | Job |
 | --- | --- |
 | `README.md` | Topology, tests, limits with their source, and live verdicts. |
-| `lab/topology.clab.yml` | Containerlab topology. It sets the lab name, its own management subnet, the pinned CHR image, the Linux hosts and the `syslog` collector node. |
+| `lab/topology.clab.yml` | Containerlab topology. It sets the lab name, its own management subnet, the CHR image, the Linux hosts and the `syslog` collector node. |
 | `lab/switch.rsc` or `lab/routeros.rsc` | RouterOS startup config for every CHR, with per-node branches on `.ShortName`. It brings the lab into the state the tests need, including the spanning tree mode and remote logging to the collector. |
 | `lab/devices.yml` | Networka inventory: device types and the lab logins. Containerlab supplies the addresses. |
 | `lab/host-setup.sh` | Bonds, addresses and fixed neighbours of the Linux hosts. Containerlab runs it once per host at deploy. The lab file's bond checks show whether it worked. |
@@ -21,13 +21,13 @@ Containerlab writes the running lab to `lab/clab-<name>/`, which the root `.giti
 Two-pair strict, Small strict and the MAC-move lab use some files of another lab, as their READMEs say.
 
 Every lab uses the files in [tests/shared](../../tests/shared): the [Dockerfile](../../tests/shared/host.Dockerfile) of the host image, the collector config [rsyslog.conf](../../tests/shared/rsyslog.conf) and [start.sh](../../tests/shared/start.sh).
-`tests/shared/start.sh <lab-folder> [age]` builds the host image `mlag-host:local`, creates the collector folder and deploys the lab. It returns when containerlab has deployed the lab, while bonds and MLAG may still be forming. `nw test run` retries the lab's state checks for up to the lab file's `start_deadline_s`, 120 s, and gives `error` if they do not pass. Only the MAC-move lab takes the `age` profile.
+`tests/shared/start.sh <lab-folder> [age]` builds the host image `mlag-host:local`, exports `CHR_IMAGE`, creates the collector folder and deploys the lab. It returns when containerlab has deployed the lab, while bonds and MLAG may still be forming. `nw test run` retries the lab's state checks for up to the lab file's `start_deadline_s`, 120 s, and gives `error` if they do not pass. Only the MAC-move lab takes the `age` profile.
 
 ## Run a lab
 
 Live tests run in the OrbStack VM `mlag-external` (`orb -m mlag-external`), where the repository has the same path.
 The host needs Docker, sudo, tcpdump, tshark, ping, nsenter and `tc` from iproute2.
-The installed `containerlab` must be built from upstream `main` at commit `b58232c09` or later, as the [root README](../../README.md#containerlab-version) describes. Every topology pins the official `mikrotik/chr` 7.26beta7 image by digest.
+The installed `containerlab` must be built from upstream `main` at commit `b58232c09` or later, as the [root README](../../README.md#containerlab-version) describes. The MLAG topologies take the official `mikrotik/chr` image as `${CHR_IMAGE}` from [tests/shared/chr-image](../../tests/shared/chr-image), the one pin of the campaign version; the VRRP topology pins its own image by digest.
 `uv.lock` pins a commit from Networka `main`. Networka uses `containerlab stop` and `containerlab start` for power loss. Replay historical runs with the Networka revision that recorded them if their evidence format differs. [Networka lab tests](https://narrowin.github.io/networka/lab-tests/).
 
 Check first what is running and deployed, and touch no lab you did not start.

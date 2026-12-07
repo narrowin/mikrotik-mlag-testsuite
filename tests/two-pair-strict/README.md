@@ -4,7 +4,7 @@ This is the [two-pair lab](../two-pair/README.md) with `lacp-strict=yes min-link
 With `lacp-strict=yes` a bond member without an LACP partner stops carrying traffic even while its link keeps carrier.
 The lab has its own name, `two-pair-strict`, and management subnet, so it can run next to the two-pair lab.
 
-The folder holds only what differs: [topology.clab.yml](lab/topology.clab.yml), which sets `LACP_STRICT` for the shared startup config, and [lab.yaml](lab/lab.yaml), which checks `lacp-strict=yes`, `min-links=0` and RouterOS 7.26beta7 before and after every test.
+The folder holds only what differs: [topology.clab.yml](lab/topology.clab.yml), which sets `LACP_STRICT` for the shared startup config, and [lab.yaml](lab/lab.yaml), which checks `lacp-strict=yes`, `min-links=0` and the [campaign version](../shared/chr-image) before and after every test.
 Each test in `tests/` is a symbolic link to the two-pair test of the same name, and Networka resolves its `lab: ../lab/lab.yaml` from the link's folder, so it runs with this lab's `lab.yaml`.
 The startup config, host setup and inventory are the two-pair lab's files in [tests/two-pair/lab](../two-pair/lab).
 
