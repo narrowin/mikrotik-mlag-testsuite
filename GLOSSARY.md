@@ -78,7 +78,7 @@ The RouterOS configuration each CHR boots with, which brings the **lab** into th
 _Avoid_: running config, start config, intent
 
 **Campaign version**:
-The one pinned RouterOS development build that every live **test** runs on.
+The RouterOS build in `tests/shared/chr-image`, which a person changes on purpose. Every result in the main results table ran on it.
 _Avoid_: latest, test version
 
 ### Results
@@ -86,6 +86,10 @@ _Avoid_: latest, test version
 **Finding**:
 A RouterOS misbehaviour a **test** proved, such as two **MLAG pairs** sending into a rebooting **MLAG primary**.
 _Avoid_: fault (for a misbehaviour), bug, issue
+
+**Release run**:
+The full suite on a newly published release of a tracked channel (stable, long-term, testing). Its results are kept per release, apart from the main results table.
+_Avoid_: release test, nightly run
 
 **Old suite**:
 The frozen mlag-lab runner and its results, kept only to compare against until it is removed.

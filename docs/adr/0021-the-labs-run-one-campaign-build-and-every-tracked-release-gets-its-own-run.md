@@ -3,8 +3,8 @@
 The MLAG labs stay on one campaign version, and a person changes it on purpose.
 [`tests/shared/chr-image`](../../tests/shared/chr-image) holds that version as one line, `mikrotik/chr:<tag>@sha256:<digest>`.
 `tests/shared/start.sh` exports the line as `CHR_IMAGE`, and every MLAG topology says `image: ${CHR_IMAGE}`, which containerlab expands when it reads the topology.
-In addition, every new RouterOS release on a tracked channel (stable, long-term and testing) gets an automatic run of the whole suite on free GitHub-hosted Ubuntu runners.
-Its results are kept per release, apart from the campaign results.
+In addition, every new RouterOS release on a tracked channel (stable, long-term and testing) gets a release run, the whole suite on free GitHub-hosted Ubuntu runners, started automatically.
+Its results are kept per release, apart from the main results table.
 When every lab finished with PASS or FAIL, the workflow pushes the results to `main`; any not-verified or error result opens an issue instead.
 Each release has one GitHub issue with the summary and links to its reports.
 The standalone [VRRP lab](../../tests/vrrp/README.md) keeps its own RouterOS 7.24.7 pin.
@@ -12,7 +12,7 @@ This supersedes [ADR 0005](0005-every-live-test-runs-on-one-pinned-routeros-deve
 
 ## Why
 
-On 7 December 2026 the operator decided that one campaign build stays the reference, so every campaign result remains comparable with every other, as in ADR 0005.
+On 7 December 2026 the operator decided that one campaign version stays the reference, so every result in the main results table remains comparable with every other, as in ADR 0005.
 The same image line was written in 15 topologies and the version in the checks of five lab files, so a version change took 20 edits, and a missed one mixes two builds in one campaign.
 MikroTik publishes releases on several channels, and a release that no person moved the campaign to was never tested.
 A public repository gets GitHub-hosted runners with 4 vCPUs, 16 GB and `/dev/kvm` at no cost, enough for one lab per job.
@@ -21,7 +21,7 @@ The limits were set on the OrbStack VM, so the runners are calibrated first with
 ## Considered options
 
 - **Keep ADR 0005 unchanged.** Rejected: a new release stays untested until a person moves the whole campaign.
-- **Move the campaign to each new release automatically.** Rejected: the campaign results would mix builds without a commit that says so.
+- **Move the campaign to each new release automatically.** Rejected: the main results table would mix builds without a commit that says so.
 - **Paid or larger runners.** Rejected: the free runners fit one lab per job, and calibration shows whether the limits hold there.
 - **Keep the image in each topology.** Rejected: YAML anchors do not reach across files, and containerlab already expands environment variables in topologies.
 
