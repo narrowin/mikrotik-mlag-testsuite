@@ -9,6 +9,11 @@ on:
         description: Lab folder under tests/, for example small or large
         required: true
         type: string
+      diagnose:
+        description: Print packet-path, firewall, AppArmor and collector facts to the job log (text only, no captures uploaded)
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -99,6 +104,73 @@ jobs:
       - name: Deploy the lab
         run: sudo tests/shared/start.sh "$LAB"
 
+      # Diagnostic only: text summaries go to the job log; no pcap leaves the runner (docs/adr/0012).
+      - name: Diagnose the lab before the tests
+        if: inputs.diagnose
+        continue-on-error: true
+        run: |
+          set +e
+          name=$(sed -n 's/^name: *//p' "$LAB/lab/topology.clab.yml")
+          pid() { sudo docker inspect -f '{{.State.Pid}}' "clab-$name-$1"; }
+          ns() { n=$1; shift; sudo nsenter -t "$(pid "$n")" -n "$@"; }
+          sec() { echo; echo "=== $* ==="; }
+          sec host modules; lsmod | grep -E 'br_netfilter|nf_conntrack|bridge|bonding' 
+          sec host sysctl net.bridge; sudo sysctl -a 2>/dev/null | grep -E '^net\.bridge\.|ip_forward |ping_group_range'
+          sec host iptables; sudo iptables -S; sudo iptables -t nat -S | head -40
+          sec host nft; sudo nft list ruleset | head -150
+          sec docker; docker version --format '{{.Server.Version}}'; docker info 2>/dev/null | grep -iE 'security|apparmor|cgroup|firewall|iptables'
+          sec apparmor; sudo aa-status 2>&1 | head -60
+          sec dmesg; sudo dmesg | grep -iE 'apparmor|denied|br_netfilter|bridge|zombie|segfault' | tail -60
+          sec containers; sudo docker ps -a --format '{{.Names}} {{.Status}} {{.Image}}'
+          for sw in switch1 switch2; do
+            sec "$sw netns links"; ns "$sw" ip -br link
+            sec "$sw bridge ports"; ns "$sw" bridge link
+            sec "$sw netns sysctl net.bridge"; ns "$sw" sysctl -a 2>/dev/null | grep -E '^net\.bridge\.'
+            sec "$sw netns iptables"; ns "$sw" iptables -S; ns "$sw" iptables -t nat -S
+            sec "$sw netns nft"; ns "$sw" nft list ruleset
+            sec "$sw image firewall in its own mount ns"; sudo nsenter -t "$(pid "$sw")" -m -n sh -c 'command -v iptables nft; iptables -S 2>&1; nft list ruleset 2>&1' | head -40
+            sec "$sw netns counters"; ns "$sw" ip -s -br link 2>/dev/null || ns "$sw" ip -s link
+          done
+          sec syslog container; sudo docker inspect -f '{{.State.Status}} pid={{.State.Pid}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} apparmor={{.AppArmorProfile}} err={{.State.Error}}' "clab-$name-syslog"
+          sudo docker logs "clab-$name-syslog" 2>&1 | tail -60
+          sudo docker top "clab-$name-syslog" 2>&1
+          sec syslog folder; sudo ls -la "$LAB/lab/clab-$name/syslog"; sudo ls -la "$LAB/lab/clab-$name"
+          sec syslog listening; ns syslog ss -ulpn
+          sec syslog counters; ns syslog ip -s link show eth0
+          for h in host1 host2 host3; do sec "$h"; ns "$h" ip -br addr; ns "$h" cat /proc/net/bonding/bond0 | grep -E 'Aggregator ID|Slave Interface|MII Status|Partner Mac'; done
+          # Manual ping host1 -> host2 while tcpdump counts frames on the switch-facing interfaces.
+          tmp=$(mktemp -d)
+          start_cap() { ns "$1" timeout 12 tcpdump -nn -U -i "$2" -w "$tmp/$1-$2.pcap" >"$tmp/$1-$2.log" 2>&1 & }
+          for p in "host1 bond0" "host2 bond0" "switch1 eth2" "switch1 tap2" "switch1 br2" "switch2 eth2" "switch2 tap2" "switch1 eth3" "switch1 tap3" "switch2 eth3" "switch2 tap3"; do start_cap $p; done
+          sleep 2
+          sec manual ping host1 to 10.0.10.2; ns host1 ping -n -c 5 -i 0.5 -I bond0 10.0.10.2; ns host1 ip neigh
+          sec manual ping as Networka does; ns host1 ping -n -D -O -c 3 -i 0.5 -e 4242 -I bond0 10.0.10.2
+          sleep 11
+          sec capture counts
+          for f in "$tmp"/*.pcap; do
+            b=$(basename "$f" .pcap)
+            all=$(sudo tcpdump -nn -r "$f" 2>/dev/null | wc -l)
+            arp=$(sudo tcpdump -nn -r "$f" arp 2>/dev/null | wc -l)
+            req=$(sudo tcpdump -nn -r "$f" 'icmp[icmptype]=icmp-echo' 2>/dev/null | wc -l)
+            rep=$(sudo tcpdump -nn -r "$f" 'icmp[icmptype]=icmp-echoreply' 2>/dev/null | wc -l)
+            lacp=$(sudo tcpdump -nn -r "$f" 'ether proto 0x8809' 2>/dev/null | wc -l)
+            echo "$b all=$all arp=$arp echo-req=$req echo-reply=$rep lacp=$lacp"
+          done
+          sec tshark decode as Networka does
+          sudo tshark -n -r "$tmp/host1-bond0.pcap" -Y icmp -T fields -E occurrence=f -e frame.time_epoch -e icmp.ident -e icmp.type -e icmp.seq -e @icmp 2>&1 | cut -c1-120 | head -10; echo "tshark exit=${PIPESTATUS[0]}"
+          sec first ARP and ICMP lines at host1 bond0; sudo tcpdump -nn -e -r "$tmp/host1-bond0.pcap" 'arp or icmp' 2>/dev/null | head -12
+          sec first ARP and ICMP lines at switch1 eth2; sudo tcpdump -nn -e -r "$tmp/switch1-eth2.pcap" 'arp or icmp' 2>/dev/null | head -8
+          sec first ARP and ICMP lines at switch1 tap2; sudo tcpdump -nn -e -r "$tmp/switch1-tap2.pcap" 'arp or icmp' 2>/dev/null | head -8
+          sec counters after ping
+          for sw in switch1 switch2; do ns "$sw" ip -s -br link 2>/dev/null; done
+          # Experiment: turn bridge netfilter off in both CHR namespaces and ping again.
+          sec experiment bridge-nf-call off in CHR netns
+          for sw in switch1 switch2; do ns "$sw" sysctl -w net.bridge.bridge-nf-call-iptables=0 net.bridge.bridge-nf-call-ip6tables=0 net.bridge.bridge-nf-call-arptables=0; done
+          ns host1 ping -n -c 5 -i 0.5 -I bond0 10.0.10.2
+          for sw in switch1 switch2; do ns "$sw" sysctl -w net.bridge.bridge-nf-call-iptables=1 net.bridge.bridge-nf-call-ip6tables=1 net.bridge.bridge-nf-call-arptables=1; done
+          sudo rm -rf "$tmp"
+          exit 0
+
       # Every test runs once, in file order, on this one deploy; a FAIL or ERROR does not stop the others.
       - name: Run and replay every test
         run: |
@@ -127,6 +199,26 @@ jobs:
             printf '%s\t%s\t%s\n' "$t" "$run" "$replay" >> "$RUN_DIR/exit-codes.tsv"
           done
           cat "$RUN_DIR/exit-codes.tsv"
+
+      # Diagnostic only: the stream and capture logs of the first test, as text.
+      - name: Diagnose the run evidence
+        if: always() && inputs.diagnose
+        continue-on-error: true
+        run: |
+          set +e
+          name=$(sed -n 's/^name: *//p' "$LAB/lab/topology.clab.yml")
+          first=$(ls "$LAB"/tests/*.yaml | head -1); t=$(basename "$first" .yaml)
+          d="$RUN_DIR/$t"
+          echo "=== files ==="; sudo find "$d" -maxdepth 2 -type f -printf '%s %p\n'
+          echo "=== events ==="; sudo cat "$d/events.jsonl" | cut -c1-300
+          for f in $(sudo find "$d/streams" "$d/captures" -name '*.log'); do echo "=== $f ==="; sudo tail -20 "$f"; done
+          for f in $(sudo find "$d/captures" -name '*.pcap'); do
+            echo "=== $f: $(sudo tcpdump -nn -r "$f" 2>/dev/null | wc -l) frames, $(sudo tcpdump -nn -r "$f" 'icmp[icmptype]=icmp-echo' 2>/dev/null | wc -l) echo-req, $(sudo tcpdump -nn -r "$f" 'icmp[icmptype]=icmp-echoreply' 2>/dev/null | wc -l) echo-reply, $(sudo tcpdump -nn -r "$f" arp 2>/dev/null | wc -l) arp"
+            sudo tshark -n -r "$f" -Y icmp -T fields -E occurrence=f -e frame.time_epoch -e icmp.ident -e icmp.type -e icmp.seq -e @icmp 2>&1 | cut -c1-100 | head -3; echo "tshark exit=${PIPESTATUS[0]}"
+          done
+          echo "=== collector ==="; sudo ls -la "$LAB/lab/clab-$name/syslog"; sudo tail -20 "$LAB/lab/clab-$name/syslog/switches.log"
+          sudo docker inspect -f '{{.State.Status}} pid={{.State.Pid}} exit={{.State.ExitCode}}' "clab-$name-syslog"; sudo docker logs "clab-$name-syslog" 2>&1 | tail -30
+          sudo dmesg | grep -iE 'apparmor|denied' | tail -30
 
       - name: Destroy the lab
         if: always() && env.LAB != ''
