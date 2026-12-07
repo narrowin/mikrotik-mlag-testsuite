@@ -1,0 +1,53 @@
+# Builds containerlab once per workflow run and uploads the binary, so every lab
+# job downloads it instead of building it again (as containerlab's own CI does).
+# Lab calibration and release runs call it before lab-run.yml.
+name: Containerlab build
+
+on:
+  workflow_call:
+    outputs:
+      artifact:
+        description: Name of the artifact that holds the containerlab binary
+        value: ${{ jobs.build.outputs.artifact }}
+
+permissions:
+  contents: read
+
+env:
+  # No containerlab release has the native mikrotik_chr kind yet (docs/adr/0020);
+  # the same commit as .devcontainer/Dockerfile and the README.
+  CONTAINERLAB_COMMIT: b58232c09cc1ff65f206fe1a1dab770592503540
+
+jobs:
+  build:
+    name: Build containerlab
+    runs-on: ubuntu-latest
+    # The same x86_64 as the lab runners; CGO_ENABLED=0 makes a static binary.
+    timeout-minutes: 30
+    outputs:
+      artifact: containerlab
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          cache: false
+
+      - name: Build containerlab
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          .github/scripts/retry.sh go install "github.com/srl-labs/containerlab@$CONTAINERLAB_COMMIT"
+          mkdir -p containerlab-bin
+          cp "$(go env GOPATH)/bin/containerlab" containerlab-bin/
+          containerlab-bin/containerlab version
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: containerlab
+          path: containerlab-bin/containerlab
+          if-no-files-found: error
+          retention-days: 7

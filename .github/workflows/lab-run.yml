@@ -19,6 +19,10 @@ on:
         required: false
         type: string
         default: ""
+      containerlab-artifact:
+        description: Artifact with the containerlab binary from containerlab-build.yml
+        required: true
+        type: string
       diagnose:
         description: Print packet-path, firewall, AppArmor and collector facts to the job log (text only, no captures uploaded)
         required: false
@@ -90,30 +94,37 @@ jobs:
 
       - name: Install packet tools
         run: |
-          sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+          .github/scripts/retry.sh sudo apt-get update
+          .github/scripts/retry.sh sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             tcpdump tshark iproute2 iputils-ping util-linux
           tshark --version | head -1
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      # containerlab-build.yml built the pinned commit once for the whole workflow run.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          go-version: "1.26"
-          cache: false
+          name: ${{ inputs.containerlab-artifact }}
+          path: ${{ runner.temp }}/containerlab
 
-      # No containerlab release has the native mikrotik_chr kind yet (docs/adr/0020);
-      # the same commit as .devcontainer/Dockerfile.
       - name: Install containerlab
         run: |
-          CGO_ENABLED=0 go install github.com/srl-labs/containerlab@b58232c09cc1ff65f206fe1a1dab770592503540
-          sudo install "$(go env GOPATH)/bin/containerlab" /usr/local/bin/containerlab
+          sudo install -m 0755 "$RUNNER_TEMP/containerlab/containerlab" /usr/local/bin/containerlab
           containerlab version
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install Networka
         run: |
-          uv sync --locked
+          .github/scripts/retry.sh uv sync --locked
           uv run --locked nw --version
+
+      # Containerlab pulls only missing images and start.sh builds the host image from
+      # the docker cache, so fetching them here with retries leaves no download to the deploy.
+      - name: Pull the lab images
+        run: |
+          .github/scripts/retry.sh docker pull "$CHR_IMAGE"
+          sed -n 's/^ *image: *//p' "$LAB/lab/topology.clab.yml" | grep -v -e '\$' -e ':local$' | sort -u |
+            while read -r image; do .github/scripts/retry.sh docker pull "$image"; done
+          .github/scripts/retry.sh docker build -t mlag-host:local - < tests/shared/host.Dockerfile
 
       - name: Deploy the lab
         run: sudo env "CHR_IMAGE=$CHR_IMAGE" tests/shared/start.sh "$LAB"

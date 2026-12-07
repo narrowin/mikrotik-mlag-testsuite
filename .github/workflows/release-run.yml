@@ -79,9 +79,15 @@ jobs:
           done
           echo "labs=$(echo "$labs" | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
 
+  containerlab:
+    name: Containerlab
+    needs: labs
+    if: needs.labs.outputs.published == 'false'
+    uses: ./.github/workflows/containerlab-build.yml
+
   lab:
     name: Lab
-    needs: labs
+    needs: [labs, containerlab]
     if: needs.labs.outputs.published == 'false'
     strategy:
       fail-fast: false
@@ -92,6 +98,7 @@ jobs:
       lab: ${{ matrix.lab }}
       image: ${{ inputs.image }}
       version: ${{ inputs.version }}
+      containerlab-artifact: ${{ needs.containerlab.outputs.artifact }}
 
   publish:
     name: Publish
