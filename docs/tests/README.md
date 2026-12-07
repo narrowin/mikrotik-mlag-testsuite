@@ -21,7 +21,7 @@ Containerlab writes the running lab to `lab/clab-<name>/`, which the root `.giti
 Two-pair strict, Small strict and the MAC-move lab use some files of another lab, as their READMEs say.
 
 Every lab uses the files in [tests/shared](../../tests/shared): the [Dockerfile](../../tests/shared/host.Dockerfile) of the host image, the collector config [rsyslog.conf](../../tests/shared/rsyslog.conf) and [start.sh](../../tests/shared/start.sh).
-`tests/shared/start.sh <lab-folder> [age]` builds the host image `mlag-host:local`, exports `CHR_IMAGE`, creates the collector folder and deploys the lab. It returns when containerlab has deployed the lab, while bonds and MLAG may still be forming. `nw test run` retries the lab's state checks for up to the lab file's `start_deadline_s`, 120 s, and gives `error` if they do not pass. Only the MAC-move lab takes the `age` profile.
+`tests/shared/start.sh <lab-folder> [age]` builds the host image `mlag-host:local`, exports `CHR_IMAGE`, creates the collector folder and deploys the lab. It returns when containerlab has deployed the lab, while bonds and MLAG may still be forming. `nw test run` retries the lab's state checks for up to the lab file's `start_deadline_s`, and gives `error` if they do not pass. The deadline is 120 s, 180 s in the two-pair labs and 420 s in Large: the first try logs in to each CHR in turn, and each first login waits about 31 s for the RouterOS licence question. Only the MAC-move lab takes the `age` profile.
 
 ## Run a lab
 
