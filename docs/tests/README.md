@@ -74,6 +74,7 @@ uv run --locked nw test summary tests/results.yaml
 
 A release run runs every MLAG lab on one new RouterOS release from the stable, long-term or testing channel, one lab per GitHub-hosted runner ([ADR 0021](../adr/0021-the-labs-run-one-campaign-build-and-every-tracked-release-gets-its-own-run.md)).
 [release-watch.yml](../../.github/workflows/release-watch.yml) checks the channels daily and starts [release-run.yml](../../.github/workflows/release-run.yml) for every version missing from [tests/releases.yaml](../../tests/releases.yaml). It can also be started by hand with the version, the image as `mikrotik/chr:<version>@sha256:<digest>` and the channel.
+A version already in `tests/releases.yaml` runs again only when started with `rerun`; its published results and its entry are then replaced, for example after a test fix.
 Each lab job runs [lab-run.yml](../../.github/workflows/lab-run.yml), the same steps as [lab calibration](../../.github/workflows/lab-calibration.yml), with `CHR_IMAGE` and `CHR_VERSION` set to the release instead of the campaign version. The MAC-move lab runs `mac-age-relearn` last, on a second deploy with the `age` profile.
 The VRRP lab keeps its own pin and is not part of release runs.
 

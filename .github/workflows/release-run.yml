@@ -23,6 +23,11 @@ on:
         required: true
         type: choice
         options: [stable, long-term, testing]
+      rerun:
+        description: Run a published version again and replace its results
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,6 +40,7 @@ env:
   VERSION: ${{ inputs.version }}
   IMAGE: ${{ inputs.image }}
   CHANNEL: ${{ inputs.channel }}
+  RERUN: ${{ inputs.rerun }}
   TEMPLATE: tests/releases/results.template.yaml
   PYYAML: pyyaml==6.0.3
 
@@ -57,12 +63,14 @@ jobs:
           grep -Eqx "mikrotik/chr:${VERSION//./\\.}@sha256:[0-9a-f]{64}" <<< "$IMAGE" \
             || { echo "::error::image must be mikrotik/chr:$VERSION@sha256:<digest>"; exit 1; }
 
-      # A queued duplicate or a second start by hand stops here instead of running every lab again.
+      # A queued duplicate or a second start by hand stops here instead of running every lab again,
+      # unless it was started with rerun to replace the published results.
       - name: Check the release is not published yet
         id: published
         run: |
           git fetch -q --depth 1 origin main
-          if git show FETCH_HEAD:tests/releases.yaml | yq -e ".[] | select(.version == \"$VERSION\")" > /dev/null 2>&1; then
+          if git show FETCH_HEAD:tests/releases.yaml | yq -e ".[] | select(.version == \"$VERSION\")" > /dev/null 2>&1 \
+            && [ "$RERUN" != true ]; then
             echo "::notice::RouterOS $VERSION is already in tests/releases.yaml on main; nothing to run"
             echo "published=true" >> "$GITHUB_OUTPUT"
           else
@@ -237,8 +245,9 @@ jobs:
           id=$(gh api "/users/$bot" --jq .id)
           git config user.name "$bot"
           git config user.email "$id+$bot@users.noreply.github.com"
+          if [ "$RERUN" = true ]; then verb=replace; else verb=add; fi
           cat > "$RUNNER_TEMP/message.txt" <<EOF
-          test(releases): add the RouterOS $VERSION release run
+          test(releases): $verb the RouterOS $VERSION release run
 
           Every test finished with a verdict on $IMAGE
           from the $CHANNEL channel, so the results go to $DEST
@@ -251,8 +260,12 @@ jobs:
           for attempt in 1 2 3; do
             if git fetch -q origin main && git reset -q --hard origin/main; then
               if yq -e ".[] | select(.version == \"$VERSION\")" tests/releases.yaml > /dev/null 2>&1; then
-                echo "::notice::RouterOS $VERSION is already in tests/releases.yaml on main"
-                exit 0
+                if [ "$RERUN" != true ]; then
+                  echo "::notice::RouterOS $VERSION is already in tests/releases.yaml on main"
+                  exit 0
+                fi
+                # A rerun replaces the version's entry and results; the new entry carries today's date.
+                yq -i 'del(.[] | select(.version == strenv(VERSION)))' tests/releases.yaml
               fi
               rm -rf "$DEST"
               mkdir -p "$DEST"
