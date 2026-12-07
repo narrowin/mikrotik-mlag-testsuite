@@ -21,6 +21,8 @@ secondary-reboot passed. On 27 November 2026 with the official `mikrotik/chr` im
 
 On 7 December 2026, the [access uplink cable test](runs/live-20261207-726beta8-uplink-reconnect/access-uplink-member-loss/report.md) ran on RouterOS 7.26beta8 arm64 CHR, Containerlab `b58232c`, and Networka `25c51c767902`. The access switch was the RSTP root and its uplink used `edge=no point-to-point=no`. Both MLAG peers used `mlag-lacp-fallback=no`. The RouterOS LACP bonds used fast LACP, `lacp-strict=yes`, and `min-links=1`. Disconnect passed at up to 0.21 s. Reconnect reached 17.59 s against the 4 s limit. The final state checks and traffic recovery passed. Captures confirmed both traffic streams used the primary-side member before disconnect and the surviving member before reconnect. Replay reproduced the archived report and result byte for byte.
 
+The [7.25.2 repeat](runs/live-20261207-7252-uplink-reconnect/README.md) reproduced the outage. Disconnect passed at 0.31 s and reconnect reached 18.12 s. The comparison includes LACP and RSTP timings for both releases.
+
 ## Commands
 
 Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.md#run-a-lab), with these values.
