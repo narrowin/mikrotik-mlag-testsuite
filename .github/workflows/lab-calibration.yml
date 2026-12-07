@@ -38,13 +38,17 @@ jobs:
             "" | *[!a-z0-9-]*) echo "::error::lab must be a folder name under tests/"; exit 1 ;;
           esac
           test -f "tests/$LAB_NAME/lab/topology.clab.yml" || { echo "::error::tests/$LAB_NAME has no lab/topology.clab.yml"; exit 1; }
-          echo "LAB=tests/$LAB_NAME" >> "$GITHUB_ENV"
-          echo "CHR_IMAGE=$(cat tests/shared/chr-image)" >> "$GITHUB_ENV"
-          echo "CHR_VERSION=$(tests/shared/chr-version)" >> "$GITHUB_ENV"
+          {
+            echo "LAB=tests/$LAB_NAME"
+            echo "CHR_IMAGE=$(cat tests/shared/chr-image)"
+            echo "CHR_VERSION=$(tests/shared/chr-version)"
+          } >> "$GITHUB_ENV"
 
+      # runner.md goes into the artifact; the summary step adds the CPU steal and shows it.
       - name: Record the runner before the run
         run: |
           grep '^cpu ' /proc/stat > /tmp/stat-before
+          mkdir -p calibration-artifact
           {
             echo "## Runner"
             echo
@@ -53,9 +57,10 @@ jobs:
             echo "| nproc | $(nproc) |"
             echo "| Memory | $(awk '/^MemTotal/ {printf "%.1f GiB", $2 / 1048576}' /proc/meminfo) |"
             echo "| CPU model | $(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo | head -1) |"
+            echo "| Architecture | $(uname -m) |"
             echo "| Kernel | $(uname -r) |"
             echo "| CPU line of /proc/stat before | \`$(cat /tmp/stat-before)\` |"
-          } >> "$GITHUB_STEP_SUMMARY"
+          } > calibration-artifact/runner.md
 
       - name: Enable /dev/kvm
         run: |
@@ -140,6 +145,9 @@ jobs:
               steal = $(9 + n) - $9
               printf "| CPU steal during the job | %d ticks, %.2f%% of %d |\n", steal, total ? 100 * steal / total : 0, total
             }'
+          } >> calibration-artifact/runner.md
+          {
+            cat calibration-artifact/runner.md
             echo
             echo "## $LAB_NAME"
             echo
@@ -189,3 +197,15 @@ jobs:
           name: calibration-${{ matrix.lab }}
           path: calibration-artifact/
           if-no-files-found: warn
+
+      # A FAIL or ERROR verdict is a calibration result; a test without a result.json, such as a crashed run, is not.
+      - name: Fail when a test wrote no result
+        run: |
+          missing=0
+          while IFS="$(printf '\t')" read -r t run _; do
+            if ! sudo test -f "$RUN_DIR/$t/result.json"; then
+              echo "::error::$t wrote no result.json (run exit $run)"
+              missing=1
+            fi
+          done < "$RUN_DIR/exit-codes.tsv"
+          exit "$missing"
