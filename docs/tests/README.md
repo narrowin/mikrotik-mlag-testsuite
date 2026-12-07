@@ -85,6 +85,14 @@ An ERROR or not-verified result, a test without a result or a lost switch log pu
 Either way the issue `RouterOS <version> release run` gets the result per lab and a link to the workflow run, whose artifacts hold the reports; the issue is closed when the results are published.
 A new MLAG lab needs a row in the template, or the release run stops before it deploys anything.
 
+The publish job pushes as the GitHub App `narrowin-release-runs`, because the `main` ruleset lets no one push directly and `GITHUB_TOKEN` cannot be a ruleset bypass actor. The app is the ruleset's only bot bypass actor.
+
+- The app has the repository permissions Contents read and write, Issues read and write, and Metadata read, and is installed on this repository only.
+- The repository variable `RELEASE_APP_ID` holds the app ID and the repository secret `RELEASE_APP_PRIVATE_KEY` holds its private key.
+- The job takes a token for this repository with contents and issues write, and commits as the app's bot user `narrowin-release-runs[bot]`.
+- Its push starts only the markdownlint check; release-run.yml starts only by hand or from the watch, so a published run cannot start another.
+- With `RELEASE_APP_ID` empty, the job still writes the issue, publishes nothing and fails with an error that names the missing variable and secret.
+
 ## Add a test
 
 A test is a list of steps. This step from [tests/medium/tests/primary-reboot.yaml](../../tests/medium/tests/primary-reboot.yaml) reboots switch1, waits up to 60 s for the lab state checks to pass again, keeps measuring for 16 s and allows each host stream to stop for at most 5 s.

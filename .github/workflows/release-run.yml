@@ -105,9 +105,33 @@ jobs:
       LABS: ${{ needs.labs.outputs.labs }}
       DEST: tests/releases/${{ inputs.version }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      GH_TOKEN: ${{ github.token }}
+      RELEASE_APP_ID: ${{ vars.RELEASE_APP_ID }}
     steps:
+      # The main ruleset lets only the narrowin-release-runs GitHub App push past it;
+      # GITHUB_TOKEN cannot be a bypass actor. Without the app the issue is still written.
+      - name: Check the release app is configured
+        id: app
+        run: |
+          if [ -n "$RELEASE_APP_ID" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        if: steps.app.outputs.configured == 'true'
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-issues: write
+
+      # git push uses the app token that checkout stores.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app-token.outputs.token || github.token }}
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -175,11 +199,19 @@ jobs:
 
       # Each attempt starts from the current main, so another release run that published
       # in the meantime cannot leave a conflict behind.
+      # The commit goes out as the app's bot user. Its push starts only the push-triggered
+      # markdownlint check; release-run.yml starts only by workflow_dispatch, so no loop.
       - name: Push the release results to main
-        if: steps.judge.outputs.complete == 'true'
+        id: push
+        if: steps.judge.outputs.complete == 'true' && steps.app.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898818+github-actions[bot]@users.noreply.github.com"
+          bot="${APP_SLUG}[bot]"
+          id=$(gh api "/users/$bot" --jq .id)
+          git config user.name "$bot"
+          git config user.email "$id+$bot@users.noreply.github.com"
           cat > "$RUNNER_TEMP/message.txt" <<EOF
           test(releases): add the RouterOS $VERSION release run
 
@@ -211,8 +243,10 @@ jobs:
       - name: Open or update the release issue
         if: always() && steps.judge.outcome == 'success'
         env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
           COMPLETE: ${{ steps.judge.outputs.complete }}
-          PUSHED: ${{ steps.judge.outputs.complete == 'true' && job.status == 'success' }}
+          CONFIGURED: ${{ steps.app.outputs.configured }}
+          PUSHED: ${{ steps.push.outcome == 'success' }}
         run: |
           title="RouterOS $VERSION release run"
           # Unpublished labs have no page on main; their reports are in the run's artifacts.
@@ -221,6 +255,8 @@ jobs:
             link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/main/$DEST"
             labs=$(sed "s|@LINK@|$link|" labs.md)
             outcome="Every lab finished with PASS or FAIL. The results are on main in [$DEST]($link/README.md)."
+          elif [ "$COMPLETE" = true ] && [ "$CONFIGURED" != true ]; then
+            outcome="Every lab finished with PASS or FAIL, but the results were not published: the release GitHub App is not configured (repository variable RELEASE_APP_ID is empty)."
           elif [ "$COMPLETE" = true ]; then
             outcome="Every lab finished with PASS or FAIL, but publishing the results to main failed; see the workflow run."
           else
@@ -250,3 +286,9 @@ jobs:
           else
             gh issue reopen "$number" 2>/dev/null || true
           fi
+
+      - name: Fail when the release app is not configured
+        if: always() && steps.app.outputs.configured == 'false'
+        run: |
+          echo "::error::The release GitHub App is not configured: set the repository variable RELEASE_APP_ID and the secret RELEASE_APP_PRIVATE_KEY (docs/tests/README.md#release-runs). Without it the results cannot be pushed past the main ruleset."
+          exit 1
