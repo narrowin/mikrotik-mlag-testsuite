@@ -76,6 +76,17 @@ Each verdict is the first line of the generated `report.md` of one live run in [
 | [Firewall loss](tests/firewall-loss.yaml) | [PASS — firewall-loss](runs/live-20261128-image-dbd8a548/firewall-loss/report.md). The streams between hosts lost nothing. Power lost: each VRRP stream lost 26 pings, 2.60 to 2.82 s, against 4 s. Power back: no ping lost. | None: VRRP was never tested before. |
 | [Site power loss](tests/site-power-loss.yaml) | [PASS — site-power-loss](runs/live-20261128-image-dbd8a548/site-power-loss/report.md). Local dc2 traffic lost no pings, against 0 s. dc2 to the VRRP address lost 34 pings, 3.51 to 3.72 s, against 4 s. Separately, dc1's restart and rejoin completed with all lab state checks passing 52.673 s after power-on dispatch, against the 180 s recovery deadline. dc1 host interruptions retain their 216 s combined allowance. | None: no lab lost a whole site before. |
 
+## Site power loss is unreliable, 6 December 2026
+
+The PASS above was one run. On 6 December, with upstream containerlab `b58232c` and the official CHR image (RouterOS 7.26beta7), four runs of site power loss, each on a fresh deploy, gave 1 PASS, 2 FAIL and 1 ERROR. The same test also failed on the old patched containerlab and hook image (0 of 4) and on containerlab with the open link-carrier and VRF pull requests merged. Treat a single verdict of this test as noise.
+
+Two RouterOS MLAG faults cause the failures. Neither depends on containerlab.
+
+- **The dc1 core pair resyncs the VRRP MAC without end.** On roughly half of fresh deploys, dc1-core1 and dc1-core2 exchange the same add and remove message for `00:00:5E:00:01:27` VID 390 several hundred times a second over the peer link; healthy pairs exchange 1 or 2. Meanwhile dc1-core2 drops 10 to 15% of frames to the VRRP MAC that enter it from the DCI or its own dist bond, and the test ends in ERROR because its quiet window loses pings. Disabling and enabling the `firewall` bridge port on dc1-core2 stopped the loop and the loss. Moving the VRRP owner to dc2 and back on a running lab did not start it. Setting the peer ports to `frame-types=admit-only-vlan-tagged`, as the RouterOS MLAG manual recommends, did not prevent it.
+- **Traffic is still lost after dc1 returns.** On deploys without the loop, the 0 s recovery step lost 10 to 23 pings across the DCI and to the VRRP address, or dc1 to the VRRP address lost about 27 s. Earlier in the day a DCI host entry on the dc2 pair kept switching between `dist` and `dci` and dc2-core1 forwarded only about half of the DCI frames it received.
+
+The saved results and switch logs of the four runs stay under `test-results/large-peerport-*`, outside git.
+
 ## Sender cadence correction, 27 November 2026
 
 Large runs before this correction used dynamic neighbour entries on the Linux hosts. During an outage, unanswered ARP requests could make an entry fail and queue pings inside Linux instead of transmitting them. The sender log then reported local `Destination Host Unreachable` and `sendmsg: No route to host` errors. Networka correctly gave the affected stream ERROR because its captured sending pace could not measure the outage.
