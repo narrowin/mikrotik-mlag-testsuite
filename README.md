@@ -79,12 +79,12 @@ sudo tests/shared/start.sh tests/small
 
 `start.sh` returns when containerlab has deployed the lab, while bonds and MLAG may still be forming. `nw test run` then retries the lab's state checks for up to the lab file's `start_deadline_s`, 120 s, before it starts the test.
 
-Then run the cable test and replay it. `nw test run` runs as root because it captures packets in the lab containers. `lab_nw` passes your `PATH` to sudo so that root finds uv and `tc`. It drops `SSH_AUTH_SOCK`, so the switches see the lab password and not every key of a forwarded SSH agent, which RouterOS rejects with too many authentication failures. It keeps the Python environment outside the checkout, so root does not own a `.venv` in it.
+Then run the cable test and replay it. `nw test run` runs as root because it captures packets in the lab containers. `lab_nw` passes your `PATH` to sudo so that root finds uv and `tc`. It drops `SSH_AUTH_SOCK`, so the switches see the lab password and not every key of a forwarded SSH agent, which RouterOS rejects with too many authentication failures. It keeps the Python environment outside the checkout, so root does not own a `.venv` in it. It sets `CHR_VERSION`, the RouterOS version of the campaign image, which the lab files that check the version read.
 
 ```sh
 lab_nw() {
   sudo env -u SSH_AUTH_SOCK "PATH=/usr/sbin:/sbin:$PATH" "UV_PROJECT_ENVIRONMENT=/var/tmp/mlag-lab-venvs$PWD" \
-    uv run --locked nw "$@"
+    "CHR_VERSION=$(tests/shared/chr-version)" uv run --locked nw "$@"
 }
 mkdir -p test-results
 RUN=$(mktemp -d test-results/run.XXXXXX)

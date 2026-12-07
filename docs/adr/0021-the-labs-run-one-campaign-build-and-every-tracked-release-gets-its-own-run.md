@@ -27,7 +27,7 @@ The limits were set on the OrbStack VM, so the runners are calibrated first with
 
 ## Consequences
 
-A campaign change edits `tests/shared/chr-image`. Until Networka can take the expected version of a `version` check from outside the lab file, it also edits that value in the lab files of the two-pair strict labs and the Small bonded peer link lab.
+A campaign change edits only `tests/shared/chr-image`. The lab files of the two-pair strict labs and the Small bonded peer link lab expect `${CHR_VERSION}` in their `version` checks, which `tests/shared/chr-version` prints from the image tag and Networka expands when it loads the lab file, so `nw test check` and `nw test run` need it set.
 An MLAG topology deployed without `start.sh` needs `CHR_IMAGE` set; otherwise containerlab keeps the literal `${CHR_IMAGE}` as the image name.
 Saved runs keep their own `lab.yaml` and `test.yaml`, so `nw test replay` does not read the pin.
 The release trigger and the automatic publishing of release results come after calibration; until then the calibration workflow runs one lab by hand.

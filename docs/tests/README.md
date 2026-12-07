@@ -28,6 +28,7 @@ Every lab uses the files in [tests/shared](../../tests/shared): the [Dockerfile]
 Live tests run in the OrbStack VM `mlag-external` (`orb -m mlag-external`), where the repository has the same path.
 The host needs Docker, sudo, tcpdump, tshark, ping, nsenter and `tc` from iproute2.
 The installed `containerlab` must be built from upstream `main` at commit `b58232c09` or later, as the [root README](../../README.md#containerlab-version) describes. The MLAG topologies take the official `mikrotik/chr` image as `${CHR_IMAGE}` from [tests/shared/chr-image](../../tests/shared/chr-image), the one pin of the campaign version; the VRRP topology pins its own image by digest.
+Lab files that check the RouterOS version expect `${CHR_VERSION}`, which [tests/shared/chr-version](../../tests/shared/chr-version) prints from the tag of that pin. `lab_nw` below passes it to `nw test run`, and `nw test check` needs it too: `CHR_VERSION=$(tests/shared/chr-version) uv run --locked nw test check ...`.
 `uv.lock` pins a commit from Networka `main`. Networka uses `containerlab stop` and `containerlab start` for power loss. Replay historical runs with the Networka revision that recorded them if their evidence format differs. [Networka lab tests](https://narrowin.github.io/networka/lab-tests/).
 
 Check first what is running and deployed, and touch no lab you did not start.
@@ -44,7 +45,7 @@ The lab inventories explicitly disable strict SSH host-key checking for disposab
 export PATH=/var/tmp/pt1-tools:$PATH  # uv 0.13.10
 lab_nw() {
   sudo env -u SSH_AUTH_SOCK "PATH=/usr/sbin:/sbin:$PATH" "UV_PROJECT_ENVIRONMENT=/var/tmp/mlag-lab-venvs$PWD" \
-    uv run --locked nw "$@"
+    "CHR_VERSION=$(tests/shared/chr-version)" uv run --locked nw "$@"
 }
 LAB=tests/small NAME=small-mlag CONFIG=tests/small/lab/devices.yml TEST=bond-member-loss
 sudo tests/shared/start.sh "$LAB"
