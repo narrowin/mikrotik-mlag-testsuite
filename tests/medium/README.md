@@ -19,6 +19,8 @@ Run on 28 November 2026 with RouterOS 7.26beta7 in our CHR image `ghcr.io/narrow
 
 secondary-reboot passed. On 27 November 2026 with the official `mikrotik/chr` image and Networka 0.5.2 it failed.
 
+On 7 December 2026, the [access uplink cable test](runs/live-20261207-726beta8-uplink-reconnect/access-uplink-member-loss/report.md) ran on RouterOS 7.26beta8 arm64 CHR, Containerlab `b58232c`, and Networka `25c51c767902`. The access switch was the RSTP root and its uplink used `edge=no point-to-point=no`. Both MLAG peers used `mlag-lacp-fallback=no`. The RouterOS LACP bonds used fast LACP, `lacp-strict=yes`, and `min-links=1`. Disconnect passed at up to 0.21 s. Reconnect reached 17.59 s against the 4 s limit. The final state checks and traffic recovery passed. Captures confirmed both traffic streams used the primary-side member before disconnect and the surviving member before reconnect. Replay reproduced the archived report and result byte for byte.
+
 ## Commands
 
 Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.md#run-a-lab), with these values.
@@ -43,6 +45,7 @@ The limits, hold times and expectations come from the `medium-stp-off-*` cases o
 | [Primary reboot](tests/primary-reboot.yaml) | Reboot switch1, with the same limits from `medium-stp-off-reboot-primary`. 60 s for recovery, as in the Small primary reboot. |
 | [Secondary power loss](tests/secondary-power-loss.yaml) | Switch2 off for 20 s, then on. Each stream may stop for 5 s, with a 16 s hold and a 3 s recovery, from `medium-stp-off-power-loss-secondary`. 180 s for the cold boot and healthy state, as in the Small power-loss tests. |
 | [Primary power loss](tests/primary-power-loss.yaml) | Switch1 off for 20 s, with the same limits from `medium-stp-off-power-loss-primary`. |
+| [Access uplink cable loss and return](tests/access-uplink-member-loss.yaml) | Disconnect the cable to switch1 for 8 s, then reconnect it and observe for 50 s. The Small cable-test limits allow each stream 1 s on disconnect and 4 s on return. Both RSTP variants run the same test. |
 
 ## Comparison with the earlier Medium suite
 
