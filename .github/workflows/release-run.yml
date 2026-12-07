@@ -1,0 +1,224 @@
+# Runs every MLAG lab on one new RouterOS release, one lab per GitHub-hosted runner
+# (docs/adr/0021). release-watch.yml starts it; it can also be started by hand.
+# When every lab finished with PASS or FAIL, the results go to tests/releases/<version>/
+# on main. Either way the issue "RouterOS <version> release run" gets the per-lab results.
+name: Release run
+run-name: Release run ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: RouterOS version, for example 7.26rc1
+        required: true
+        type: string
+      image:
+        description: CHR image as mikrotik/chr:<version>@sha256:<digest>
+        required: true
+        type: string
+      channel:
+        description: Channel the release was published on
+        required: true
+        type: choice
+        options: [stable, long-term, testing]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-run-${{ inputs.version }}
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+  IMAGE: ${{ inputs.image }}
+  CHANNEL: ${{ inputs.channel }}
+  TEMPLATE: tests/releases/results.template.yaml
+
+jobs:
+  labs:
+    name: Check the inputs
+    runs-on: ubuntu-latest
+    outputs:
+      labs: ${{ steps.labs.outputs.labs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the version and image
+        run: |
+          grep -Eqx '[0-9]+\.[0-9]+(\.[0-9]+)?((alpha|beta|rc)[0-9]+)?' <<< "$VERSION" \
+            || { echo "::error::version $VERSION is not a RouterOS version"; exit 1; }
+          grep -Eqx "mikrotik/chr:${VERSION//./\\.}@sha256:[0-9a-f]{64}" <<< "$IMAGE" \
+            || { echo "::error::image must be mikrotik/chr:$VERSION@sha256:<digest>"; exit 1; }
+
+      # The labs named in the template are the labs of the run; every MLAG lab must be among them.
+      - name: List the labs
+        id: labs
+        run: |
+          labs=$(sed -n 's/^ *- \([a-z0-9-]*\)$/\1/p' "$TEMPLATE" | sort)
+          for topology in tests/*/lab/topology.clab.yml; do
+            lab=${topology#tests/}; lab=${lab%%/*}
+            # The VRRP lab keeps its own RouterOS pin and is not part of release runs.
+            [ "$lab" = vrrp ] && continue
+            grep -qx "$lab" <<< "$labs" || { echo "::error::$TEMPLATE does not list the lab $lab"; exit 1; }
+          done
+          echo "labs=$(echo "$labs" | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+
+  lab:
+    name: Lab
+    needs: labs
+    strategy:
+      fail-fast: false
+      matrix:
+        lab: ${{ fromJSON(needs.labs.outputs.labs) }}
+    uses: ./.github/workflows/lab-run.yml
+    with:
+      lab: ${{ matrix.lab }}
+      image: ${{ inputs.image }}
+      version: ${{ inputs.version }}
+
+  publish:
+    name: Publish
+    needs: [labs, lab]
+    if: always() && needs.labs.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    env:
+      LABS: ${{ needs.labs.outputs.labs }}
+      DEST: tests/releases/${{ inputs.version }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: lab-*
+          path: artifacts
+
+      # A lab finished when every test has a PASS or FAIL result.json with its switch log saved (docs/adr/0013).
+      - name: Judge and copy the results
+        id: judge
+        run: |
+          complete=true
+          : > labs.md
+          for lab in $(echo "$LABS" | jq -r '.[]'); do
+            art="artifacts/lab-$lab"
+            pass=0; fail=0; total=0; problems=""
+            for test in "tests/$lab"/tests/*.yaml; do
+              t=$(basename "$test" .yaml); total=$((total + 1))
+              result="$art/$t/result.json"
+              if [ ! -f "$result" ]; then problems="$problems $t: no result;"; continue; fi
+              verdict=$(jq -r '.verdict' "$result")
+              case "$verdict" in
+                pass) pass=$((pass + 1)) ;;
+                fail) fail=$((fail + 1)) ;;
+                *) problems="$problems $t: $verdict;" ;;
+              esac
+              if [ "$(jq -r '.switch_log.saved' "$result")" = false ]; then problems="$problems $t: switch log lost;"; fi
+              # Only the report, result and the two saved inputs; captures never leave the runner (docs/adr/0012).
+              mkdir -p "$DEST/$lab/$t"
+              for file in report.md result.json lab.yaml test.yaml; do
+                if [ -f "$art/$t/$file" ]; then cp "$art/$t/$file" "$DEST/$lab/$t/"; fi
+              done
+            done
+            if [ -n "$problems" ]; then
+              complete=false; status="not finished:${problems%;}"
+            elif [ "$fail" -gt 0 ]; then
+              status=FAIL
+            else
+              status=PASS
+            fi
+            echo "| [$lab](@LINK@/$lab) | $status | $pass of $total | $fail |" >> labs.md
+          done
+          echo "complete=$complete" >> "$GITHUB_OUTPUT"
+          cat labs.md
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: steps.judge.outputs.complete == 'true'
+
+      - name: Write the release results
+        if: steps.judge.outputs.complete == 'true'
+        run: |
+          uv sync --locked
+          networka=$(uv run --locked nw --version | head -1 | sed "s/.*version //")
+          date=$(date -u +%Y-%m-%d)
+          sed -e "s|@VERSION@|$VERSION|g" -e "s|@CHANNEL@|$CHANNEL|g" -e "s|@IMAGE@|$IMAGE|g" \
+              -e "s|@DATE@|$date|g" -e "s|@NETWORKA@|$networka|g" -e "s|@RUN_URL@|$RUN_URL|g" \
+              -e '1,/^markdown:/{/^#/d;}' "$TEMPLATE" > "$DEST/results.yaml"
+          printf '%s\n' "# RouterOS $VERSION release run" "" \
+            "The [release run](../../../docs/tests/README.md#release-runs) of RouterOS $VERSION from the $CHANNEL channel." \
+            "These results are kept apart from the main results table, which runs the campaign version." "" \
+            "<!-- results:start -->" "<!-- results:end -->" > "$DEST/README.md"
+          CHR_VERSION=$VERSION uv run --locked nw test summary "$DEST/results.yaml"
+          # Versions are quoted so 7.30 stays a string.
+          printf '%s\n' "- version: \"$VERSION\"" "  channel: $CHANNEL" "  image: $IMAGE" \
+            "  status: tested" "  date: $date" >> tests/releases.yaml
+
+      - name: Push the release results to main
+        if: steps.judge.outputs.complete == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898818+github-actions[bot]@users.noreply.github.com"
+          git add "$DEST" tests/releases.yaml
+          git commit -q -F - <<EOF
+          test(releases): add the RouterOS $VERSION release run
+
+          Every lab finished with PASS or FAIL on $IMAGE
+          from the $CHANNEL channel, so the results go to $DEST
+          apart from the main results table (docs/adr/0021).
+
+          Workflow run: $RUN_URL
+          EOF
+          for attempt in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            echo "Push attempt $attempt failed"; sleep 10
+          done
+          exit 1
+
+      - name: Open or update the release issue
+        if: always() && steps.judge.outcome == 'success'
+        env:
+          COMPLETE: ${{ steps.judge.outputs.complete }}
+          PUSHED: ${{ steps.judge.outputs.complete == 'true' && job.status == 'success' }}
+        run: |
+          title="RouterOS $VERSION release run"
+          # Unpublished labs have no page on main; their reports are in the run's artifacts.
+          labs=$(sed 's|\[\([a-z0-9-]*\)\](@LINK@/[a-z0-9-]*)|\1|' labs.md)
+          if [ "$PUSHED" = true ]; then
+            link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/main/$DEST"
+            labs=$(sed "s|@LINK@|$link|" labs.md)
+            outcome="Every lab finished with PASS or FAIL. The results are on main in [$DEST]($link/README.md)."
+          elif [ "$COMPLETE" = true ]; then
+            outcome="Every lab finished with PASS or FAIL, but publishing the results to main failed; see the workflow run."
+          else
+            outcome="Not published: a lab has an ERROR or not-verified result, a missing result or a lost switch log. The reports are in the artifacts of the workflow run."
+          fi
+          {
+            echo "Release run of RouterOS $VERSION from the $CHANNEL channel, image \`$IMAGE\`."
+            echo
+            echo "$outcome"
+            echo
+            echo "Workflow run: $RUN_URL"
+            echo
+            echo "| Lab | Result | Passed | Failed |"
+            echo "| --- | --- | --- | --- |"
+            echo "$labs"
+          } > issue.md
+          number=$(gh issue list --state all --search "\"$title\" in:title" --json number,title \
+            --jq "map(select(.title == \"$title\")) | first | .number // empty")
+          if [ -z "$number" ]; then
+            number=$(gh issue create --title "$title" --body-file issue.md | sed 's|.*/||')
+          else
+            gh issue edit "$number" --body-file issue.md
+            gh issue comment "$number" --body "Updated from $RUN_URL."
+          fi
+          if [ "$PUSHED" = true ]; then
+            gh issue close "$number" --comment "Results published to main."
+          else
+            gh issue reopen "$number" 2>/dev/null || true
+          fi

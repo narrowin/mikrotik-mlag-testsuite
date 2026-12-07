@@ -68,6 +68,23 @@ Generate the README table and its SVG together from the repository root.
 uv run --locked nw test summary tests/results.yaml
 ```
 
+## Release runs
+
+A release run runs every MLAG lab on one new RouterOS release from the stable, long-term or testing channel, one lab per GitHub-hosted runner ([ADR 0021](../adr/0021-the-labs-run-one-campaign-build-and-every-tracked-release-gets-its-own-run.md)).
+[release-watch.yml](../../.github/workflows/release-watch.yml) checks the channels daily and starts [release-run.yml](../../.github/workflows/release-run.yml) for every version missing from [tests/releases.yaml](../../tests/releases.yaml). It can also be started by hand with the version, the image as `mikrotik/chr:<version>@sha256:<digest>` and the channel.
+Each lab job runs [lab-run.yml](../../.github/workflows/lab-run.yml), the same steps as [lab calibration](../../.github/workflows/lab-calibration.yml), with `CHR_IMAGE` and `CHR_VERSION` set to the release instead of the campaign version. The MAC-move lab runs `mac-age-relearn` last, on a second deploy with the `age` profile.
+The VRRP lab keeps its own pin and is not part of release runs.
+
+When every lab finished with PASS or FAIL, the publish job pushes the results to `main`:
+
+- `tests/releases/<version>/<lab>/<test>/` holds the `report.md`, `result.json`, `lab.yaml` and `test.yaml` of each test; packet captures never leave the runner.
+- `tests/releases/<version>/results.yaml` comes from [tests/releases/results.template.yaml](../../tests/releases/results.template.yaml), and `nw test summary` writes the table into `tests/releases/<version>/README.md` and the chart beside it.
+- `tests/releases.yaml` gets the version with `status: tested`.
+
+An ERROR or not-verified result, a test without a result or a lost switch log publishes nothing, and the next daily watch starts the release again.
+Either way the issue `RouterOS <version> release run` gets the result per lab and a link to the workflow run, whose artifacts hold the reports; the issue is closed when the results are published.
+A new MLAG lab needs a row in the template, or the release run stops before it deploys anything.
+
 ## Add a test
 
 A test is a list of steps. This step from [tests/medium/tests/primary-reboot.yaml](../../tests/medium/tests/primary-reboot.yaml) reboots switch1, waits up to 60 s for the lab state checks to pass again, keeps measuring for 16 s and allows each host stream to stop for at most 5 s.

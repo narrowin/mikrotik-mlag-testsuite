@@ -16,8 +16,10 @@ esac
 export SMALL_MAC_MOVE_AGE
 
 # The MLAG topologies take the campaign CHR image from this one pin (docs/adr/0021).
-CHR_IMAGE=$(cat "$(dirname "$0")/chr-image")
+# A release run sets CHR_IMAGE to the release instead.
+CHR_IMAGE=${CHR_IMAGE:-$(cat "$(dirname "$0")/chr-image")}
 export CHR_IMAGE
+echo "CHR image: $CHR_IMAGE"
 
 # The host image needs no build context, so the Dockerfile comes on standard input.
 docker build -t mlag-host:local - < "$(dirname "$0")/host.Dockerfile"
