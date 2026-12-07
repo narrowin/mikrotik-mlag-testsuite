@@ -13,7 +13,7 @@ Delay traffic leaving host1 on its cable to switch2 while measuring delivery on 
 
 **Delay on host1 cable** · pass
 
-- host1-to-host2 median ping round trip was 0.299 ms before the delay, 50.303 ms during it, and 0.279 ms after removal.
+- host1-to-host2 median ping round trip was 0.229 ms before the delay, 50.253 ms during it, and 0.171 ms after removal.
 
 **quiet window** · pass
 
@@ -35,35 +35,35 @@ Times are relative to the start of the quiet window or, if it never started, the
 
 | Time (s) | Event | Detail |
 | --- | --- | --- |
-| -1.671 | test | cable-delay started in lab small-mlag |
-| -1.089 | state | lab state before the test, try 1: pass |
-| -1.050 | switch1 log | script,info networka cable-delay start |
-| -1.008 | switch2 log | script,info networka cable-delay start |
-| -1.002 | switch log | marker 'networka cable-delay start' written on switch1, switch2 |
-| -0.113 | state | check before the steps: pass |
-| -0.113 | state | Both switches show MLAG connected. pass |
-| -0.113 | state | Both switches run with spanning tree off. pass |
-| -0.113 | state | Both cables of every host are eligible in its LACP bond. pass |
-| -0.060 | capture | started at host1:bond0 |
-| -0.060 | capture | started at host2:bond0 |
-| -0.060 | capture | started at host3:bond0 |
-| -0.005 | host1-to-host2 | started from host1:bond0 to host2:bond0 at 10.0.10.2 |
-| -0.002 | host2-to-host3 | started from host2:bond0 to host3:bond0 at 10.0.10.3 |
+| -1.584 | test | cable-delay started in lab small-mlag |
+| -1.060 | state | lab state before the test, try 1: pass |
+| -1.032 | switch1 log | script,info networka cable-delay start |
+| -1.000 | switch2 log | script,info networka cable-delay start |
+| -0.995 | switch log | marker 'networka cable-delay start' written on switch1, switch2 |
+| -0.110 | state | check before the steps: pass |
+| -0.110 | state | Both switches show MLAG connected. pass |
+| -0.110 | state | Both switches run with spanning tree off. pass |
+| -0.110 | state | Both cables of every host are eligible in its LACP bond. pass |
+| -0.058 | capture | started at host1:bond0 |
+| -0.058 | capture | started at host2:bond0 |
+| -0.058 | capture | started at host3:bond0 |
+| -0.004 | host1-to-host2 | started from host1:bond0 to host2:bond0 at 10.0.10.2 |
+| -0.001 | host2-to-host3 | started from host2:bond0 to host3:bond0 at 10.0.10.3 |
 | 0.000 | quiet window | starts at the first reply of every stream |
-| 3.997 | quiet window | clean |
-| 3.997 | step | Delay on host1 cable |
-| 4.038 | fault | applying the rule for host1:eth2 on host1:eth2 |
-| 4.048 | fault | read back the rule for host1:eth2 |
-| 9.048 | step | Cable delay cleared |
-| 9.064 | fault | removed the rule for host1:eth2, 0 packets dropped |
-| 9.414 | recovery | full lab state after clearing the rule is pass |
-| 12.414 | steps | last step ended |
+| 3.962 | quiet window | clean |
+| 3.962 | step | Delay on host1 cable |
+| 4.029 | fault | applying the rule for host1:eth2 on host1:eth2 |
+| 4.039 | fault | read back the rule for host1:eth2 |
+| 9.039 | step | Cable delay cleared |
+| 9.052 | fault | removed the rule for host1:eth2, 0 packets dropped |
+| 9.409 | recovery | full lab state after clearing the rule is pass |
+| 12.409 | steps | last step ended |
 | 13.895 | state | check after the steps: pass |
 | 13.895 | state | Both switches show MLAG connected. pass |
 | 13.895 | state | Both switches run with spanning tree off. pass |
 | 13.895 | state | Both cables of every host are eligible in its LACP bond. pass |
 | 13.895 | streams | measurement ended; captures wait for final replies |
-| 14.411 | stopped | captures and streams stopped |
-| 14.440 | switch1 log | script,info networka cable-delay end |
-| 14.471 | switch2 log | script,info networka cable-delay end |
-| 14.477 | switch log | marker 'networka cable-delay end' written on switch1, switch2 |
+| 14.406 | stopped | captures and streams stopped |
+| 14.437 | switch1 log | script,info networka cable-delay end |
+| 14.478 | switch2 log | script,info networka cable-delay end |
+| 14.482 | switch log | marker 'networka cable-delay end' written on switch1, switch2 |

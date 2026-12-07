@@ -33,29 +33,29 @@ Times are relative to the start of the quiet window or, if it never started, the
 
 | Time (s) | Event | Detail |
 | --- | --- | --- |
-| -6.747 | test | baseline started in lab small-mlag-mac-move |
-| -6.226 | state | lab state before the test, try 1: fail |
-| -0.986 | state | lab state before the test, try 2: pass |
-| -0.953 | switch1 log | script,info networka baseline start |
-| -0.906 | switch2 log | script,info networka baseline start |
-| -0.900 | switch log | marker 'networka baseline start' written on switch1, switch2 |
-| -0.165 | state | check before the steps: pass |
-| -0.165 | state | The primary and secondary peers are connected and run with spanning tree off. pass |
-| -0.165 | state | Both cables of host1 and host2 are eligible in their LACP bonds. pass |
-| -0.063 | capture | started at host1:bond0 |
-| -0.063 | capture | started at host2:bond0 |
-| -0.009 | host1-to-host2 | started from host1:bond0 to host2:bond0 at 10.110.0.12 |
-| -0.007 | host2-to-host1 | started from host2:bond0 to host1:bond0 at 10.110.0.11 |
+| -41.796 | test | baseline started in lab small-mlag-mac-move |
+| -6.260 | state | lab state before the test, try 1: fail |
+| -1.018 | state | lab state before the test, try 2: pass |
+| -0.990 | switch1 log | script,info networka baseline start |
+| -0.946 | switch2 log | script,info networka baseline start |
+| -0.942 | switch log | marker 'networka baseline start' written on switch1, switch2 |
+| -0.212 | state | check before the steps: pass |
+| -0.212 | state | The primary and secondary peers are connected and run with spanning tree off. pass |
+| -0.212 | state | Both cables of host1 and host2 are eligible in their LACP bonds. pass |
+| -0.060 | capture | started at host1:bond0 |
+| -0.060 | capture | started at host2:bond0 |
+| -0.006 | host1-to-host2 | started from host1:bond0 to host2:bond0 at 10.110.0.12 |
+| -0.001 | host2-to-host1 | started from host2:bond0 to host1:bond0 at 10.110.0.11 |
 | 0.000 | quiet window | starts at the first reply of every stream |
-| 3.822 | quiet window | clean |
-| 3.822 | step | Steady traffic |
-| 8.514 | state | Steady traffic pass |
-| 8.514 | steps | last step ended |
-| 9.819 | state | check after the steps: pass |
-| 9.819 | state | The primary and secondary peers are connected and run with spanning tree off. pass |
-| 9.819 | state | Both cables of host1 and host2 are eligible in their LACP bonds. pass |
-| 9.819 | streams | measurement ended; captures wait for final replies |
-| 10.327 | stopped | captures and streams stopped |
-| 10.359 | switch1 log | script,info networka baseline end |
-| 10.393 | switch2 log | script,info networka baseline end |
-| 10.403 | switch log | marker 'networka baseline end' written on switch1, switch2 |
+| 3.859 | quiet window | clean |
+| 3.859 | step | Steady traffic |
+| 8.558 | state | Steady traffic pass |
+| 8.558 | steps | last step ended |
+| 9.859 | state | check after the steps: pass |
+| 9.859 | state | The primary and secondary peers are connected and run with spanning tree off. pass |
+| 9.859 | state | Both cables of host1 and host2 are eligible in their LACP bonds. pass |
+| 9.859 | streams | measurement ended; captures wait for final replies |
+| 10.371 | stopped | captures and streams stopped |
+| 10.407 | switch1 log | script,info networka baseline end |
+| 10.438 | switch2 log | script,info networka baseline end |
+| 10.442 | switch log | marker 'networka baseline end' written on switch1, switch2 |

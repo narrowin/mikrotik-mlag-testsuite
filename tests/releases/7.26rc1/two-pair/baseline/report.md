@@ -33,39 +33,39 @@ Times are relative to the start of the quiet window or, if it never started, the
 
 | Time (s) | Event | Detail |
 | --- | --- | --- |
-| -7.345 | test | baseline started in lab two-pair |
-| -6.788 | state | lab state before the test, try 1: fail |
-| -1.555 | state | lab state before the test, try 2: pass |
-| -1.515 | switch-a1 log | script,info networka baseline start |
-| -1.483 | switch-a2 log | script,info networka baseline start |
-| -1.444 | switch-b1 log | script,info networka baseline start |
-| -1.401 | switch-b2 log | script,info networka baseline start |
-| -1.393 | switch log | marker 'networka baseline start' written on switch-a1, switch-a2, switch-b1, switch-b2 |
-| -0.209 | state | check before the steps: pass |
-| -0.209 | state | Both MLAG pairs are connected, with switch-a1 and switch-b1 as MLAG primaries. pass |
-| -0.209 | state | All four switches run with spanning tree off. pass |
-| -0.209 | state | The inter-pair bond runs with lacp-strict=no on all four switches. pass |
-| -0.209 | state | Both inter-pair bond members are synchronized, collecting and distributing at all four ends. pass |
-| -0.209 | state | Both cables of every host are eligible in its LACP bond. pass |
-| -0.057 | capture | started at host1:bond0 |
-| -0.057 | capture | started at host2:bond0 |
-| -0.004 | host1-to-host2 | started from host1:bond0 to host2:bond0 at 10.110.0.12 |
-| -0.002 | host2-to-host1 | started from host2:bond0 to host1:bond0 at 10.110.0.11 |
+| -7.338 | test | baseline started in lab two-pair |
+| -6.761 | state | lab state before the test, try 1: fail |
+| -1.516 | state | lab state before the test, try 2: pass |
+| -1.486 | switch-a1 log | script,info networka baseline start |
+| -1.462 | switch-a2 log | script,info networka baseline start |
+| -1.435 | switch-b1 log | script,info networka baseline start |
+| -1.407 | switch-b2 log | script,info networka baseline start |
+| -1.401 | switch log | marker 'networka baseline start' written on switch-a1, switch-a2, switch-b1, switch-b2 |
+| -0.242 | state | check before the steps: pass |
+| -0.242 | state | Both MLAG pairs are connected, with switch-a1 and switch-b1 as MLAG primaries. pass |
+| -0.242 | state | All four switches run with spanning tree off. pass |
+| -0.242 | state | The inter-pair bond runs with lacp-strict=no on all four switches. pass |
+| -0.242 | state | Both inter-pair bond members are synchronized, collecting and distributing at all four ends. pass |
+| -0.242 | state | Both cables of every host are eligible in its LACP bond. pass |
+| -0.090 | capture | started at host1:bond0 |
+| -0.090 | capture | started at host2:bond0 |
+| -0.036 | host1-to-host2 | started from host1:bond0 to host2:bond0 at 10.110.0.12 |
+| -0.033 | host2-to-host1 | started from host2:bond0 to host1:bond0 at 10.110.0.11 |
 | 0.000 | quiet window | starts at the first reply of every stream |
-| 3.810 | quiet window | clean |
-| 3.810 | step | Steady traffic |
-| 8.571 | state | Steady traffic pass |
-| 8.572 | steps | last step ended |
-| 10.305 | state | check after the steps: pass |
-| 10.305 | state | Both MLAG pairs are connected, with switch-a1 and switch-b1 as MLAG primaries. pass |
-| 10.305 | state | All four switches run with spanning tree off. pass |
-| 10.305 | state | The inter-pair bond runs with lacp-strict=no on all four switches. pass |
-| 10.305 | state | Both inter-pair bond members are synchronized, collecting and distributing at all four ends. pass |
-| 10.305 | state | Both cables of every host are eligible in its LACP bond. pass |
-| 10.305 | streams | measurement ended; captures wait for final replies |
-| 10.820 | stopped | captures and streams stopped |
-| 10.842 | switch-a1 log | script,info networka baseline end |
-| 10.874 | switch-a2 log | script,info networka baseline end |
+| 3.835 | quiet window | clean |
+| 3.835 | step | Steady traffic |
+| 8.574 | state | Steady traffic pass |
+| 8.574 | steps | last step ended |
+| 10.294 | state | check after the steps: pass |
+| 10.294 | state | Both MLAG pairs are connected, with switch-a1 and switch-b1 as MLAG primaries. pass |
+| 10.294 | state | All four switches run with spanning tree off. pass |
+| 10.294 | state | The inter-pair bond runs with lacp-strict=no on all four switches. pass |
+| 10.294 | state | Both inter-pair bond members are synchronized, collecting and distributing at all four ends. pass |
+| 10.294 | state | Both cables of every host are eligible in its LACP bond. pass |
+| 10.295 | streams | measurement ended; captures wait for final replies |
+| 10.801 | stopped | captures and streams stopped |
+| 10.831 | switch-a1 log | script,info networka baseline end |
+| 10.857 | switch-a2 log | script,info networka baseline end |
 | 10.901 | switch-b1 log | script,info networka baseline end |
-| 10.929 | switch-b2 log | script,info networka baseline end |
-| 10.936 | switch log | marker 'networka baseline end' written on switch-a1, switch-a2, switch-b1, switch-b2 |
+| 10.942 | switch-b2 log | script,info networka baseline end |
+| 10.947 | switch log | marker 'networka baseline end' written on switch-a1, switch-a2, switch-b1, switch-b2 |

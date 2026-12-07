@@ -40,37 +40,37 @@ Times are relative to the start of the quiet window or, if it never started, the
 | Time (s) | Event | Detail |
 | --- | --- | --- |
 | -1.289 | test | baseline started in lab medium-mlag |
-| -0.777 | state | lab state before the test, try 1: pass |
-| -0.749 | access-switch log | script,info networka baseline start |
-| -0.713 | switch1 log | script,info networka baseline start |
-| -0.673 | switch2 log | script,info networka baseline start |
-| -0.668 | switch log | marker 'networka baseline start' written on access-switch, switch1, switch2 |
-| -0.122 | state | check before the steps: pass |
-| -0.122 | state | Switch1 is the connected MLAG primary and switch2 the connected MLAG secondary. pass |
-| -0.122 | state | All three switches run with spanning tree off. pass |
-| -0.122 | state | Both bond members of the access switch uplink are synchronized, collecting and distributing. pass |
-| -0.122 | state | Both bond members of host2 have carrier and are eligible in its LACP bond. pass |
-| -0.059 | capture | started at host1:eth1 |
-| -0.059 | capture | started at host2:bond0 |
-| -0.059 | capture | started at host2:eth1 |
-| -0.059 | capture | started at host2:eth2 |
-| -0.005 | host1-to-host2 | started from host1:eth1 to host2:bond0 at 10.110.0.12 |
-| -0.003 | host2-to-host1 | started from host2:bond0 to host1:eth1 at 10.110.0.11 |
-| -0.002 | flood check | started from host2:bond0 to 10.110.0.255 |
-| -0.002 | flood check | started from host2:bond0 to 10.110.0.99 |
+| -0.786 | state | lab state before the test, try 1: pass |
+| -0.747 | access-switch log | script,info networka baseline start |
+| -0.708 | switch1 log | script,info networka baseline start |
+| -0.666 | switch2 log | script,info networka baseline start |
+| -0.658 | switch log | marker 'networka baseline start' written on access-switch, switch1, switch2 |
+| -0.126 | state | check before the steps: pass |
+| -0.126 | state | Switch1 is the connected MLAG primary and switch2 the connected MLAG secondary. pass |
+| -0.126 | state | All three switches run with spanning tree off. pass |
+| -0.126 | state | Both bond members of the access switch uplink are synchronized, collecting and distributing. pass |
+| -0.126 | state | Both bond members of host2 have carrier and are eligible in its LACP bond. pass |
+| -0.060 | capture | started at host1:eth1 |
+| -0.060 | capture | started at host2:bond0 |
+| -0.060 | capture | started at host2:eth1 |
+| -0.060 | capture | started at host2:eth2 |
+| -0.007 | host1-to-host2 | started from host1:eth1 to host2:bond0 at 10.110.0.12 |
+| -0.004 | host2-to-host1 | started from host2:bond0 to host1:eth1 at 10.110.0.11 |
+| -0.003 | flood check | started from host2:bond0 to 10.110.0.255 |
+| -0.003 | flood check | started from host2:bond0 to 10.110.0.99 |
 | 0.000 | quiet window | starts at the first reply of every stream |
-| 4.268 | quiet window | clean |
-| 4.268 | step | Steady traffic |
-| 8.966 | state | Steady traffic pass |
-| 8.966 | steps | last step ended |
-| 10.091 | state | check after the steps: pass |
-| 10.091 | state | Switch1 is the connected MLAG primary and switch2 the connected MLAG secondary. pass |
-| 10.091 | state | All three switches run with spanning tree off. pass |
-| 10.091 | state | Both bond members of the access switch uplink are synchronized, collecting and distributing. pass |
-| 10.091 | state | Both bond members of host2 have carrier and are eligible in its LACP bond. pass |
-| 10.091 | streams | measurement ended; captures wait for final replies |
-| 10.606 | stopped | captures and streams stopped |
-| 10.646 | access-switch log | script,info networka baseline end |
-| 10.671 | switch1 log | script,info networka baseline end |
-| 10.712 | switch2 log | script,info networka baseline end |
-| 10.716 | switch log | marker 'networka baseline end' written on access-switch, switch1, switch2 |
+| 4.297 | quiet window | clean |
+| 4.297 | step | Steady traffic |
+| 9.010 | state | Steady traffic pass |
+| 9.010 | steps | last step ended |
+| 10.127 | state | check after the steps: pass |
+| 10.127 | state | Switch1 is the connected MLAG primary and switch2 the connected MLAG secondary. pass |
+| 10.127 | state | All three switches run with spanning tree off. pass |
+| 10.127 | state | Both bond members of the access switch uplink are synchronized, collecting and distributing. pass |
+| 10.127 | state | Both bond members of host2 have carrier and are eligible in its LACP bond. pass |
+| 10.127 | streams | measurement ended; captures wait for final replies |
+| 10.641 | stopped | captures and streams stopped |
+| 10.664 | access-switch log | script,info networka baseline end |
+| 10.686 | switch1 log | script,info networka baseline end |
+| 10.723 | switch2 log | script,info networka baseline end |
+| 10.732 | switch log | marker 'networka baseline end' written on access-switch, switch1, switch2 |

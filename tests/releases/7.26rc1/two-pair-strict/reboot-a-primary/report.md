@@ -10,8 +10,8 @@ Reboot switch-a1 in its checked MLAG primary role of pair A and measure both dir
 | --- | --- | --- | --- | --- | --- |
 | Baseline | host1:bond0 → host2:bond0 | 0 s | 0 at one ping every 100 ms | 0 s | pass |
 | Baseline | host2:bond0 → host1:bond0 | 0 s | 0 at one ping every 100 ms | 0 s | pass |
-| Reboot switch-a1 | host1:bond0 → host2:bond0 | 5 s | 146 at one ping every 100 ms | 14.767 to 14.9795 s | fail |
-| Reboot switch-a1 | host2:bond0 → host1:bond0 | 5 s | 147 at one ping every 100 ms | 14.752 to 14.9633 s | fail |
+| Reboot switch-a1 | host1:bond0 → host2:bond0 | 5 s | 130 at one ping every 100 ms | 13.416 to 13.624 s | fail |
+| Reboot switch-a1 | host2:bond0 → host1:bond0 | 5 s | 132 at one ping every 100 ms | 13.448 to 13.656 s | fail |
 | Reboot recovery | host1:bond0 → host2:bond0 | 0 s | 0 at one ping every 100 ms | 0 s | pass |
 | Reboot recovery | host2:bond0 → host1:bond0 | 0 s | 0 at one ping every 100 ms | 0 s | pass |
 
@@ -29,8 +29,8 @@ Reboot switch-a1 in its checked MLAG primary role of pair A and measure both dir
 
 Reboot switch-a1 · pass
 
-- Uptime before dispatch was 301 s. The switch reported 10 s at +13.3974 s.
-- Full lab state was pass at +21.1948 s, against a 60 s limit.
+- Uptime before dispatch was 268 s. The switch reported 10 s at +12.3101 s.
+- Full lab state was pass at +20.0747 s, against a 60 s limit.
 
 ## Switch log rules
 
@@ -42,60 +42,58 @@ Times are relative to the start of the quiet window or, if it never started, the
 
 | Time (s) | Event | Detail |
 | --- | --- | --- |
-| -2.305 | test | reboot-a-primary started in lab two-pair-strict |
-| -1.696 | state | lab state before the test, try 1: pass |
-| -1.665 | switch-a1 log | script,info networka reboot-a-primary start |
-| -1.621 | switch-a2 log | script,info networka reboot-a-primary start |
-| -1.596 | switch-b1 log | script,info networka reboot-a-primary start |
-| -1.573 | switch-b2 log | script,info networka reboot-a-primary start |
-| -1.572 | switch log | marker 'networka reboot-a-primary start' written on switch-a1, switch-a2, switch-b1, switch-b2 |
-| -0.111 | state | check before the steps: pass |
-| -0.111 | state | All four switches run RouterOS 7.26rc1. pass |
-| -0.111 | state | Both MLAG pairs are connected, with switch-a1 and switch-b1 as MLAG primaries. pass |
-| -0.111 | state | All four switches run with spanning tree off. pass |
-| -0.111 | state | The inter-pair bond runs with lacp-strict=yes on all four switches. pass |
-| -0.111 | state | The inter-pair bond has min-links=0 on all four switches. pass |
-| -0.111 | state | Both inter-pair bond members are synchronized, collecting and distributing at all four ends. pass |
-| -0.111 | state | Both cables of every host are eligible in its LACP bond. pass |
-| -0.059 | capture | started at host1:bond0 |
-| -0.059 | capture | started at host2:bond0 |
-| -0.005 | host1-to-host2 | started from host1:bond0 to host2:bond0 at 10.110.0.12 |
-| -0.002 | host2-to-host1 | started from host2:bond0 to host1:bond0 at 10.110.0.11 |
+| -2.255 | test | reboot-a-primary started in lab two-pair-strict |
+| -1.721 | state | lab state before the test, try 1: pass |
+| -1.690 | switch-a1 log | script,info networka reboot-a-primary start |
+| -1.665 | switch-a2 log | script,info networka reboot-a-primary start |
+| -1.636 | switch-b1 log | script,info networka reboot-a-primary start |
+| -1.593 | switch-b2 log | script,info networka reboot-a-primary start |
+| -1.589 | switch log | marker 'networka reboot-a-primary start' written on switch-a1, switch-a2, switch-b1, switch-b2 |
+| -0.108 | state | check before the steps: pass |
+| -0.108 | state | All four switches run RouterOS 7.26rc1. pass |
+| -0.108 | state | Both MLAG pairs are connected, with switch-a1 and switch-b1 as MLAG primaries. pass |
+| -0.108 | state | All four switches run with spanning tree off. pass |
+| -0.108 | state | The inter-pair bond runs with lacp-strict=yes on all four switches. pass |
+| -0.108 | state | The inter-pair bond has min-links=0 on all four switches. pass |
+| -0.108 | state | Both inter-pair bond members are synchronized, collecting and distributing at all four ends. pass |
+| -0.108 | state | Both cables of every host are eligible in its LACP bond. pass |
+| -0.057 | capture | started at host1:bond0 |
+| -0.057 | capture | started at host2:bond0 |
+| -0.004 | host1-to-host2 | started from host1:bond0 to host2:bond0 at 10.110.0.12 |
+| -0.001 | host2-to-host1 | started from host2:bond0 to host1:bond0 at 10.110.0.11 |
 | 0.000 | quiet window | starts at the first reply of every stream |
-| 3.861 | quiet window | clean |
-| 3.862 | step | Baseline |
-| 7.862 | step | Reboot switch-a1 |
-| 7.954 | reboot | dispatching the reboot to switch-a1 |
-| 7.993 | switch-a2 log | bridge,warning "bridge" peer rebooted |
-| 7.993 | switch-a2 log | bridge,warning "bridge" peer link down |
-| 7.995 | switch-a1 log | bridge,warning "bridge" peer disconnected |
-| 7.995 | switch-a1 log | bridge,warning "bridge" peer link down |
-| 7.997 | reboot | switch-a1 command returned: accepted |
-| 8.111 | host2-to-host1 | 144 pings lost at one ping every 100 ms, traffic stopped for 14.752 to 14.963 s, reply absent at source, request absent at destination |
-| 8.112 | host1-to-host2 | 143 pings lost at one ping every 100 ms, traffic stopped for 14.767 to 14.979 s, request absent at destination |
-| 19.941 | switch-a1 log | bridge,warning "bridge" peer link down |
-| 22.751 | recovery | full lab state after reboot of switch-a1: fail |
-| 22.995 | switch-a1 log | interface,info inter-pair link down |
-| 22.997 | switch-a1 log | interface,info inter-pair link up |
-| 23.003 | switch-a1 log | interface,info host2 link down |
-| 23.005 | switch-a1 log | interface,info host2 link up |
-| 23.072 | host2-to-host1 | 3 pings lost at one ping every 100 ms, traffic stopped for 0.208 to 0.416 s, reply absent at source, request absent at destination |
-| 23.087 | host1-to-host2 | 3 pings lost at one ping every 100 ms, traffic stopped for 0.208 to 0.416 s, request absent at destination |
-| 29.149 | recovery | full lab state after reboot of switch-a1: pass |
-| 45.149 | step | Reboot recovery |
-| 48.149 | steps | last step ended |
-| 50.123 | state | check after the steps: pass |
-| 50.123 | state | All four switches run RouterOS 7.26rc1. pass |
-| 50.123 | state | Both MLAG pairs are connected, with switch-a1 and switch-b1 as MLAG primaries. pass |
-| 50.123 | state | All four switches run with spanning tree off. pass |
-| 50.123 | state | The inter-pair bond runs with lacp-strict=yes on all four switches. pass |
-| 50.123 | state | The inter-pair bond has min-links=0 on all four switches. pass |
-| 50.123 | state | Both inter-pair bond members are synchronized, collecting and distributing at all four ends. pass |
-| 50.123 | state | Both cables of every host are eligible in its LACP bond. pass |
-| 50.123 | streams | measurement ended; captures wait for final replies |
-| 50.641 | stopped | captures and streams stopped |
-| 50.663 | switch-a1 log | script,info networka reboot-a-primary end |
-| 50.690 | switch-a2 log | script,info networka reboot-a-primary end |
-| 50.729 | switch-b1 log | script,info networka reboot-a-primary end |
-| 50.763 | switch-b2 log | script,info networka reboot-a-primary end |
-| 50.772 | switch log | marker 'networka reboot-a-primary end' written on switch-a1, switch-a2, switch-b1, switch-b2 |
+| 3.803 | quiet window | clean |
+| 3.803 | step | Baseline |
+| 7.803 | step | Reboot switch-a1 |
+| 7.867 | reboot | dispatching the reboot to switch-a1 |
+| 7.901 | switch-a2 log | bridge,warning "bridge" peer rebooted |
+| 7.902 | switch-a2 log | bridge,warning "bridge" peer link down |
+| 7.903 | switch-a1 log | bridge,warning "bridge" peer disconnected |
+| 7.903 | switch-a1 log | bridge,warning "bridge" peer link down |
+| 7.909 | reboot | switch-a1 command returned: accepted |
+| 8.112 | host1-to-host2 | 130 pings lost at one ping every 100 ms, traffic stopped for 13.416 to 13.624 s, request absent at destination |
+| 8.112 | host2-to-host1 | 132 pings lost at one ping every 100 ms, traffic stopped for 13.448 to 13.656 s, request absent at destination |
+| 18.777 | switch-a1 log | bridge,warning "bridge" peer link down |
+| 21.556 | recovery | full lab state after reboot of switch-a1: fail |
+| 22.908 | switch-a1 log | interface,info inter-pair link down |
+| 22.909 | switch-a1 log | interface,info inter-pair link up |
+| 22.913 | switch-a1 log | interface,info host2 link down |
+| 22.916 | switch-a1 log | interface,info host2 link up |
+| 27.941 | recovery | full lab state after reboot of switch-a1: pass |
+| 43.941 | step | Reboot recovery |
+| 46.942 | steps | last step ended |
+| 48.937 | state | check after the steps: pass |
+| 48.937 | state | All four switches run RouterOS 7.26rc1. pass |
+| 48.937 | state | Both MLAG pairs are connected, with switch-a1 and switch-b1 as MLAG primaries. pass |
+| 48.937 | state | All four switches run with spanning tree off. pass |
+| 48.937 | state | The inter-pair bond runs with lacp-strict=yes on all four switches. pass |
+| 48.937 | state | The inter-pair bond has min-links=0 on all four switches. pass |
+| 48.937 | state | Both inter-pair bond members are synchronized, collecting and distributing at all four ends. pass |
+| 48.937 | state | Both cables of every host are eligible in its LACP bond. pass |
+| 48.937 | streams | measurement ended; captures wait for final replies |
+| 49.448 | stopped | captures and streams stopped |
+| 49.473 | switch-a1 log | script,info networka reboot-a-primary end |
+| 49.510 | switch-a2 log | script,info networka reboot-a-primary end |
+| 49.553 | switch-b1 log | script,info networka reboot-a-primary end |
+| 49.584 | switch-b2 log | script,info networka reboot-a-primary end |
+| 49.588 | switch log | marker 'networka reboot-a-primary end' written on switch-a1, switch-a2, switch-b1, switch-b2 |

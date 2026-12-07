@@ -10,8 +10,8 @@ Reboot switch1 in its checked primary role and measure both directions on the ho
 | --- | --- | --- | --- | --- | --- |
 | Baseline | host1:bond0 → host2:bond0 | 0 s | 0 at one ping every 100 ms | 0 s | pass |
 | Baseline | host2:bond0 → host1:bond0 | 0 s | 0 at one ping every 100 ms | 0 s | pass |
-| Reboot switch1 | host1:bond0 → host2:bond0 | 5 s | 136 at one ping every 100 ms | 13.847 to 14.056 s | fail |
-| Reboot switch1 | host2:bond0 → host1:bond0 | 5 s | 136 at one ping every 100 ms | 13.848 to 14.056 s | fail |
+| Reboot switch1 | host1:bond0 → host2:bond0 | 5 s | 59 at one ping every 100 ms | 5.91451 to 6.12003 s | fail |
+| Reboot switch1 | host2:bond0 → host1:bond0 | 5 s | 59 at one ping every 100 ms | 5.9145 to 6.12003 s | fail |
 | Reboot recovery | host1:bond0 → host2:bond0 | 0 s | 0 at one ping every 100 ms | 0 s | pass |
 | Reboot recovery | host2:bond0 → host1:bond0 | 0 s | 0 at one ping every 100 ms | 0 s | pass |
 
@@ -29,8 +29,8 @@ Reboot switch1 in its checked primary role and measure both directions on the ho
 
 Reboot switch1 · pass
 
-- Uptime before dispatch was 53 s. The switch reported 10 s at +12.2971 s.
-- Full lab state was pass at +18.7087 s, against a 60 s limit.
+- Uptime before dispatch was 45 s. The switch reported 10 s at +13.378 s.
+- Full lab state was pass at +19.798 s, against a 60 s limit.
 
 ## Switch log rules
 
@@ -42,48 +42,48 @@ Times are relative to the start of the quiet window or, if it never started, the
 
 | Time (s) | Event | Detail |
 | --- | --- | --- |
-| -1.475 | test | primary-reboot started in lab small-mlag-mac-move |
-| -0.946 | state | lab state before the test, try 1: pass |
-| -0.912 | switch1 log | script,info networka primary-reboot start |
-| -0.862 | switch2 log | script,info networka primary-reboot start |
-| -0.860 | switch log | marker 'networka primary-reboot start' written on switch1, switch2 |
-| -0.109 | state | check before the steps: pass |
-| -0.109 | state | The primary and secondary peers are connected and run with spanning tree off. pass |
-| -0.109 | state | Both cables of host1 and host2 are eligible in their LACP bonds. pass |
-| -0.058 | capture | started at host1:bond0 |
-| -0.058 | capture | started at host2:bond0 |
-| -0.004 | host1-to-host2 | started from host1:bond0 to host2:bond0 at 10.110.0.12 |
-| -0.001 | host2-to-host1 | started from host2:bond0 to host1:bond0 at 10.110.0.11 |
+| -1.455 | test | primary-reboot started in lab small-mlag-mac-move |
+| -0.911 | state | lab state before the test, try 1: pass |
+| -0.888 | switch1 log | script,info networka primary-reboot start |
+| -0.845 | switch2 log | script,info networka primary-reboot start |
+| -0.843 | switch log | marker 'networka primary-reboot start' written on switch1, switch2 |
+| -0.111 | state | check before the steps: pass |
+| -0.111 | state | The primary and secondary peers are connected and run with spanning tree off. pass |
+| -0.111 | state | Both cables of host1 and host2 are eligible in their LACP bonds. pass |
+| -0.060 | capture | started at host1:bond0 |
+| -0.059 | capture | started at host2:bond0 |
+| -0.005 | host1-to-host2 | started from host1:bond0 to host2:bond0 at 10.110.0.12 |
+| -0.002 | host2-to-host1 | started from host2:bond0 to host1:bond0 at 10.110.0.11 |
 | 0.000 | quiet window | starts at the first reply of every stream |
-| 3.822 | quiet window | clean |
-| 3.822 | step | Baseline |
-| 7.822 | step | Reboot switch1 |
-| 7.886 | reboot | dispatching the reboot to switch1 |
-| 7.926 | switch2 log | bridge,warning "bridge" peer rebooted |
-| 7.927 | switch2 log | bridge,warning "bridge" peer link down |
-| 7.927 | switch1 log | bridge,warning "bridge" peer disconnected |
-| 7.928 | switch1 log | bridge,warning "bridge" peer link down |
-| 7.929 | reboot | switch1 command returned: accepted |
-| 8.109 | host1-to-host2 | 136 pings lost at one ping every 100 ms, traffic stopped for 13.847 to 14.056 s, request absent at destination |
-| 8.116 | host2-to-host1 | 136 pings lost at one ping every 100 ms, traffic stopped for 13.848 to 14.056 s, request absent at destination |
-| 14.312 | switch1 log | interface,info lo link up |
-| 14.312 | switch1 log | interface,info mgmt link up |
-| 14.312 | switch1 log | interface,info host1 link up |
-| 14.312 | switch1 log | interface,info host2 link up |
-| 19.017 | switch1 log | bridge,warning "bridge" peer link down |
-| 20.890 | recovery | full lab state after reboot of switch1: fail |
-| 22.936 | switch1 log | interface,info host1 link down |
-| 22.937 | switch1 log | interface,info host1 link up |
-| 22.943 | switch1 log | interface,info host2 link down |
-| 22.945 | switch1 log | interface,info host2 link up |
-| 26.595 | recovery | full lab state after reboot of switch1: pass |
-| 42.595 | step | Reboot recovery |
-| 45.595 | steps | last step ended |
-| 46.910 | state | check after the steps: pass |
-| 46.910 | state | The primary and secondary peers are connected and run with spanning tree off. pass |
-| 46.910 | state | Both cables of host1 and host2 are eligible in their LACP bonds. pass |
-| 46.910 | streams | measurement ended; captures wait for final replies |
-| 47.421 | stopped | captures and streams stopped |
-| 47.452 | switch1 log | script,info networka primary-reboot end |
-| 47.495 | switch2 log | script,info networka primary-reboot end |
-| 47.497 | switch log | marker 'networka primary-reboot end' written on switch1, switch2 |
+| 3.906 | quiet window | clean |
+| 3.906 | step | Baseline |
+| 7.906 | step | Reboot switch1 |
+| 7.982 | reboot | dispatching the reboot to switch1 |
+| 8.021 | switch2 log | bridge,warning "bridge" peer rebooted |
+| 8.023 | switch2 log | bridge,warning "bridge" peer link down |
+| 8.025 | switch1 log | bridge,warning "bridge" peer disconnected |
+| 8.025 | reboot | switch1 command returned: accepted |
+| 8.026 | switch1 log | bridge,warning "bridge" peer link down |
+| 8.216 | host1-to-host2 | 59 pings lost at one ping every 100 ms, traffic stopped for 5.915 to 6.12 s, request absent at destination |
+| 8.216 | host2-to-host1 | 59 pings lost at one ping every 100 ms, traffic stopped for 5.915 to 6.12 s, request absent at destination |
+| 16.015 | switch1 log | interface,info lo link up |
+| 16.015 | switch1 log | interface,info mgmt link up |
+| 16.015 | switch1 log | interface,info host1 link up |
+| 16.015 | switch1 log | interface,info host2 link up |
+| 20.743 | switch1 log | bridge,warning "bridge" peer link down |
+| 22.071 | recovery | full lab state after reboot of switch1: fail |
+| 23.026 | switch1 log | interface,info host1 link down |
+| 23.027 | switch1 log | interface,info host1 link up |
+| 23.033 | switch1 log | interface,info host2 link down |
+| 23.036 | switch1 log | interface,info host2 link up |
+| 27.780 | recovery | full lab state after reboot of switch1: pass |
+| 43.780 | step | Reboot recovery |
+| 46.780 | steps | last step ended |
+| 48.080 | state | check after the steps: pass |
+| 48.080 | state | The primary and secondary peers are connected and run with spanning tree off. pass |
+| 48.080 | state | Both cables of host1 and host2 are eligible in their LACP bonds. pass |
+| 48.080 | streams | measurement ended; captures wait for final replies |
+| 48.589 | stopped | captures and streams stopped |
+| 48.622 | switch1 log | script,info networka primary-reboot end |
+| 48.656 | switch2 log | script,info networka primary-reboot end |
+| 48.657 | switch log | marker 'networka primary-reboot end' written on switch1, switch2 |

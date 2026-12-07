@@ -17,8 +17,8 @@ Withdraw all data cables of switch-b2 in its checked MLAG secondary role by powe
 
 **Power loss of switch-b2** · pass
 
-- Data cables lost carrier and the guest was paused for 20.060 s.
-- The new boot was detected at +16.085 s, with all lab checks passing at +18.152 s after power-on dispatch, against a 180 s recovery deadline.
+- Data cables lost carrier and the guest was paused for 20.074 s.
+- The new boot was detected at +16.114 s, with all lab checks passing at +18.179 s after power-on dispatch, against a 180 s recovery deadline.
 
 **quiet window** · pass
 
@@ -40,58 +40,59 @@ Times are relative to the start of the quiet window or, if it never started, the
 
 | Time (s) | Event | Detail |
 | --- | --- | --- |
-| -2.262 | test | power-loss-b-secondary started in lab two-pair-strict-min-links-1 |
-| -1.658 | state | lab state before the test, try 1: pass |
-| -1.634 | switch-a1 log | script,info networka power-loss-b-secondary start |
-| -1.589 | switch-a2 log | script,info networka power-loss-b-secondary start |
-| -1.556 | switch-b1 log | script,info networka power-loss-b-secondary start |
-| -1.519 | switch-b2 log | script,info networka power-loss-b-secondary start |
-| -1.512 | switch log | marker 'networka power-loss-b-secondary start' written on switch-a1, switch-a2, switch-b1, switch-b2 |
-| -0.114 | state | check before the steps: pass |
-| -0.114 | state | All four switches run RouterOS 7.26rc1. pass |
-| -0.114 | state | Both MLAG pairs are connected, with switch-a1 and switch-b1 as MLAG primaries. pass |
-| -0.114 | state | All four switches run with spanning tree off. pass |
-| -0.114 | state | The inter-pair bond runs with lacp-strict=yes on all four switches. pass |
-| -0.114 | state | The inter-pair bond has min-links=1 on all four switches. pass |
-| -0.114 | state | Both inter-pair bond members are synchronized, collecting and distributing at all four ends. pass |
-| -0.114 | state | Both cables of every host are eligible in its LACP bond. pass |
-| -0.062 | capture | started at host1:bond0 |
-| -0.062 | capture | started at host2:bond0 |
-| -0.007 | host1-to-host2 | started from host1:bond0 to host2:bond0 at 10.110.0.12 |
+| -2.309 | test | power-loss-b-secondary started in lab two-pair-strict-min-links-1 |
+| -1.709 | state | lab state before the test, try 1: pass |
+| -1.671 | switch-a1 log | script,info networka power-loss-b-secondary start |
+| -1.628 | switch-a2 log | script,info networka power-loss-b-secondary start |
+| -1.592 | switch-b1 log | script,info networka power-loss-b-secondary start |
+| -1.552 | switch-b2 log | script,info networka power-loss-b-secondary start |
+| -1.548 | switch log | marker 'networka power-loss-b-secondary start' written on switch-a1, switch-a2, switch-b1, switch-b2 |
+| -0.113 | state | check before the steps: pass |
+| -0.113 | state | All four switches run RouterOS 7.26rc1. pass |
+| -0.113 | state | Both MLAG pairs are connected, with switch-a1 and switch-b1 as MLAG primaries. pass |
+| -0.113 | state | All four switches run with spanning tree off. pass |
+| -0.113 | state | The inter-pair bond runs with lacp-strict=yes on all four switches. pass |
+| -0.113 | state | The inter-pair bond has min-links=1 on all four switches. pass |
+| -0.113 | state | Both inter-pair bond members are synchronized, collecting and distributing at all four ends. pass |
+| -0.113 | state | Both cables of every host are eligible in its LACP bond. pass |
+| -0.061 | capture | started at host1:bond0 |
+| -0.060 | capture | started at host2:bond0 |
+| -0.006 | host1-to-host2 | started from host1:bond0 to host2:bond0 at 10.110.0.12 |
 | -0.002 | host2-to-host1 | started from host2:bond0 to host1:bond0 at 10.110.0.11 |
 | 0.000 | quiet window | starts at the first reply of every stream |
-| 3.896 | quiet window | clean |
-| 3.896 | step | Baseline |
-| 7.896 | step | switch-b2 power lost |
-| 8.143 | power | cutting power to switch-b2 |
-| 8.211 | switch-a2 log | interface,info inter-pair link down |
-| 8.511 | switch-a2 log | interface,info ether3 link down |
-| 8.513 | switch-b1 log | interface,info ether2 link down |
-| 8.516 | switch-b1 log | bridge,warning "bridge" peer link down |
-| 8.564 | power | switch-b2 off and all data cables down |
-| 28.564 | step | switch-b2 power restored |
-| 28.624 | power | restoring power to switch-b2 |
-| 29.478 | power | switch-b2 running and all data cables up |
-| 29.515 | switch-a2 log | interface,info ether3 link up (speed 10G, full duplex) |
-| 29.519 | switch-b1 log | interface,info ether2 link up (speed 10G, full duplex) |
-| 34.517 | switch-b1 log | bridge,warning "bridge" peer link down |
-| 38.901 | switch-a2 log | interface,info inter-pair link up |
-| 44.126 | switch-b2 log | system,error,critical login failure for user admin from fe80::5054:1ff:fefe:9b00 via rest-api |
-| 46.776 | recovery | full lab state after the power loss of switch-b2: pass |
-| 62.776 | step | Power recovery |
-| 65.776 | steps | last step ended |
-| 67.796 | state | check after the steps: pass |
-| 67.796 | state | All four switches run RouterOS 7.26rc1. pass |
-| 67.796 | state | Both MLAG pairs are connected, with switch-a1 and switch-b1 as MLAG primaries. pass |
-| 67.796 | state | All four switches run with spanning tree off. pass |
-| 67.796 | state | The inter-pair bond runs with lacp-strict=yes on all four switches. pass |
-| 67.796 | state | The inter-pair bond has min-links=1 on all four switches. pass |
-| 67.796 | state | Both inter-pair bond members are synchronized, collecting and distributing at all four ends. pass |
-| 67.796 | state | Both cables of every host are eligible in its LACP bond. pass |
-| 67.796 | streams | measurement ended; captures wait for final replies |
-| 68.309 | stopped | captures and streams stopped |
-| 68.343 | switch-a1 log | script,info networka power-loss-b-secondary end |
-| 68.374 | switch-a2 log | script,info networka power-loss-b-secondary end |
-| 68.415 | switch-b1 log | script,info networka power-loss-b-secondary end |
-| 68.444 | switch-b2 log | script,info networka power-loss-b-secondary end |
-| 68.448 | switch log | marker 'networka power-loss-b-secondary end' written on switch-a1, switch-a2, switch-b1, switch-b2 |
+| 3.890 | quiet window | clean |
+| 3.890 | step | Baseline |
+| 7.890 | step | switch-b2 power lost |
+| 8.144 | power | cutting power to switch-b2 |
+| 8.181 | switch-a2 log | interface,info inter-pair link down |
+| 8.221 | switch-b1 log | interface,info ether2 link down |
+| 8.227 | switch-b1 log | bridge,warning "bridge" peer link down |
+| 8.608 | power | switch-b2 off and all data cables down |
+| 8.658 | switch-a2 log | interface,info ether3 link down |
+| 28.608 | step | switch-b2 power restored |
+| 28.682 | power | restoring power to switch-b2 |
+| 29.231 | switch-b1 log | interface,info ether2 link up (speed 10G, full duplex) |
+| 29.564 | power | switch-b2 running and all data cables up |
+| 29.667 | switch-a2 log | interface,info ether3 link up (speed 10G, full duplex) |
+| 34.228 | switch-b1 log | bridge,warning "bridge" peer link down |
+| 40.189 | switch-a2 log | interface,info inter-pair link up |
+| 42.070 | switch-b2 log | interface,info inter-pair link up |
+| 42.070 | switch-b2 log | system,error,critical login failure for user admin from fe80::5054:1ff:fea9:f900 via rest-api |
+| 46.861 | recovery | full lab state after the power loss of switch-b2: pass |
+| 62.861 | step | Power recovery |
+| 65.862 | steps | last step ended |
+| 67.842 | state | check after the steps: pass |
+| 67.842 | state | All four switches run RouterOS 7.26rc1. pass |
+| 67.842 | state | Both MLAG pairs are connected, with switch-a1 and switch-b1 as MLAG primaries. pass |
+| 67.842 | state | All four switches run with spanning tree off. pass |
+| 67.842 | state | The inter-pair bond runs with lacp-strict=yes on all four switches. pass |
+| 67.842 | state | The inter-pair bond has min-links=1 on all four switches. pass |
+| 67.842 | state | Both inter-pair bond members are synchronized, collecting and distributing at all four ends. pass |
+| 67.842 | state | Both cables of every host are eligible in its LACP bond. pass |
+| 67.843 | streams | measurement ended; captures wait for final replies |
+| 68.354 | stopped | captures and streams stopped |
+| 68.374 | switch-a1 log | script,info networka power-loss-b-secondary end |
+| 68.403 | switch-a2 log | script,info networka power-loss-b-secondary end |
+| 68.433 | switch-b1 log | script,info networka power-loss-b-secondary end |
+| 68.470 | switch-b2 log | script,info networka power-loss-b-secondary end |
+| 68.480 | switch log | marker 'networka power-loss-b-secondary end' written on switch-a1, switch-a2, switch-b1, switch-b2 |
