@@ -1,3 +1,7 @@
+---
+status: superseded by ADR 0021, 0021-the-labs-run-one-campaign-build-and-every-tracked-release-gets-its-own-run.md
+---
+
 # Every live test runs on one pinned RouterOS development build
 
 Every CHR in every lab runs `mikrotik/chr:7.26beta7`, pinned by its SHA-256 digest.
