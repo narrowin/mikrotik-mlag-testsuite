@@ -1,0 +1,190 @@
+# Runs every test of one lab on a GitHub-hosted runner, to calibrate the runners
+# against the limits before release runs (docs/adr/0021). Started by hand.
+name: Lab calibration
+
+on:
+  workflow_dispatch:
+    inputs:
+      lab:
+        description: Lab folder under tests/, for example small or large
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  calibrate:
+    name: Calibrate ${{ matrix.lab }}
+    # Ubuntu 26.04 ships tshark 4.4 or newer, which nw test replay needs.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      # One job per lab; a later release run lists several labs here.
+      matrix:
+        lab: ["${{ inputs.lab }}"]
+    env:
+      LAB_NAME: ${{ matrix.lab }}
+      RUN_DIR: test-results/calibration
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the lab folder
+        run: |
+          case "$LAB_NAME" in
+            "" | *[!a-z0-9-]*) echo "::error::lab must be a folder name under tests/"; exit 1 ;;
+          esac
+          test -f "tests/$LAB_NAME/lab/topology.clab.yml" || { echo "::error::tests/$LAB_NAME has no lab/topology.clab.yml"; exit 1; }
+          echo "LAB=tests/$LAB_NAME" >> "$GITHUB_ENV"
+          echo "CHR_IMAGE=$(cat tests/shared/chr-image)" >> "$GITHUB_ENV"
+
+      - name: Record the runner before the run
+        run: |
+          grep '^cpu ' /proc/stat > /tmp/stat-before
+          {
+            echo "## Runner"
+            echo
+            echo "| Fact | Value |"
+            echo "| --- | --- |"
+            echo "| nproc | $(nproc) |"
+            echo "| Memory | $(awk '/^MemTotal/ {printf "%.1f GiB", $2 / 1048576}' /proc/meminfo) |"
+            echo "| CPU model | $(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo | head -1) |"
+            echo "| Kernel | $(uname -r) |"
+            echo "| CPU line of /proc/stat before | \`$(cat /tmp/stat-before)\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enable /dev/kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Install packet tools
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            tcpdump tshark iproute2 iputils-ping util-linux
+          tshark --version | head -1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+          cache: false
+
+      # No containerlab release has the native mikrotik_chr kind yet (docs/adr/0020);
+      # the same commit as .devcontainer/Dockerfile.
+      - name: Install containerlab
+        run: |
+          CGO_ENABLED=0 go install github.com/srl-labs/containerlab@b58232c09cc1ff65f206fe1a1dab770592503540
+          sudo install "$(go env GOPATH)/bin/containerlab" /usr/local/bin/containerlab
+          containerlab version
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install Networka
+        run: |
+          uv sync --locked
+          uv run --locked nw --version
+
+      - name: Deploy the lab
+        run: sudo tests/shared/start.sh "$LAB"
+
+      # Every test runs once, in file order, on this one deploy; a FAIL or ERROR does not stop the others.
+      - name: Run and replay every test
+        run: |
+          name=$(sed -n 's/^name: *//p' "$LAB/lab/topology.clab.yml")
+          config="$LAB/lab/devices.yml"
+          if [ ! -f "$config" ]; then
+            # Variant labs use the inventory of their base lab, as their READMEs say.
+            case "$LAB_NAME" in
+              two-pair*) config=tests/two-pair/lab/devices.yml ;;
+              medium*) config=tests/medium/lab/devices.yml ;;
+              small*) config=tests/small/lab/devices.yml ;;
+            esac
+          fi
+          mkdir -p "$RUN_DIR"
+          : > "$RUN_DIR/exit-codes.tsv"
+          for test in "$LAB"/tests/*.yaml; do
+            t=$(basename "$test" .yaml)
+            sudo env -u SSH_AUTH_SOCK "PATH=$PATH" "CHR_IMAGE=$CHR_IMAGE" \
+              .venv/bin/nw test run "$test" --lab "$LAB/lab/clab-$name" --config "$config" --save "$RUN_DIR" \
+              && run=0 || run=$?
+            if sudo test -f "$RUN_DIR/$t/result.json"; then
+              sudo env "PATH=$PATH" .venv/bin/nw test replay "$RUN_DIR/$t" && replay=0 || replay=$?
+            else
+              replay=none
+            fi
+            printf '%s\t%s\t%s\n' "$t" "$run" "$replay" >> "$RUN_DIR/exit-codes.tsv"
+          done
+          cat "$RUN_DIR/exit-codes.tsv"
+
+      - name: Destroy the lab
+        if: always() && env.LAB != ''
+        run: sudo env "CHR_IMAGE=$CHR_IMAGE" containerlab destroy -t "$LAB/lab/topology.clab.yml" --cleanup
+
+      - name: Write the summary
+        if: always() && env.LAB != ''
+        run: |
+          grep '^cpu ' /proc/stat > /tmp/stat-after
+          {
+            echo "| CPU line of /proc/stat after | \`$(cat /tmp/stat-after)\` |"
+            # Steal is the 8th counter after the label; its share is of the first eight counters (user to steal) between the two reads.
+            paste -d ' ' /tmp/stat-before /tmp/stat-after | awk '{
+              n = NF / 2; total = 0
+              for (i = 2; i <= 9; i++) total += $(i + n) - $i
+              steal = $(9 + n) - $9
+              printf "| CPU steal during the job | %d ticks, %.2f%% of %d |\n", steal, total ? 100 * steal / total : 0, total
+            }'
+            echo
+            echo "## $LAB_NAME"
+            echo
+            echo "Campaign image: \`$CHR_IMAGE\`"
+            echo
+            echo "| Test | Verdict | Worst outage | Run exit | Replay exit |"
+            echo "| --- | --- | --- | --- | --- |"
+            if [ -f "$RUN_DIR/exit-codes.tsv" ]; then
+              while IFS="$(printf '\t')" read -r t run replay; do
+                result="$RUN_DIR/$t/result.json"
+                if sudo test -f "$result"; then
+                  verdict=$(sudo jq -r '.verdict' "$result")
+                  worst=$(sudo jq -r '[.steps[]? as $step | ($step.streams // {}) | to_entries[]
+                      | select(.value.upper_s != null)
+                      | {step: $step.name, stream: .key, lower: .value.lower_s, upper: .value.upper_s}]
+                    | max_by(.upper)
+                    | if . == null then "none measured" else "\(.lower)–\(.upper) s, \(.stream), \(.step)" end' "$result")
+                else
+                  verdict="no result"; worst="—"
+                fi
+                echo "| $t | $verdict | $worst | $run | $replay |"
+              done < "$RUN_DIR/exit-codes.tsv"
+            else
+              echo "| — | the tests did not run | — | — | — |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Only the report, result and the two saved inputs per test; packet captures never leave the runner (docs/adr/0012).
+      - name: Collect the reports
+        if: always() && env.LAB != ''
+        run: |
+          mkdir -p calibration-artifact
+          if [ -d "$RUN_DIR" ]; then
+            for dir in "$RUN_DIR"/*/; do
+              t=$(basename "$dir")
+              mkdir -p "calibration-artifact/$t"
+              for file in report.md result.json lab.yaml test.yaml; do
+                if sudo test -f "$dir$file"; then sudo cp "$dir$file" "calibration-artifact/$t/"; fi
+              done
+            done
+          fi
+          sudo chown -R "$(id -u):$(id -g)" calibration-artifact
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && env.LAB != ''
+        with:
+          name: calibration-${{ matrix.lab }}
+          path: calibration-artifact/
+          if-no-files-found: warn
