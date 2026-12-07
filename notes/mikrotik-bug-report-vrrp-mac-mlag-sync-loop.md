@@ -1,8 +1,8 @@
-# MLAG peers resync the VRRP MAC without end and one peer drops traffic to it
+# MLAG peers continuously resync the VRRP MAC and one peer drops traffic to it
 
 ## Summary
 
-After a fresh boot, one MLAG pair sometimes sends FDB sync messages for the VRRP virtual MAC `00:00:5E:00:01:27` on VID 390 over the peer port without end, hundreds to thousands per second. While this runs, about 13–14% of frames to the VRRP MAC are lost. It does not stop by itself. Disabling and enabling the affected bridge port stops it.
+After a fresh boot, one MLAG pair sometimes starts sending FDB sync messages for the VRRP virtual MAC `00:00:5E:00:01:27` on VID 390 over the peer port continuously, hundreds to thousands per second. While this runs, 5–16% of frames to the VRRP MAC are lost. On 7.26beta7 it ran for over an hour without clearing until we intervened. Disabling and enabling the bridge port toward the VRRP router on the affected peer stops it.
 
 ## Versions
 
@@ -72,7 +72,7 @@ Every 112-byte sync frame from dc1-core2 (source `52:54:00:78:08:01`) is the sam
 
 In a 2 s capture, all 848 sync frames of 112 bytes had this content.
 
-Host table during the fault: dc1-core1 shows the VRRP MAC as `D E` (external) on `firewall`. dc1-core2 shows it as `D` (learned locally) on `firewall`.
+Host table during the fault: dc1-core1 shows the VRRP MAC as dynamic and learned from the peer (flags `D E`) on `firewall`. dc1-core2 shows it as dynamic and learned locally (flag `D`) on `firewall`. Both entries stay stable during the fault.
 
 On 7.26beta7, captures inside the CHR container showed that the lost frames reached dc1-core2 on its DCI or dist interface and never left it on any interface.
 
