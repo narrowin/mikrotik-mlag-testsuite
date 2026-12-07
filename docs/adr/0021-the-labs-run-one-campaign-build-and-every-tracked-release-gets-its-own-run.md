@@ -33,3 +33,14 @@ Saved runs keep their own `lab.yaml` and `test.yaml`, so `nw test replay` does n
 Release runs use the same lab job as calibration, `.github/workflows/lab-run.yml`, with `CHR_IMAGE` and `CHR_VERSION` set to the release; `start.sh` and `tests/shared/chr-version` take both from the environment when they are set.
 A release run publishes to `tests/releases/<version>/` and appends the version to `tests/releases.yaml`; a run that does not publish leaves the version out, so the daily watch starts it again while it is still the current version of its channel; once a newer release replaces it, it keeps its open issue and needs a manual start.
 The publish job pushes to `main` as the GitHub App `narrowin-release-runs` (Contents read and write, Issues read and write, Metadata read), the only bot bypass actor of the `main` ruleset, because `GITHUB_TOKEN` cannot bypass a ruleset. The app ID is the repository variable `RELEASE_APP_ID` and its private key the secret `RELEASE_APP_PRIVATE_KEY`; without them a complete run writes its issue but publishes nothing and fails.
+
+## Update: ERROR no longer blocks publishing, 7 December 2026
+
+Release run 47863616832 of RouterOS 7.26rc1 finished every lab, and 101 of its 102 tests are PASS or FAIL.
+The one ERROR is `small-mac-move/lacp-timeout`, step "LACPDUs resumed": its outage lies between 2.912 and 3.12 s against a 3 s limit, and at 100 ms resolution the evidence cannot decide.
+That ERROR is a correct result, but under the rule above it kept the whole release unpublished, and the same test was ERROR on the 7.26beta7 campaign too, so release runs would rarely publish.
+
+The publish job now publishes every finished test with its verdict, PASS, FAIL or ERROR.
+The issue lists every ERROR as not verified with its reason, stays open while any ERROR remains and is closed only when every test is PASS or FAIL.
+It still publishes nothing, and says why in the issue, when the run is broken: a lab job failed before producing results, a `result.json` is missing or a switch log was lost (not saved although its log window started).
+The calibration gate in `lab-run.yml` still fails a lab job on ERROR, because calibration proves the runner.

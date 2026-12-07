@@ -75,14 +75,17 @@ A release run runs every MLAG lab on one new RouterOS release from the stable, l
 Each lab job runs [lab-run.yml](../../.github/workflows/lab-run.yml), the same steps as [lab calibration](../../.github/workflows/lab-calibration.yml), with `CHR_IMAGE` and `CHR_VERSION` set to the release instead of the campaign version. The MAC-move lab runs `mac-age-relearn` last, on a second deploy with the `age` profile.
 The VRRP lab keeps its own pin and is not part of release runs.
 
-When every lab finished with PASS or FAIL, the publish job pushes the results to `main`:
+When every test finished with a verdict, PASS, FAIL or ERROR, the publish job pushes the results to `main`:
 
 - `tests/releases/<version>/<lab>/<test>/` holds the `report.md`, `result.json`, `lab.yaml`, `test.yaml` and switch log `syslog.log` of each test; packet captures never leave the runner.
 - `tests/releases/<version>/results.yaml` comes from [tests/releases/results.template.yaml](../../tests/releases/results.template.yaml), and `nw test summary` writes the table into `tests/releases/<version>/README.md` and the chart beside it.
 - `tests/releases.yaml` gets the version with `status: tested`.
 
-An ERROR or not-verified result, a test without a result or a lost switch log publishes nothing. The next daily watch starts the release again only while it is still the current version of its channel; an unpublished release that a newer one replaced keeps its open issue and needs a manual start of release-run.yml.
-Either way the issue `RouterOS <version> release run` gets the result per lab and a link to the workflow run, whose artifacts hold the reports; the issue is closed when the results are published.
+A test with verdict ERROR is published as it is: its table cell counts it as an error, and the issue lists it as not verified with its reason.
+The run is broken, and publishes nothing, when a lab job failed before it produced results, a test has no `result.json` or a switch log was lost (not saved although its log window started). The issue then says why.
+The next daily watch starts an unpublished release again only while it is still the current version of its channel; an unpublished release that a newer one replaced keeps its open issue and needs a manual start of release-run.yml.
+Either way the issue `RouterOS <version> release run` gets the result per lab and a link to the workflow run, whose artifacts hold the reports. The issue is closed when the results are published and every test is PASS or FAIL; it stays open while any test is ERROR.
+The calibration gate in lab-run.yml still fails a lab job on ERROR, because calibration proves the runner; the publish job runs after it all the same.
 A new MLAG lab needs a row in the template, or the release run stops before it deploys anything.
 
 The publish job pushes as the GitHub App `narrowin-release-runs`, because the `main` ruleset lets no one push directly and `GITHUB_TOKEN` cannot be a ruleset bypass actor. The app is the ruleset's only bot bypass actor.

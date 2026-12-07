@@ -1,7 +1,8 @@
 # Runs every MLAG lab on one new RouterOS release, one lab per GitHub-hosted runner
 # (docs/adr/0021). release-watch.yml starts it; it can also be started by hand.
-# When every lab finished with PASS or FAIL, the results go to tests/releases/<version>/
-# on main. Either way the issue "RouterOS <version> release run" gets the per-lab results.
+# Every finished test goes to tests/releases/<version>/ on main with its verdict, ERROR
+# included; a broken run (missing result or lost switch log) publishes nothing. Either way
+# the issue "RouterOS <version> release run" gets the per-lab results and every ERROR.
 name: Release run
 run-name: Release run ${{ inputs.version }}
 
@@ -145,43 +146,55 @@ jobs:
           pattern: lab-*
           path: artifacts
 
-      # A lab finished when every test has a PASS or FAIL result.json with its switch log saved (docs/adr/0013).
+      # Every test with a result.json is published with its verdict, ERROR included.
+      # The run is broken, and publishes nothing, when a test has no result.json (a lab job
+      # failed before producing it) or lost its switch log (docs/adr/0013, docs/adr/0021).
       - name: Judge and copy the results
         id: judge
         run: |
           complete=true
           : > labs.md
+          : > errors.md
+          : > broken.md
           for lab in $(echo "$LABS" | jq -r '.[]'); do
             art="artifacts/lab-$lab"
-            pass=0; fail=0; total=0; problems=""
+            pass=0; fail=0; error=0; total=0; broken=false
             for test in "tests/$lab"/tests/*.yaml; do
               t=$(basename "$test" .yaml); total=$((total + 1))
               result="$art/$t/result.json"
-              if [ ! -f "$result" ]; then problems="$problems $t: no result;"; continue; fi
+              if [ ! -f "$result" ]; then echo "- $lab/$t: no result.json" >> broken.md; broken=true; continue; fi
               verdict=$(jq -r '.verdict' "$result")
               case "$verdict" in
                 pass) pass=$((pass + 1)) ;;
                 fail) fail=$((fail + 1)) ;;
-                *) problems="$problems $t: $verdict;" ;;
+                error)
+                  error=$((error + 1))
+                  echo "- $lab/$t: $(jq -r '.reasons | join("; ")' "$result")" >> errors.md ;;
+                *) echo "- $lab/$t: unknown verdict $verdict" >> broken.md; broken=true ;;
               esac
-              if [ "$(jq -r '.switch_log.saved == false and .switch_log.started != false' "$result")" = true ]; then problems="$problems $t: switch log lost;"; fi
+              if [ "$(jq -r '.switch_log.saved == false and .switch_log.started != false' "$result")" = true ]; then
+                echo "- $lab/$t: switch log lost" >> broken.md; broken=true
+              fi
               # Only the report, result, the two saved inputs and the switch log; captures never leave the runner (docs/adr/0012).
               mkdir -p "$DEST/$lab/$t"
               for file in report.md result.json lab.yaml test.yaml syslog.log; do
                 if [ -f "$art/$t/$file" ]; then cp "$art/$t/$file" "$DEST/$lab/$t/"; fi
               done
             done
-            if [ -n "$problems" ]; then
-              complete=false; status="not finished:${problems%;}"
+            if [ "$broken" = true ]; then
+              complete=false; status="broken"
             elif [ "$fail" -gt 0 ]; then
               status=FAIL
+            elif [ "$error" -gt 0 ]; then
+              status="not verified"
             else
               status=PASS
             fi
-            echo "| [$lab](@LINK@/$lab) | $status | $pass of $total | $fail |" >> labs.md
+            echo "| [$lab](@LINK@/$lab) | $status | $pass of $total | $fail | $error |" >> labs.md
           done
           echo "complete=$complete" >> "$GITHUB_OUTPUT"
-          cat labs.md
+          if [ -s errors.md ]; then echo "errors=true" >> "$GITHUB_OUTPUT"; else echo "errors=false" >> "$GITHUB_OUTPUT"; fi
+          cat labs.md errors.md broken.md
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: steps.judge.outputs.complete == 'true'
@@ -222,9 +235,10 @@ jobs:
           cat > "$RUNNER_TEMP/message.txt" <<EOF
           test(releases): add the RouterOS $VERSION release run
 
-          Every lab finished with PASS or FAIL on $IMAGE
+          Every test finished with a verdict on $IMAGE
           from the $CHANNEL channel, so the results go to $DEST
           apart from the main results table (docs/adr/0021).
+          Tests with verdict ERROR are published as not verified.
 
           Workflow run: $RUN_URL
           EOF
@@ -254,6 +268,7 @@ jobs:
           COMPLETE: ${{ steps.judge.outputs.complete }}
           CONFIGURED: ${{ steps.app.outputs.configured }}
           PUSHED: ${{ steps.push.outcome == 'success' }}
+          ERRORS: ${{ steps.judge.outputs.errors }}
         run: |
           title="RouterOS $VERSION release run"
           # Unpublished labs have no page on main; their reports are in the run's artifacts.
@@ -261,13 +276,13 @@ jobs:
           if [ "$PUSHED" = true ]; then
             link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/main/$DEST"
             labs=$(sed "s|@LINK@|$link|" labs.md)
-            outcome="Every lab finished with PASS or FAIL. The results are on main in [$DEST]($link/README.md)."
+            outcome="Every test finished with a verdict. The results are on main in [$DEST]($link/README.md)."
           elif [ "$COMPLETE" = true ] && [ "$CONFIGURED" != true ]; then
-            outcome="Every lab finished with PASS or FAIL, but the results were not published: the release GitHub App is not configured (repository variable RELEASE_APP_ID is empty)."
+            outcome="Every test finished with a verdict, but the results were not published: the release GitHub App is not configured (repository variable RELEASE_APP_ID is empty)."
           elif [ "$COMPLETE" = true ]; then
-            outcome="Every lab finished with PASS or FAIL, but publishing the results to main failed; see the workflow run."
+            outcome="Every test finished with a verdict, but publishing the results to main failed; see the workflow run."
           else
-            outcome="Not published: a lab has an ERROR or not-verified result, a missing result or a lost switch log. The reports are in the artifacts of the workflow run."
+            outcome="Not published: the run is broken. The reports are in the artifacts of the workflow run."
           fi
           {
             echo "Release run of RouterOS $VERSION from the $CHANNEL channel, image \`$IMAGE\`."
@@ -276,9 +291,21 @@ jobs:
             echo
             echo "Workflow run: $RUN_URL"
             echo
-            echo "| Lab | Result | Passed | Failed |"
-            echo "| --- | --- | --- | --- |"
+            echo "| Lab | Result | Passed | Failed | Not verified |"
+            echo "| --- | --- | --- | --- | --- |"
             echo "$labs"
+            if [ -s broken.md ]; then
+              echo
+              echo "Why the run is broken:"
+              echo
+              cat broken.md
+            fi
+            if [ -s errors.md ]; then
+              echo
+              echo "Not verified, verdict ERROR, with the reason; the issue stays open while any test is ERROR:"
+              echo
+              cat errors.md
+            fi
           } > issue.md
           number=$(gh issue list --state all --search "\"$title\" in:title" --json number,title \
             --jq "map(select(.title == \"$title\")) | first | .number // empty")
@@ -288,8 +315,8 @@ jobs:
             gh issue edit "$number" --body-file issue.md
             gh issue comment "$number" --body "Updated from $RUN_URL."
           fi
-          if [ "$PUSHED" = true ]; then
-            gh issue close "$number" --comment "Results published to main."
+          if [ "$PUSHED" = true ] && [ "$ERRORS" = false ]; then
+            gh issue close "$number" --comment "Results published to main; every test is PASS or FAIL."
           else
             gh issue reopen "$number" 2>/dev/null || true
           fi
