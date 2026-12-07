@@ -27,6 +27,8 @@ Run on 28 November 2026 with RouterOS 7.26beta7 in our CHR image `ghcr.io/narrow
 - [ERROR — secondary-reboot](runs/live-20261128-image-dbd8a548/secondary-reboot/report.md)
 
 Every test is ERROR, because the state check before the test failed and its steps did not run. On 27 November 2026 with the official `mikrotik/chr` image and Networka 0.5.2 every test failed on the same state check.
+The RouterOS 7.26rc1 release run ([workflow run 47856735906](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/47856735906), artifact `lab-medium-rstp-access-root`) shows the same fault: all six tests are ERROR because the state check failed on every try until the 120 s start deadline, while the access uplink kept proposing every 2 s and neither MLAG peer sent an agreement.
+The logins finished before the first try, so the start deadline is not the cause; the report's note that the switch log was not saved means only that the run stopped before its log window, and the switch log itself is in the artifact.
 
 ## Commands
 
