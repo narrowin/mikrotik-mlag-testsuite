@@ -28,6 +28,11 @@ on:
         required: false
         type: boolean
         default: false
+      fail-on-error:
+        description: Fail the job on an ERROR verdict. Calibration proves the runner, so it fails; a release run publishes ERROR as not verified (ADR 0021), so it does not.
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -335,6 +340,8 @@ jobs:
       # A FAIL verdict is a test result. An ERROR verdict, a test without a
       # result.json or a switch log that was not saved (docs/adr/0013) is not.
       - name: Fail on an error, a missing result or a lost switch log
+        env:
+          FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
         run: |
           bad=0
           while IFS="$(printf '\t')" read -r t run _; do
@@ -345,8 +352,12 @@ jobs:
               continue
             fi
             if [ "$(sudo jq -r '.verdict' "$result")" = error ]; then
-              echo "::error::$t has verdict ERROR: $(sudo jq -r '.reasons | join("; ")' "$result")"
-              bad=1
+              if [ "$FAIL_ON_ERROR" = true ]; then
+                echo "::error::$t has verdict ERROR: $(sudo jq -r '.reasons | join("; ")' "$result")"
+                bad=1
+              else
+                echo "::warning::$t has verdict ERROR (not verified): $(sudo jq -r '.reasons | join("; ")' "$result")"
+              fi
             fi
             # A run that stopped before the log window has started=false: no log was due (Networka ADR 0028).
             if [ "$(sudo jq -r '.switch_log.saved == false and .switch_log.started != false' "$result")" = true ]; then
