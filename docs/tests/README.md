@@ -3,6 +3,8 @@
 Each lab is one folder under `tests/`: [Small](../../tests/small/README.md), [Small with a MAC-move host](../../tests/small-mac-move/README.md), [Medium](../../tests/medium/README.md), [Two-pair](../../tests/two-pair/README.md), [Two-pair strict](../../tests/two-pair-strict/README.md), [Small strict](../../tests/small-strict/README.md) and [Large](../../tests/large/README.md), each with spanning tree off. Three labs repeat a base lab with RSTP and the MLAG pair as root: [Small RSTP](../../tests/small-rstp/README.md), [Medium RSTP](../../tests/medium-rstp/README.md) and [Two-pair RSTP](../../tests/two-pair-rstp/README.md). [Medium RSTP with the access switch as root](../../tests/medium-rstp-access-root/README.md) repeats Medium with a switch outside the pair as root.
 Networka runs the tests. This repository holds only the labs, the test files and their limits.
 
+The standalone [VRRP lab](../../tests/vrrp/README.md) uses RouterOS 7.24.7, separate startup configs for its two routers and packet and state checks without a syslog collector.
+
 Numerical limits are local acceptance criteria with their reason beside them; a protocol detection interval is not automatically an end-to-end outage maximum. See [the limit rationale](../adr/0003-a-test-is-a-yaml-file-and-every-limit-carries-its-reason-next-to-it.md). MAC ageing and whole-site power loss deliberately interrupt hosts. The pinned Networka revision shows their combined interruption allowances separately from MAC relearning and power recovery, retaining every numerical limit and verdict check. Passing intentional interruptions do not compete with failover outages in the results summary; confirmed breaches remain visible.
 
 ## Layout
@@ -20,7 +22,7 @@ Numerical limits are local acceptance criteria with their reason beside them; a 
 Containerlab writes the running lab to `lab/clab-<name>/`, which the root `.gitignore` ignores.
 Two-pair strict, Small strict and the MAC-move lab use some files of another lab, as their READMEs say.
 
-Every lab uses the files in [tests/shared](../../tests/shared): the [Dockerfile](../../tests/shared/host.Dockerfile) of the host image, the collector config [rsyslog.conf](../../tests/shared/rsyslog.conf) and [start.sh](../../tests/shared/start.sh).
+The labs share the [host Dockerfile](../../tests/shared/host.Dockerfile) and [start.sh](../../tests/shared/start.sh). The MLAG labs also use the [collector config](../../tests/shared/rsyslog.conf).
 `tests/shared/start.sh <lab-folder> [age]` builds the host image `mlag-host:local`, exports `CHR_IMAGE`, creates the collector folder and deploys the lab. It returns when containerlab has deployed the lab, while bonds and MLAG may still be forming. `nw test run` retries the lab's state checks for up to the lab file's `start_deadline_s`, and gives `error` if they do not pass. The deadline is 120 s: Networka reads the CHRs in parallel and answers the RouterOS licence question of a first login as soon as it is asked. Only the MAC-move lab takes the `age` profile.
 
 ## Run a lab

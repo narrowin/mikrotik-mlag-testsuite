@@ -45,3 +45,7 @@ Every lab was rerun on it on 28 November 2026 with Networka 0.5.2+chr.5, as each
 ## Update: official image again, 6 December 2026
 
 Every lab runs the official `mikrotik/chr:7.26beta7` image by digest again, with upstream containerlab ([ADR 0020](0020-labs-run-on-upstream-containerlab-and-the-official-chr-image.md)). The campaign version stays RouterOS 7.26beta7.
+
+## Standalone VRRP lab
+
+The development campaign pin applies to the MLAG labs. The standalone [VRRP lab](../../tests/vrrp/README.md) uses only the official RouterOS 7.24.7 image, pinned by digest.

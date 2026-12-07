@@ -1,6 +1,7 @@
 # Labs run on upstream containerlab and the official CHR image
 
-Every topology pins the official `mikrotik/chr:7.26beta7` image by digest, `sha256:b68f34a50544f6464d592cdd07ecc1d08017d6ec6837ac42b7dbe701d3c1ca6a`.
+The MLAG topologies pin the official `mikrotik/chr:7.26beta7` image by digest, `sha256:b68f34a50544f6464d592cdd07ecc1d08017d6ec6837ac42b7dbe701d3c1ca6a`.
+The standalone [VRRP lab](../../tests/vrrp/README.md) pins the official `mikrotik/chr:7.24.7` image by digest.
 The labs deploy with the installed containerlab, built from upstream `main` at commit `b58232c09` or later, until a release contains the native `mikrotik_chr` kind.
 `tests/shared/start.sh` builds the host image, creates the collector folder and runs `containerlab deploy`; it no longer waits for host bonds.
 Each lab file sets `start_deadline_s: 120`, and `nw test run` waits for the lab state checks instead.
