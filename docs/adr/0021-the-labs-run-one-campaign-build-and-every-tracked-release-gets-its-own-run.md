@@ -31,4 +31,4 @@ A campaign change edits only `tests/shared/chr-image`. The lab files of the two-
 An MLAG topology deployed without `start.sh` needs `CHR_IMAGE` set; otherwise containerlab keeps the literal `${CHR_IMAGE}` as the image name.
 Saved runs keep their own `lab.yaml` and `test.yaml`, so `nw test replay` does not read the pin.
 Release runs use the same lab job as calibration, `.github/workflows/lab-run.yml`, with `CHR_IMAGE` and `CHR_VERSION` set to the release; `start.sh` and `tests/shared/chr-version` take both from the environment when they are set.
-A release run publishes to `tests/releases/<version>/` and appends the version to `tests/releases.yaml`; a run that does not publish leaves the version out, so the daily watch starts it again.
+A release run publishes to `tests/releases/<version>/` and appends the version to `tests/releases.yaml`; a run that does not publish leaves the version out, so the daily watch starts it again while it is still the current version of its channel; once a newer release replaces it, it keeps its open issue and needs a manual start.

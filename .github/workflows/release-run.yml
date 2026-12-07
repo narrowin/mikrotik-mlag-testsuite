@@ -41,6 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       labs: ${{ steps.labs.outputs.labs }}
+      published: ${{ steps.published.outputs.published }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,6 +53,18 @@ jobs:
             || { echo "::error::version $VERSION is not a RouterOS version"; exit 1; }
           grep -Eqx "mikrotik/chr:${VERSION//./\\.}@sha256:[0-9a-f]{64}" <<< "$IMAGE" \
             || { echo "::error::image must be mikrotik/chr:$VERSION@sha256:<digest>"; exit 1; }
+
+      # A queued duplicate or a second start by hand stops here instead of running every lab again.
+      - name: Check the release is not published yet
+        id: published
+        run: |
+          git fetch -q --depth 1 origin main
+          if git show FETCH_HEAD:tests/releases.yaml | yq -e ".[] | select(.version == \"$VERSION\")" > /dev/null 2>&1; then
+            echo "::notice::RouterOS $VERSION is already in tests/releases.yaml on main; nothing to run"
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
 
       # The labs named in the template are the labs of the run; every MLAG lab must be among them.
       - name: List the labs
@@ -69,6 +82,7 @@ jobs:
   lab:
     name: Lab
     needs: labs
+    if: needs.labs.outputs.published == 'false'
     strategy:
       fail-fast: false
       matrix:
@@ -82,7 +96,7 @@ jobs:
   publish:
     name: Publish
     needs: [labs, lab]
-    if: always() && needs.labs.result == 'success'
+    if: always() && needs.labs.result == 'success' && needs.labs.outputs.published == 'false'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -120,9 +134,9 @@ jobs:
                 *) problems="$problems $t: $verdict;" ;;
               esac
               if [ "$(jq -r '.switch_log.saved' "$result")" = false ]; then problems="$problems $t: switch log lost;"; fi
-              # Only the report, result and the two saved inputs; captures never leave the runner (docs/adr/0012).
+              # Only the report, result, the two saved inputs and the switch log; captures never leave the runner (docs/adr/0012).
               mkdir -p "$DEST/$lab/$t"
-              for file in report.md result.json lab.yaml test.yaml; do
+              for file in report.md result.json lab.yaml test.yaml syslog.log; do
                 if [ -f "$art/$t/$file" ]; then cp "$art/$t/$file" "$DEST/$lab/$t/"; fi
               done
             done
@@ -155,17 +169,18 @@ jobs:
             "These results are kept apart from the main results table, which runs the campaign version." "" \
             "<!-- results:start -->" "<!-- results:end -->" > "$DEST/README.md"
           CHR_VERSION=$VERSION uv run --locked nw test summary "$DEST/results.yaml"
-          # Versions are quoted so 7.30 stays a string.
+          # Versions are quoted so 7.30 stays a string. The push step appends the entry to the current main.
           printf '%s\n' "- version: \"$VERSION\"" "  channel: $CHANNEL" "  image: $IMAGE" \
-            "  status: tested" "  date: $date" >> tests/releases.yaml
+            "  status: tested" "  date: $date" > "$RUNNER_TEMP/entry.yaml"
 
+      # Each attempt starts from the current main, so another release run that published
+      # in the meantime cannot leave a conflict behind.
       - name: Push the release results to main
         if: steps.judge.outputs.complete == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898818+github-actions[bot]@users.noreply.github.com"
-          git add "$DEST" tests/releases.yaml
-          git commit -q -F - <<EOF
+          cat > "$RUNNER_TEMP/message.txt" <<EOF
           test(releases): add the RouterOS $VERSION release run
 
           Every lab finished with PASS or FAIL on $IMAGE
@@ -174,8 +189,21 @@ jobs:
 
           Workflow run: $RUN_URL
           EOF
+          mv "$DEST" "$RUNNER_TEMP/dest"
           for attempt in 1 2 3; do
-            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            if git fetch -q origin main && git reset -q --hard origin/main; then
+              if yq -e ".[] | select(.version == \"$VERSION\")" tests/releases.yaml > /dev/null 2>&1; then
+                echo "::notice::RouterOS $VERSION is already in tests/releases.yaml on main"
+                exit 0
+              fi
+              rm -rf "$DEST"
+              mkdir -p "$DEST"
+              cp -R "$RUNNER_TEMP/dest/." "$DEST/"
+              cat "$RUNNER_TEMP/entry.yaml" >> tests/releases.yaml
+              git add "$DEST" tests/releases.yaml
+              git commit -q -F "$RUNNER_TEMP/message.txt"
+              if git push -q origin HEAD:main; then exit 0; fi
+            fi
             echo "Push attempt $attempt failed"; sleep 10
           done
           exit 1

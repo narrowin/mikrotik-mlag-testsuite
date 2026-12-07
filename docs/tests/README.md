@@ -77,11 +77,11 @@ The VRRP lab keeps its own pin and is not part of release runs.
 
 When every lab finished with PASS or FAIL, the publish job pushes the results to `main`:
 
-- `tests/releases/<version>/<lab>/<test>/` holds the `report.md`, `result.json`, `lab.yaml` and `test.yaml` of each test; packet captures never leave the runner.
+- `tests/releases/<version>/<lab>/<test>/` holds the `report.md`, `result.json`, `lab.yaml`, `test.yaml` and switch log `syslog.log` of each test; packet captures never leave the runner.
 - `tests/releases/<version>/results.yaml` comes from [tests/releases/results.template.yaml](../../tests/releases/results.template.yaml), and `nw test summary` writes the table into `tests/releases/<version>/README.md` and the chart beside it.
 - `tests/releases.yaml` gets the version with `status: tested`.
 
-An ERROR or not-verified result, a test without a result or a lost switch log publishes nothing, and the next daily watch starts the release again.
+An ERROR or not-verified result, a test without a result or a lost switch log publishes nothing. The next daily watch starts the release again only while it is still the current version of its channel; an unpublished release that a newer one replaced keeps its open issue and needs a manual start of release-run.yml.
 Either way the issue `RouterOS <version> release run` gets the result per lab and a link to the workflow run, whose artifacts hold the reports; the issue is closed when the results are published.
 A new MLAG lab needs a row in the template, or the release run stops before it deploys anything.
 
