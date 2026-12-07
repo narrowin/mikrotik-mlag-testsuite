@@ -168,6 +168,42 @@ jobs:
           for sw in switch1 switch2; do ns "$sw" sysctl -w net.bridge.bridge-nf-call-iptables=0 net.bridge.bridge-nf-call-ip6tables=0 net.bridge.bridge-nf-call-arptables=0; done
           ns host1 ping -n -c 5 -i 0.5 -I bond0 10.0.10.2
           for sw in switch1 switch2; do ns "$sw" sysctl -w net.bridge.bridge-nf-call-iptables=1 net.bridge.bridge-nf-call-ip6tables=1 net.bridge.bridge-nf-call-arptables=1; done
+          # AppArmor on Ubuntu 26.04: which host profiles attach to tshark, tcpdump and rsyslogd, and what they allow.
+          sec apparmor profiles; ls /etc/apparmor.d | grep -iE 'tshark|wireshark|tcpdump|rsyslog'
+          for f in /etc/apparmor.d/tshark /etc/apparmor.d/usr.sbin.rsyslogd /etc/apparmor.d/rsyslogd; do [ -f "$f" ] && { echo "--- $f"; grep -vE '^\s*(#|$)' "$f" | head -80; }; done
+          sec syslog container privileged; sudo docker inspect -f 'privileged={{.HostConfig.Privileged}} apparmor={{.AppArmorProfile}} secopt={{.HostConfig.SecurityOpt}}' "clab-$name-syslog"
+          sudo cat /proc/"$(pid syslog)"/attr/current; echo
+          # tshark reads: as captured (owner tcpdump), a root-owned copy, a pcap written with tcpdump -Z root, stdin, and with the profile unloaded.
+          sec tshark experiments
+          ns host1 timeout 3 tcpdump -nn -U -i bond0 -w "$tmp/as-tcpdump.pcap" >/dev/null 2>&1 &
+          ns host1 timeout 3 tcpdump -nn -U -Z root -i bond0 -w "$tmp/as-root.pcap" >/dev/null 2>&1 &
+          sleep 1; ns host1 ping -n -c 3 -i 0.3 -I bond0 10.0.10.2 >/dev/null; sleep 3
+          sudo cp "$tmp/as-tcpdump.pcap" "$tmp/copy-root.pcap"
+          sudo ls -ln "$tmp"/as-*.pcap "$tmp"/copy-root.pcap
+          tsh() { sudo tshark -n -r "$1" -Y icmp -T fields -e icmp.type 2>&1 | grep -v 'dangerous' | sort | uniq -c | tr '\n' ' '; echo "exit=${PIPESTATUS[0]}"; }
+          echo "owner tcpdump: $(tsh "$tmp/as-tcpdump.pcap")"
+          echo "root copy: $(tsh "$tmp/copy-root.pcap")"
+          echo "tcpdump -Z root: $(tsh "$tmp/as-root.pcap")"
+          echo "stdin: $(sudo sh -c "tshark -n -r - -Y icmp -T fields -e icmp.type < $tmp/as-tcpdump.pcap" 2>&1 | grep -v dangerous | sort | uniq -c | tr '\n' ' ')"
+          sudo mkdir -p /var/tmp/diag && sudo cp "$tmp/as-tcpdump.pcap" /var/tmp/diag/ && sudo chown 0:0 /var/tmp/diag/as-tcpdump.pcap
+          echo "root copy in /var/tmp: $(tsh /var/tmp/diag/as-tcpdump.pcap)"
+          sudo apparmor_parser -R /etc/apparmor.d/tshark && echo "tshark profile unloaded"
+          echo "owner tcpdump, profile unloaded: $(tsh "$tmp/as-tcpdump.pcap")"
+          sudo apparmor_parser -r /etc/apparmor.d/tshark && echo "tshark profile reloaded"
+          # rsyslog: the same image and config, privileged (as containerlab's linux kind) and not privileged.
+          sec rsyslog experiments
+          img=$(sudo docker inspect -f '{{.Config.Image}}' "clab-$name-syslog")
+          for mode in privileged plain; do
+            d=$(mktemp -d); flag=; [ "$mode" = privileged ] && flag=--privileged
+            sudo docker run -d --name "rs-$mode" $flag --user 0 -v "$PWD/tests/shared/rsyslog.conf:/etc/rsyslog.conf:ro" -v "$d:/logs" "$img" >/dev/null
+            sleep 3
+            ip=$(sudo docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "rs-$mode")
+            logger -n "$ip" -P 514 -d "diag hello $mode"; sleep 2
+            echo "$mode: apparmor=$(sudo docker inspect -f '{{.AppArmorProfile}}' "rs-$mode") label=$(sudo cat /proc/"$(sudo docker inspect -f '{{.State.Pid}}' "rs-$mode")"/attr/current) file=$(sudo cat "$d/switches.log" 2>&1)"
+            sudo docker logs "rs-$mode" 2>&1 | grep -i error
+            sudo docker rm -f "rs-$mode" >/dev/null 2>&1 && echo "$mode: removed" || echo "$mode: remove failed: $(sudo docker rm -f "rs-$mode" 2>&1)"
+          done
+          sudo dmesg | grep -E 'apparmor="DENIED".*operation="signal"' | tail -10
           sudo rm -rf "$tmp"
           exit 0
 
@@ -223,6 +259,12 @@ jobs:
       - name: Destroy the lab
         if: always() && env.LAB != ''
         run: sudo env "CHR_IMAGE=$CHR_IMAGE" containerlab destroy -t "$LAB/lab/topology.clab.yml" --cleanup
+
+      # Diagnostic only: AppArmor denials around the collector removal.
+      - name: Diagnose the destroy
+        if: always() && inputs.diagnose
+        continue-on-error: true
+        run: sudo dmesg | grep -E 'apparmor="DENIED"' | grep -vE 'operation="mknod"|profile="tshark"' | tail -30
 
       - name: Write the summary
         if: always() && env.LAB != ''
