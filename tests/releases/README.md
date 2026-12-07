@@ -1,0 +1,9 @@
+# Release runs
+
+Every RouterOS release that a [release run](../../docs/tests/README.md#release-runs) tested, newest first.
+Each release runs every lab of [results.template.yaml](results.template.yaml) once; its README has the results table and links each report.
+The publish job of the release run writes this file from [tests/releases.yaml](../releases.yaml) and the `result.json` of every test.
+
+| Release | Channel | Date | Labs passed fully | Tests passed | Failed | Not verified | Issue |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [7.26rc1](7.26rc1/README.md) | testing | 2026-12-07 | 0 of 15 | 57 | 44 | 1 | [issue](https://github.com/narrowin/mikrotik-mlag-testsuite/issues?q=is%3Aissue+in%3Atitle+%22RouterOS+7.26rc1+release+run%22) |

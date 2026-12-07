@@ -1,8 +1,9 @@
 # Runs every MLAG lab on one new RouterOS release, one lab per GitHub-hosted runner
 # (docs/adr/0021). release-watch.yml starts it; it can also be started by hand.
 # Every finished test goes to tests/releases/<version>/ on main with its verdict, ERROR
-# included; a broken run (missing result or lost switch log) publishes nothing. Either way
-# the issue "RouterOS <version> release run" gets the per-lab results and every ERROR.
+# included, and tests/releases/README.md lists it; a broken run (missing result or lost
+# switch log) publishes nothing. Either way the issue "RouterOS <version> release run"
+# gets the per-lab results and every ERROR.
 name: Release run
 run-name: Release run ${{ inputs.version }}
 
@@ -35,6 +36,7 @@ env:
   IMAGE: ${{ inputs.image }}
   CHANNEL: ${{ inputs.channel }}
   TEMPLATE: tests/releases/results.template.yaml
+  PYYAML: pyyaml==6.0.3
 
 jobs:
   labs:
@@ -204,6 +206,8 @@ jobs:
         if: steps.judge.outputs.complete == 'true'
         run: |
           uv sync --locked
+          # Fetch PyYAML for the release index now, so the push attempts below need no download.
+          .github/scripts/retry.sh uv run --no-project --with "$PYYAML" python -c 'import yaml'
           networka=$(uv run --locked nw --version | head -1 | sed "s/.*version //")
           date=$(date -u +%Y-%m-%d)
           sed -e "s|@VERSION@|$VERSION|g" -e "s|@CHANNEL@|$CHANNEL|g" -e "s|@IMAGE@|$IMAGE|g" \
@@ -254,7 +258,9 @@ jobs:
               mkdir -p "$DEST"
               cp -R "$RUNNER_TEMP/dest/." "$DEST/"
               cat "$RUNNER_TEMP/entry.yaml" >> tests/releases.yaml
-              git add "$DEST" tests/releases.yaml
+              # The index and the root README link to the newest release follow releases.yaml.
+              uv run --no-project --with "$PYYAML" python .github/scripts/release-index.py
+              git add "$DEST" tests/releases.yaml tests/releases/README.md README.md
               git commit -q -F "$RUNNER_TEMP/message.txt"
               if git push -q origin HEAD:main; then exit 0; fi
             fi
