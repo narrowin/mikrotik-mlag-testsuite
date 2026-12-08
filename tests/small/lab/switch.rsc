@@ -3,7 +3,7 @@
 /interface bonding add name=host2 mode=802.3ad mlag-id=2 slaves=ether4 lacp-rate=1sec{{if eq .Env.LACP_STRICT "yes"}} lacp-strict=yes min-links=1{{end}}
 /interface bonding add name=host3 mode=802.3ad mlag-id=3 slaves=ether5 lacp-rate=1sec{{if eq .Env.LACP_STRICT "yes"}} lacp-strict=yes min-links=1{{end}}
 # MLAG carries the host VLAN tagged on the peer link. VLAN 10 matches the host subnet 10.0.10.0/24.{{/* STP_MODE none keeps spanning tree off. Any other mode makes the MLAG pair the root, with the same priority and port settings on both peers. */}}
-/interface bridge add name=bridge vlan-filtering=yes protocol-mode={{.Env.STP_MODE}}{{if ne .Env.STP_MODE "none"}} priority=0x1000{{end}} mlag-peer-port=ether2
+/interface bridge add name=bridge vlan-filtering=yes protocol-mode={{.Env.STP_MODE}}{{if ne .Env.STP_MODE "none"}} priority=0x1000{{end}} mlag-peer-port=ether2{{if eq .Env.MLAG_LACP_FALLBACK "no"}} mlag-lacp-fallback=no{{end}}
 /interface bridge port add bridge=bridge interface=ether2
 /interface bridge port add bridge=bridge interface=host1 pvid=10{{if ne .Env.STP_MODE "none"}} edge=yes{{end}}
 /interface bridge port add bridge=bridge interface=host2 pvid=10{{if ne .Env.STP_MODE "none"}} edge=yes{{end}}

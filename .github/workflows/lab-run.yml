@@ -19,6 +19,16 @@ on:
         required: false
         type: string
         default: ""
+      mlag-lacp-fallback:
+        description: Bridge mlag-lacp-fallback of the MLAG switches, yes or no; empty keeps the topology default, yes
+        required: false
+        type: string
+        default: ""
+      tests:
+        description: Space-separated test names of the lab, for example switch-reboot; empty runs every test
+        required: false
+        type: string
+        default: ""
       containerlab-artifact:
         description: Artifact with the containerlab binary from containerlab-build.yml
         required: true
@@ -47,6 +57,8 @@ jobs:
       LAB_NAME: ${{ inputs.lab }}
       INPUT_IMAGE: ${{ inputs.image }}
       INPUT_VERSION: ${{ inputs.version }}
+      INPUT_MLAG_LACP_FALLBACK: ${{ inputs.mlag-lacp-fallback }}
+      INPUT_TESTS: ${{ inputs.tests }}
       RUN_DIR: test-results/lab-run
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -66,10 +78,25 @@ jobs:
             "mikrotik/chr:$version@sha256:"*) ;;
             *) echo "::error::image $CHR_IMAGE is not mikrotik/chr:$version@sha256:<digest>"; exit 1 ;;
           esac
+          # The topology reads MLAG_LACP_FALLBACK into the startup config; a lab that does not cannot run with no.
+          fallback=${INPUT_MLAG_LACP_FALLBACK:-yes}
+          case "$fallback" in
+            yes) ;;
+            no) grep -q MLAG_LACP_FALLBACK "tests/$LAB_NAME/lab/topology.clab.yml" \
+                  || { echo "::error::tests/$LAB_NAME does not read MLAG_LACP_FALLBACK"; exit 1; } ;;
+            *) echo "::error::mlag-lacp-fallback must be yes or no"; exit 1 ;;
+          esac
+          for t in $INPUT_TESTS; do
+            case "$t" in
+              *[!a-z0-9-]*) echo "::error::test $t must be a test name without .yaml"; exit 1 ;;
+            esac
+            test -f "tests/$LAB_NAME/tests/$t.yaml" || { echo "::error::tests/$LAB_NAME has no test $t"; exit 1; }
+          done
           {
             echo "LAB=tests/$LAB_NAME"
             echo "CHR_IMAGE=$CHR_IMAGE"
             echo "CHR_VERSION=$version"
+            echo "MLAG_LACP_FALLBACK=$fallback"
           } >> "$GITHUB_ENV"
 
       # runner.md goes into the artifact; the summary step adds the CPU steal and shows it.
@@ -132,7 +159,7 @@ jobs:
           .github/scripts/retry.sh docker build -t mlag-host:local - < tests/shared/host.Dockerfile
 
       - name: Deploy the lab
-        run: sudo env "CHR_IMAGE=$CHR_IMAGE" tests/shared/start.sh "$LAB"
+        run: sudo env "CHR_IMAGE=$CHR_IMAGE" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" tests/shared/start.sh "$LAB"
 
       # Diagnostic only: text summaries go to the job log; no pcap leaves the runner (docs/adr/0012).
       - name: Diagnose the lab before the tests
@@ -198,7 +225,8 @@ jobs:
           sudo rm -rf "$tmp"
           exit 0
 
-      # Every test runs once, in file order, on this one deploy; a FAIL or ERROR does not stop the others.
+      # Every test, or every test named in the tests input, runs once, in file order, on this one deploy;
+      # a FAIL or ERROR does not stop the others.
       # MAC ageing in the MAC-move lab needs the age profile, so it runs last on a second deploy.
       - name: Run and replay every test
         run: |
@@ -217,7 +245,7 @@ jobs:
           run_test() {
             test=$1
             t=$(basename "$test" .yaml)
-            sudo env -u SSH_AUTH_SOCK "PATH=$PATH" "CHR_IMAGE=$CHR_IMAGE" "CHR_VERSION=$CHR_VERSION" \
+            sudo env -u SSH_AUTH_SOCK "PATH=$PATH" "CHR_IMAGE=$CHR_IMAGE" "CHR_VERSION=$CHR_VERSION" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" \
               .venv/bin/nw test run "$test" --lab "$LAB/lab/clab-$name" --config "$config" --save "$RUN_DIR" \
               && run=0 || run=$?
             if sudo test -f "$RUN_DIR/$t/result.json"; then
@@ -227,15 +255,17 @@ jobs:
             fi
             printf '%s\t%s\t%s\n' "$t" "$run" "$replay" >> "$RUN_DIR/exit-codes.tsv"
           }
+          selected() { [ -z "$INPUT_TESTS" ] || case " $INPUT_TESTS " in *" $1 "*) true ;; *) false ;; esac; }
           for test in "$LAB"/tests/*.yaml; do
             if [ "$LAB_NAME" = small-mac-move ] && [ "$(basename "$test")" = mac-age-relearn.yaml ]; then continue; fi
+            selected "$(basename "$test" .yaml)" || continue
             run_test "$test"
           done
-          if [ "$LAB_NAME" = small-mac-move ]; then
+          if [ "$LAB_NAME" = small-mac-move ] && selected mac-age-relearn; then
             sudo env "CHR_IMAGE=$CHR_IMAGE" containerlab destroy -t "$LAB/lab/topology.clab.yml" --cleanup
             # The destroy step removes the lab with the ageing value it was started with.
             echo "SMALL_MAC_MOVE_AGE=10s" >> "$GITHUB_ENV"
-            sudo env "CHR_IMAGE=$CHR_IMAGE" tests/shared/start.sh "$LAB" age
+            sudo env "CHR_IMAGE=$CHR_IMAGE" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" tests/shared/start.sh "$LAB" age
             run_test "$LAB/tests/mac-age-relearn.yaml"
           fi
           cat "$RUN_DIR/exit-codes.tsv"
@@ -289,7 +319,7 @@ jobs:
             echo
             echo "## $LAB_NAME"
             echo
-            echo "Image: \`$CHR_IMAGE\`"
+            echo "Image: \`$CHR_IMAGE\`, mlag-lacp-fallback=$MLAG_LACP_FALLBACK"
             echo
             echo "| Test | Verdict | Worst outage | Run exit | Replay exit |"
             echo "| --- | --- | --- | --- | --- |"

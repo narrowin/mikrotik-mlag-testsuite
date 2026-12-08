@@ -70,6 +70,23 @@ Generate the README table and its SVG together from the repository root.
 uv run --locked nw test summary tests/results.yaml
 ```
 
+## Lab calibration
+
+[lab-calibration.yml](../../.github/workflows/lab-calibration.yml) runs and replays every test of one lab on a GitHub-hosted runner through [lab-run.yml](../../.github/workflows/lab-run.yml), the same lab job as release runs. It is started by hand with the lab folder and these optional inputs:
+
+- `image` and `version` run another CHR image than the campaign version, as in a release run; empty `version` takes it from the image tag.
+- `mlag-lacp-fallback` sets the bridge `mlag-lacp-fallback` of the MLAG switches to `yes`, the RouterOS default, or `no`. Only the Small, Medium and Two-pair labs and the labs that share their startup configs read it; another lab stops with `no`.
+- `tests` names the tests to run, separated by spaces and without `.yaml`; empty runs every test.
+
+The job summary names the image and the `mlag-lacp-fallback` value. Release runs keep the default `yes`.
+
+```sh
+gh workflow run lab-calibration.yml -f lab=small -f mlag-lacp-fallback=no -f tests=switch-reboot \
+  -f image="mikrotik/chr:<version>@sha256:<digest>"
+```
+
+A local deploy takes the same value from the environment: `sudo env MLAG_LACP_FALLBACK=no tests/shared/start.sh "$LAB"`.
+
 ## Release runs
 
 A release run runs every MLAG lab on one new RouterOS release from the stable, long-term or testing channel, one lab per GitHub-hosted runner ([ADR 0021](../adr/0021-the-labs-run-one-campaign-build-and-every-tracked-release-gets-its-own-run.md)).

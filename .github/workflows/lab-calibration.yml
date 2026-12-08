@@ -1,6 +1,8 @@
 # Runs every test of one lab on a GitHub-hosted runner, to calibrate the runners
-# against the limits before release runs (docs/adr/0021). Started by hand.
+# against the limits before release runs (docs/adr/0021). Started by hand. The optional
+# inputs compare another image, the bridge mlag-lacp-fallback or a few tests on the runners.
 name: Lab calibration
+run-name: Lab calibration ${{ inputs.lab }} ${{ inputs.image || 'campaign image' }} mlag-lacp-fallback=${{ inputs.mlag-lacp-fallback }}
 
 on:
   workflow_dispatch:
@@ -9,6 +11,27 @@ on:
         description: Lab folder under tests/, for example small or large
         required: true
         type: string
+      image:
+        description: CHR image as mikrotik/chr:<version>@sha256:<digest>; empty runs the campaign version in tests/shared/chr-image
+        required: false
+        type: string
+        default: ""
+      version:
+        description: RouterOS version of the image; empty takes it from the image tag
+        required: false
+        type: string
+        default: ""
+      mlag-lacp-fallback:
+        description: Bridge mlag-lacp-fallback of the MLAG switches; yes is the RouterOS default
+        required: false
+        type: choice
+        options: ["yes", "no"]
+        default: "yes"
+      tests:
+        description: Space-separated test names of the lab, for example switch-reboot; empty runs every test
+        required: false
+        type: string
+        default: ""
       diagnose:
         description: Print packet-path, firewall, AppArmor and collector facts to the job log (text only, no captures uploaded)
         required: false
@@ -29,5 +52,9 @@ jobs:
     uses: ./.github/workflows/lab-run.yml
     with:
       lab: ${{ inputs.lab }}
+      image: ${{ inputs.image }}
+      version: ${{ inputs.version }}
+      mlag-lacp-fallback: ${{ inputs.mlag-lacp-fallback }}
+      tests: ${{ inputs.tests }}
       containerlab-artifact: ${{ needs.containerlab.outputs.artifact }}
       diagnose: ${{ inputs.diagnose }}
