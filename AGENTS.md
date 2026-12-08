@@ -27,7 +27,7 @@ Counts of how often a fault showed, and loss ranges, come only from the `nw test
 
 ## Live tests
 
-Run live tests in the OrbStack VM as described in [Run a lab](docs/tests/README.md#run-a-lab). Check first what is running and deployed. Touch no lab you did not start, and destroy only your own labs with their topology file.
+Run live tests on GitHub-hosted runners by default: start `lab-calibration.yml` with the lab and, as needed, `image`, `mlag-lacp-fallback` and `tests`, as [Lab calibration](docs/tests/README.md#lab-calibration) describes. Use the OrbStack VM ([Run a lab](docs/tests/README.md#run-a-lab)) only for quick checks while developing Networka. In the VM, check first what is running and deployed. Touch no lab you did not start, and destroy only your own labs with their topology file.
 
 ```sh
 pgrep -af "nw test"
