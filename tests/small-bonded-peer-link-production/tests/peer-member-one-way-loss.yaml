@@ -14,7 +14,7 @@ log:
     - switch: every
       text: peer link down  # MLAG must keep its peer link while one member fails and the other works.
     - switch: every
-      text: heartbeat timeout
+      text: heartbeat timeout  # MLAG heartbeats must keep reaching the other peer over ether2; RouterOS warns after three missed heartbeat intervals (bridge reference, docs/adr/0003).
 steps:
   - name: Both peer bond members forwarding
     action:
@@ -34,8 +34,11 @@ steps:
     max_outage_s: &limits
       host1-to-mac-move-host: &need 4  # Availability need, the same as the Small cable-packet-loss test; a 30 s LACP rate times out after about 90 s (MikroTik staff, forum topic 274744 post #67), so a FAIL here is the known behaviour.
       mac-move-host-to-host1: *need
-      host1-to-host2: 0  # Its traffic stays on each peer and never crosses the peer link while MLAG stays connected.
-    expected: The peer bond withdraws ether6 at once and the hosts keep their traffic.
+      host1-to-host2: 0  # Its traffic stays on each peer and does not cross the peer link, so the fault does not touch it.
+    expected: >-
+      Need: the host streams lose at most 4 s and host1-to-host2 nothing.
+      Expected at a 30 s LACP rate: ether6 stays in the peer bond until LACP times out after about 90 s,
+      so the host streams FAIL.
     check_state:
       - name: ether6 keeps carrier and MLAG stays connected on both peers.
         checks: &carrier-and-mlag
@@ -63,67 +66,99 @@ steps:
       observe: true
     hold_s: 10  # Next ten-second slice; twelve slices outlast the about 90 s timeout of a 30 s LACP rate by 30 s.
     max_outage_s: *limits
-    expected: The hosts keep their traffic with ether6 out of the peer bond.
+    expected: >-
+      Need: the host streams lose at most 4 s and host1-to-host2 nothing.
+      Expected: until LACP times out after about 90 s ether6 stays in the peer bond and the host streams FAIL;
+      after that they run on ether2 without lost pings.
   - name: ether6 loses every frame, 20 to 30 s
     action:
       observe: true
     hold_s: 10  # Next ten-second slice; twelve slices outlast the about 90 s timeout of a 30 s LACP rate by 30 s.
     max_outage_s: *limits
-    expected: The hosts keep their traffic with ether6 out of the peer bond.
+    expected: >-
+      Need: the host streams lose at most 4 s and host1-to-host2 nothing.
+      Expected: until LACP times out after about 90 s ether6 stays in the peer bond and the host streams FAIL;
+      after that they run on ether2 without lost pings.
   - name: ether6 loses every frame, 30 to 40 s
     action:
       observe: true
     hold_s: 10  # Next ten-second slice; twelve slices outlast the about 90 s timeout of a 30 s LACP rate by 30 s.
     max_outage_s: *limits
-    expected: The hosts keep their traffic with ether6 out of the peer bond.
+    expected: >-
+      Need: the host streams lose at most 4 s and host1-to-host2 nothing.
+      Expected: until LACP times out after about 90 s ether6 stays in the peer bond and the host streams FAIL;
+      after that they run on ether2 without lost pings.
   - name: ether6 loses every frame, 40 to 50 s
     action:
       observe: true
     hold_s: 10  # Next ten-second slice; twelve slices outlast the about 90 s timeout of a 30 s LACP rate by 30 s.
     max_outage_s: *limits
-    expected: The hosts keep their traffic with ether6 out of the peer bond.
+    expected: >-
+      Need: the host streams lose at most 4 s and host1-to-host2 nothing.
+      Expected: until LACP times out after about 90 s ether6 stays in the peer bond and the host streams FAIL;
+      after that they run on ether2 without lost pings.
   - name: ether6 loses every frame, 50 to 60 s
     action:
       observe: true
     hold_s: 10  # Next ten-second slice; twelve slices outlast the about 90 s timeout of a 30 s LACP rate by 30 s.
     max_outage_s: *limits
-    expected: The hosts keep their traffic with ether6 out of the peer bond.
+    expected: >-
+      Need: the host streams lose at most 4 s and host1-to-host2 nothing.
+      Expected: until LACP times out after about 90 s ether6 stays in the peer bond and the host streams FAIL;
+      after that they run on ether2 without lost pings.
   - name: ether6 loses every frame, 60 to 70 s
     action:
       observe: true
     hold_s: 10  # Next ten-second slice; twelve slices outlast the about 90 s timeout of a 30 s LACP rate by 30 s.
     max_outage_s: *limits
-    expected: The hosts keep their traffic with ether6 out of the peer bond.
+    expected: >-
+      Need: the host streams lose at most 4 s and host1-to-host2 nothing.
+      Expected: until LACP times out after about 90 s ether6 stays in the peer bond and the host streams FAIL;
+      after that they run on ether2 without lost pings.
   - name: ether6 loses every frame, 70 to 80 s
     action:
       observe: true
     hold_s: 10  # Next ten-second slice; twelve slices outlast the about 90 s timeout of a 30 s LACP rate by 30 s.
     max_outage_s: *limits
-    expected: The hosts keep their traffic with ether6 out of the peer bond.
+    expected: >-
+      Need: the host streams lose at most 4 s and host1-to-host2 nothing.
+      Expected: until LACP times out after about 90 s ether6 stays in the peer bond and the host streams FAIL;
+      after that they run on ether2 without lost pings.
   - name: ether6 loses every frame, 80 to 90 s
     action:
       observe: true
     hold_s: 10  # Next ten-second slice; twelve slices outlast the about 90 s timeout of a 30 s LACP rate by 30 s.
     max_outage_s: *limits
-    expected: The hosts keep their traffic with ether6 out of the peer bond.
+    expected: >-
+      Need: the host streams lose at most 4 s and host1-to-host2 nothing.
+      Expected: until LACP times out after about 90 s ether6 stays in the peer bond and the host streams FAIL;
+      after that they run on ether2 without lost pings.
   - name: ether6 loses every frame, 90 to 100 s
     action:
       observe: true
     hold_s: 10  # Next ten-second slice; twelve slices outlast the about 90 s timeout of a 30 s LACP rate by 30 s.
     max_outage_s: *limits
-    expected: The hosts keep their traffic with ether6 out of the peer bond.
+    expected: >-
+      Need: the host streams lose at most 4 s and host1-to-host2 nothing.
+      Expected: until LACP times out after about 90 s ether6 stays in the peer bond and the host streams FAIL;
+      after that they run on ether2 without lost pings.
   - name: ether6 loses every frame, 100 to 110 s
     action:
       observe: true
     hold_s: 10  # Next ten-second slice; twelve slices outlast the about 90 s timeout of a 30 s LACP rate by 30 s.
     max_outage_s: *limits
-    expected: The hosts keep their traffic with ether6 out of the peer bond.
+    expected: >-
+      Need: the host streams lose at most 4 s and host1-to-host2 nothing.
+      Expected: until LACP times out after about 90 s ether6 stays in the peer bond and the host streams FAIL;
+      after that they run on ether2 without lost pings.
   - name: ether6 loses every frame, 110 to 120 s
     action:
       observe: true
     hold_s: 10  # Next ten-second slice; twelve slices outlast the about 90 s timeout of a 30 s LACP rate by 30 s.
     max_outage_s: *limits
-    expected: The hosts keep their traffic with ether6 out of the peer bond.
+    expected: >-
+      ether6 is out of the peer bond on both peers, ether2 carries the peer link traffic
+      and no stream loses a ping.
     check_state:
       - name: ether6 keeps carrier, is out of the peer bond on both peers, ether2 forwards and MLAG stays connected.
         checks:

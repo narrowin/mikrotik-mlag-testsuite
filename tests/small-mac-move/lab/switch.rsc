@@ -18,6 +18,9 @@
 /system logging add action=collector topics=warning
 /system logging add action=collector topics=error
 /system logging add action=collector topics=critical
+{{with .Env.COLLECTOR_EXTRA_TOPICS}}# The production peer bond lab sends these topics too; unset, no line is added.
+/system logging add action=collector topics={{.}}
+{{end}}
 
 # RouterOS 7.26beta7 can leave remote logging silent after reboot. Reselect the VRF after its route is active.
 # Poll for 10 s to cover the management startup time seen on this CHR.
