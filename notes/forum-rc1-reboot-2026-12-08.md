@@ -1,6 +1,6 @@
-# Draft: reply to EdPa in "ROS MLAG: use cases, known issues and fixes"
+# Reply to EdPa in "ROS MLAG: use cases, known issues and fixes"
 
-Draft only, not posted. Reply to [post #67](https://forum.mikrotik.com/t/274744/67) in [topic 274744](https://forum.mikrotik.com/t/274744). It gives only what the thread did not have by post #79: two pairs with `mlag-lacp-fallback=no`, 7.26beta8 against 7.26rc1 with RSTP and an access switch, and a CHR primary reboot whose ports drop in the order of hardware.
+Posted as [post #83](https://forum.mikrotik.com/t/274744/83) on 9 December 2026, reply to [post #67](https://forum.mikrotik.com/t/274744/67) in [topic 274744](https://forum.mikrotik.com/t/274744). It gives only what the thread did not have by post #79: two pairs with `mlag-lacp-fallback=no`, 7.26beta8 against 7.26rc1 with RSTP and an access switch, and a CHR primary reboot whose ports drop in the order of hardware.
 
 Sources: the Lab calibration runs of 8 December 2026 listed in the [Two-pair](../tests/two-pair/README.md#routeros-726beta8-and-726rc1-reboots) and [Medium RSTP](../tests/medium-rstp/README.md#routeros-726beta8-and-726rc1-reboots) READMEs, and the runs of 9 December 2026 in the [Medium](../tests/medium/README.md#routeros-726rc1-reboot-with-the-ports-dropped-as-on-hardware) README. Traffic lost per reboot is the lost pings of each reboot's `report.md` at one ping every 100 ms, rounded to whole seconds; for the ports-down reboots it is each stream's longest outage in `report.md`, rounded to 0.1 s.
 
