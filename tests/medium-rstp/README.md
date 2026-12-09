@@ -48,11 +48,11 @@ Three runs on 9 December 2026 on GitHub-hosted x86_64 runners, Lab calibration, 
 
 Each table gives, per stream, the outage at the reboot and the outage at the rejoin: lost pings, longest outage, and where the rejoin outage begins on the report timeline.
 
-[Run 48330903426](runs/gh-48330903426-726rc1-ports-down-fallback-no/primary-reboot-cables-down/report.md): FAIL. Command 8.201 s, switch1 started its ports at +5.62423 to +5.63464 s, the peer link `ether2` forwarding on both MLAG peers at 23.240 to 23.242 s, switch2 connected sample 23.751 s.
+[Run 48330903426](runs/gh-48330903426-726rc1-ports-down-fallback-no/primary-reboot-cables-down/report.md): FAIL. Command 8.201 s, switch1 started its ports at +5.62423 to +5.63464 s, the peer link `ether2` forwarding on both MLAG peers at 23.242 s, switch2 connected sample 23.751 s.
 
 | Stream | At the reboot | At the rejoin |
 | --- | --- | --- |
-| host1 to host2 | 2 lost, 0.103016 to 0.309825 s | 43 lost from 23.276 s, 4.368007 to 6.663523 s; the sender paused 2.192505 s from 27.644 s, so the step verdict is error |
+| host1 to host2 | 2 lost, 0.103016 to 0.309825 s | 43 lost from 23.276 s, 4.368007 to 6.663523 s; this range straddles the 5 s limit, so this stream's verdict is error; the sender paused 2.192505 s from 27.644 s, which widens the range |
 | host2 to host1 | 2 lost, 0.105936 to 0.310131 s | 59 lost from 23.277 s, 6.03101 to 6.239011 s |
 | `via-switch1` | 2 lost, 0.103993 to 0.311004 s | 54 lost from 23.284 s, 5.512011 to 5.720012 s |
 | `via-switch2` | none | 54 lost from 23.277 s, 5.511026 to 5.720024 s |
@@ -77,9 +77,9 @@ Each table gives, per stream, the outage at the reboot and the outage at the rej
 
 The switch logs at the rejoin show the same order in all three runs:
 
-1. When the peer link forwards, switch2 logs `TCHANGE start` and `fdb flush` on `access-switch`, and the access switch logs `rcv info InferiorDesignated` and `ROOT_DISCARD` on `uplink`, and `uplink` discarding. The BPDU before it, from switch2, carries port ID `0x87d1` instead of `0x8001`. The outage of every stream begins here.
-2. The access switch logs `uplink becomes Designated` and sends BPDUs with its own bridge ID `0x8000:020000210103` as root: 27.856 to 28.859 s, 28.963 to 30.588 s and 27.323 to 28.592 s. Both MLAG peers log `rcv info InferiorDesignated` on `access-switch`.
-3. The access switch logs `uplink becomes Root` with the pair's root ID `0x1000:020000210101` again; both MLAG peers log `rcv info InferiorRootAlternate`, then a second `TCHANGE start` and `fdb flush`. The uplink forwards again at 28.860, 30.591 and 30.595 s, about where every stream's outage ends.
+1. When the peer link forwards, switch2 logs `TCHANGE start` and `fdb flush` on `access-switch`, and the access switch logs `rcv info InferiorDesignated` and `ROOT_DISCARD` on `uplink`, and `uplink` discarding. From here the access switch judges the BPDUs of switch2, and those of switch1 once it sends them, `InferiorDesignated` until step 3. The outage of every stream begins here.
+2. The access switch logs `uplink becomes Designated` and sends BPDUs with its own bridge ID `0x8000:020000210103` as root (one BPDU in runs 48330903426 and 48330931691, two in run 48330918290). `uplink` stays designated from 27.856 to 28.859 s, 28.963 to 30.588 s and 27.323 to 28.592 s. Both MLAG peers log `rcv info InferiorDesignated` on `access-switch`.
+3. The access switch logs `uplink becomes Root` with the pair's root ID `0x1000:020000210101` again; both MLAG peers log `rcv info InferiorRootAlternate`. switch2 logs a second `TCHANGE start` and `fdb flush` on `access-switch`, and switch1 flushes on `ether2`. The uplink forwards again at 28.860, 30.591 and 30.595 s; in run 48330931691 it was root port but not forwarding from 28.592 s until then. The streams' outages end at 27.644 to 29.308 s, 30.506 to 30.553 s and 30.524 to 30.572 s.
 
 During the reboot itself the access switch kept the pair's root ID; no watch samples its root bridge ID, so the root change is read from its BPDU log lines.
 
@@ -87,13 +87,13 @@ Matches hardware:
 
 - **Outage at the rejoin.** Three of three runs lost every stream at the rejoin, including `via-switch2`, which does not cross switch1.
 - **Survivor's STP log.** switch2 logged `TCHANGE start` and `fdb flush`, `rcv info InferiorDesignated`, `rcv info InferiorRootAlternate` and a second `TCHANGE start` and `fdb flush` on `access-switch`, as on hardware.
-- **Access switch as root bridge.** The access switch made itself root bridge with `uplink` designated for a short time near the end of the outage, then took the pair's root again.
+- **Access switch as root bridge.** The access switch made itself root bridge with `uplink` designated for 1.0 to 1.6 s during the outage, then took the pair's root again. In run 48330931691 traffic came back about 2 s after that.
 - **The reboot itself.** Streams that cross switch1 lost 2 or 3 pings, at most 0.417028 s, and `via-switch2` none; the pair stayed root bridge.
 
 Does not match:
 
 - **Outage length.** The longest outages at the rejoin lie between 4.368007 and 7.384047 s, against 8.0 to 9.6 s on hardware; the low end is the wide range of run 48330903426's host1 to host2, whose sender paused.
-- **Time of the rejoin.** The outage began at 23.276 to 23.481 s on timelines with the command at 8.201 to 8.345 s, against +60 to +66 s on hardware.
+- **Time of the rejoin.** The outage began at 23.276 to 23.481 s on timelines with the command at 8.201 to 8.345 s, against +60 to +66 s on hardware; post #78 does not say from which moment its times count. The test copies the order of hardware, not its durations: a CHR resets and boots sooner.
 
 So the rejoin outage of hardware appears on CHR with the same STP log order, shorter, and earlier after the command. The earlier carrier-kept runs above, with `mlag-lacp-fallback=yes`, had the long outage at the reboot, 7.28 to 14.90 s with the access switch's `uplink` designated, and only 0.415994 to 1.976 s at the rejoin; these runs differ from those in both the cable handling and `mlag-lacp-fallback`.
 
