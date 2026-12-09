@@ -1,8 +1,9 @@
 name: switch-reboot-cables-down
 purpose: >-
-  Reboot switch1 in its current MLAG role with its cables down from its first missed SSH greeting, right after
-  the reboot command returns, until the greeting returns. Measure one host stream through switch1 and two around it.
-  Prove the stream paths first, verify that RouterOS restarted, then wait for MLAG and all host bonds to recover.
+  Reboot switch1 in its current MLAG role with its cables following the switch as the ports of a switch on
+  hardware do: up while RouterOS shuts down, down when the guest resets, and each back when the booted RouterOS
+  starts that port. Measure one host stream through switch1 and two around it. Prove the stream paths first,
+  verify that RouterOS restarted, then wait for MLAG and all host bonds to recover.
 lab: ../lab/lab.yaml
 # Sample MLAG state and the host bonds once a second, for MikroTik's questions in forum topic 274744 post #67; diagnostic only.
 # The MLAG-state watch also records switch1's MLAG role, which varies per deploy because the lab sets no mlag-priority.
@@ -38,9 +39,10 @@ steps:
   - name: Reboot switch1 with its cables down
     action:
       reboot: switch1
-      # A CHR keeps carrier through /system reboot. The SSH greeting stands in for its ports: the cables drop at
-      # the first missed greeting, while RouterOS still shuts down, and return with the greeting, not when RouterOS
-      # starts its ports.
+      # A CHR keeps carrier through /system reboot; a switch on hardware keeps it only while it shuts down.
+      # Networka reads the guest's reset and each port start from switch1's QEMU monitor: the cables stay up through
+      # the RouterOS shutdown, all drop at the reset, and each returns when the booted RouterOS starts that port.
+      # The order is that of hardware, not the durations: a CHR resets and boots sooner.
       cables: down
     # Prior CHR trials recovered within 21 s. Allow a 30 s SSH login cooldown and one 5 s retry.
     recovery_deadline_s: 60
@@ -48,12 +50,18 @@ steps:
     hold_s: 5
     max_outage_s:
       # The stream crosses switch1. The limit of switch-reboot: one fast-LACP timeout plus one message interval.
-      # switch1's MLAG role varies per deploy, so the limit does not depend on it.
+      # switch1's MLAG role varies per deploy, so the limit does not depend on it. The outage can start at switch2's
+      # reboot notice, while switch1's cables are still up: on hardware (MikroTik forum topic 274744 post #76, two
+      # CRS318-16P-2S+ on 7.26rc1) the stream through the rebooting MLAG primary stopped 0.9 to 1.6 s from that
+      # notice, about 15 s before the primary's ports went down; within this limit.
       host1-to-host3: 4
       # The path check puts these streams on the eth2 cables to switch2 at both hosts, so they do not cross switch1.
+      # On that hardware the stream through the MLAG secondary stopped 1.2 to 1.8 s with mlag-lacp-fallback=yes and
+      # not at all with no, so with yes these streams can lose pings here too when switch1 is MLAG primary. The 0 s
+      # stays: that outage is the finding.
       host1-to-host2: 0  # The stream does not cross the rebooting switch; MLAG must keep it delivering.
       host2-to-host3: 0  # The stream does not cross the rebooting switch; MLAG must keep it delivering.
     expected: >-
-      switch1 has a new boot, every cable of switch1 is down from its first missed SSH greeting until the greeting
-      returns, the stream through it recovers through the surviving peer within the limit, and the two streams
-      around it keep delivering.
+      switch1 has a new boot, every cable of switch1 stays up through the RouterOS shutdown and is down from the
+      guest's reset until RouterOS starts its port, the stream through it recovers through the surviving peer
+      within the limit, and the two streams around it keep delivering.
