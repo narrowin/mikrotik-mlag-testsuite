@@ -24,16 +24,16 @@ Run on 28 November 2026 with RouterOS 7.26beta7 in our CHR image `ghcr.io/narrow
 
 On 8 December 2026 the four reboot tests ran three times for each combination of RouterOS 7.26beta8 or 7.26rc1 and the bridge setting `mlag-lacp-fallback=yes` (the RouterOS default) or `no`. The runs check whether the long outage at an MLAG primary reboot, measured on 7.26beta7 above, is still there and whether the setting changes it. Each run started a fresh lab from the official `mikrotik/chr` image on a GitHub-hosted runner, at commit `d8acb63` of this repository, and rebooted each of the four switches once, while one ping every 100 ms ran in each direction between the two hosts. The limit is 5 s of outage per reboot.
 
-| RouterOS | `mlag-lacp-fallback` | MLAG primary reboots | Longest outage per reboot, smallest to largest | MLAG secondary reboots | Longest outage per reboot |
-| --- | --- | --- | --- | --- | --- |
-| 7.26beta8 | yes | 6 | 7.70 to 9.26 s | 6 | no lost ping |
-| 7.26beta8 | no | 6 | 8.11 to 17.58 s | 6 | no lost ping |
-| 7.26rc1 | yes | 6 | 6.76 to 14.77 s | 6 | no lost ping |
-| 7.26rc1 | no | 6 | 7.38 to 19.24 s | 6 | no lost ping |
+| RouterOS | `mlag-lacp-fallback` | MLAG primary reboots | Longest outage per reboot, smallest to largest | Lost pings per reboot, smallest to largest | MLAG secondary reboots | Longest outage per reboot |
+| --- | --- | --- | --- | --- | --- | --- |
+| 7.26beta8 | yes | 6 | 7.70 to 9.26 s | 73 to 88 | 6 | no lost ping |
+| 7.26beta8 | no | 6 | 8.11 to 17.58 s | 77 to 168 | 6 | no lost ping |
+| 7.26rc1 | yes | 6 | 6.76 to 14.77 s | 128 to 165 | 6 | no lost ping |
+| 7.26rc1 | no | 6 | 7.38 to 19.24 s | 127 to 184 | 6 | no lost ping |
 
-All 24 MLAG primary reboots stopped traffic for longer than the 5 s limit, on both versions and with either setting, and no MLAG secondary reboot lost a ping. On 7.26rc1 with `mlag-lacp-fallback=no`, three reboots stopped traffic for 7.38 to 7.60 s and three for 14.35 to 19.24 s.
+All 24 MLAG primary reboots stopped traffic for longer than the 5 s limit, on both versions and with either setting, and no MLAG secondary reboot lost a ping. A reboot can stop traffic more than once, so the lost pings show its whole cost: at one ping every 100 ms, an MLAG primary reboot lost 7 to 9 s of traffic on 7.26beta8, apart from one reboot with `no` that lost 17 s, and 13 to 18 s on 7.26rc1 with either setting. On 7.26rc1 with `mlag-lacp-fallback=no`, three reboots had one outage of 14.35 to 19.24 s; the other three had two, of 7.38 to 7.60 s and then 5.93 to 6.03 s, and lost 127 or 128 pings each.
 
-A report gives an outage as a range about 0.2 s wide; the numbers here are the upper end of that range, for the direction with the longer outage. In the list, a report without a number lost no ping.
+A report gives an outage as a range about 0.2 s wide; the numbers here are the upper end of that range, for the direction with the longer outage. Lost pings are the sum of the lost pings the report lists for the test, for the direction that lost more. In the list, a report without a number lost no ping.
 
 - 7.26beta8, `mlag-lacp-fallback=yes`, [run 48104368930](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48104368930): [reboot-a-primary](runs/gh-48104368930-726beta8-fallback-yes/reboot-a-primary/report.md) 9.15 s, [reboot-b-primary](runs/gh-48104368930-726beta8-fallback-yes/reboot-b-primary/report.md) 9.26 s, [reboot-a-secondary](runs/gh-48104368930-726beta8-fallback-yes/reboot-a-secondary/report.md), [reboot-b-secondary](runs/gh-48104368930-726beta8-fallback-yes/reboot-b-secondary/report.md)
 - 7.26beta8, `mlag-lacp-fallback=yes`, [run 48104562422](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48104562422): [reboot-a-primary](runs/gh-48104562422-726beta8-fallback-yes/reboot-a-primary/report.md) 8.32 s, [reboot-b-primary](runs/gh-48104562422-726beta8-fallback-yes/reboot-b-primary/report.md) 8.11 s, [reboot-a-secondary](runs/gh-48104562422-726beta8-fallback-yes/reboot-a-secondary/report.md), [reboot-b-secondary](runs/gh-48104562422-726beta8-fallback-yes/reboot-b-secondary/report.md)
