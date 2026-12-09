@@ -40,6 +40,18 @@ Run on 9 December 2026 on a GitHub-hosted runner, Lab calibration [workflow run 
 In the reboot, the two streams around switch1 stopped about as long as the stream through it.
 The 7.26rc1 [release run](../releases/7.26rc1/small/) also gave FAIL for switch-reboot and cable-packet-loss.
 
+## RouterOS 7.26rc1 reboot with the cables down
+
+[switch-reboot-cables-down](tests/switch-reboot-cables-down.yaml) reboots switch1 as a switch on hardware does. Once switch1 stops sending its SSH greeting, Networka takes every cable of switch1 down at both ends, and it brings them back when the greeting returns. switch-reboot keeps carrier, as a CHR does, and a power loss takes carrier down without a shutdown. The limits are those of switch-reboot.
+
+Run on 9 December 2026 on a GitHub-hosted runner, Lab calibration [workflow run 48239476936](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48239476936), artifact `lab-small`, with only this test. Image `mikrotik/chr:7.26rc1@sha256:da10427ef8035dca706278edf92b9b19402a99d0b7c7e8c4a0633b892b2700bb`, the default `mlag-lacp-fallback=yes`, Networka `79619cb` and lab commit `56442a8`. The test ran once, and its replay gave the run's exit code.
+
+| Test | Verdict | Measured from report.md, limit 4 s |
+| --- | --- | --- |
+| [switch-reboot-cables-down](runs/gh-48239476936-726rc1-cables-down/switch-reboot-cables-down/report.md) | PASS | Path check pass, 38 of 38 delivered pings at every point. switch1 was MLAG secondary. switch1 stopped answering at +0.0580843 s, and its four cables were down at both ends by +0.123167 s. It answered again at +16.9655 s, and the cables were up by +17.0345 s. No stream lost a ping. Full lab state pass at +23.0219 s against 60 s. |
+
+This run did not reboot the MLAG primary, so it does not repeat the 1.6 to 2.2 s through the primary from the ports-down CHR runs in MikroTik forum topic 274744. The [Medium primary reboot with the cables down](../medium/README.md#routeros-726rc1-primary-reboot-with-the-cables-down) did.
+
 ## Commands
 
 Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.md#run-a-lab), with these values.
@@ -48,7 +60,7 @@ Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.
 LAB=tests/small NAME=small-mlag CONFIG=tests/small/lab/devices.yml
 ```
 
-The cable test is `TEST=bond-member-loss` and the reboot of switch1 in its current MLAG role is `TEST=switch-reboot`. The two test files give the per-stream limits and their reasons. [Cable test](tests/bond-member-loss.yaml), [Reboot test](tests/switch-reboot.yaml)
+The cable test is `TEST=bond-member-loss`, the reboot of switch1 in its current MLAG role is `TEST=switch-reboot`, and the same reboot with switch1's cables down is `TEST=switch-reboot-cables-down`. The two test files give the per-stream limits and their reasons. [Cable test](tests/bond-member-loss.yaml), [Reboot test](tests/switch-reboot.yaml)
 
 ## Additional Small tests
 

@@ -35,6 +35,19 @@ Run on 9 December 2026 on a GitHub-hosted runner, Lab calibration [workflow run 
 The primary reboot stopped the stream around switch1 as long as the stream through it; the secondary reboot did not touch the stream around switch2.
 The 7.26rc1 [release run](../releases/7.26rc1/medium/) also gave FAIL for both reboot tests, the secondary reboot on the same flood check.
 
+## RouterOS 7.26rc1 primary reboot with the cables down
+
+[primary-reboot-cables-down](tests/primary-reboot-cables-down.yaml) reboots switch1 as a switch on hardware does. Once switch1 stops sending its SSH greeting, Networka takes every cable of switch1 down at both ends, and it brings them back when the greeting returns. primary-reboot keeps carrier, as a CHR does, and a power loss takes carrier down without a shutdown.
+
+Run on 9 December 2026 on a GitHub-hosted runner, Lab calibration [workflow run 48239481512](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48239481512), artifact `lab-medium`, with only this test. Image `mikrotik/chr:7.26rc1@sha256:da10427ef8035dca706278edf92b9b19402a99d0b7c7e8c4a0633b892b2700bb`, the default `mlag-lacp-fallback=yes`, Networka `79619cb` and lab commit `56442a8`. The test ran once, and its replay gave the run's exit code.
+
+| Test | Verdict | Measured from report.md, limit 5 s |
+| --- | --- | --- |
+| [primary-reboot-cables-down](runs/gh-48239481512-726rc1-cables-down/primary-reboot-cables-down/report.md) | PASS | Path check pass, 38 of 38 delivered pings at every point. switch1 was MLAG primary. switch1 stopped answering at +0.0510803 s, and its three cables were down at both ends by +0.0865198 s. It answered again at +6.50506 s, and the cables were up by +6.54027 s. No stream lost a ping in the reboot or the recovery step. Full lab state pass at +23.2061 s against 60 s. |
+
+With carrier kept, the [primary reboot](#routeros-726rc1-reboots-with-the-path-check) stopped all four streams for about 6.8 s on the same image. The ports-down CHR runs in MikroTik forum topic 274744 stopped 1.6 to 2.2 s through the primary; this run lost no ping.
+An earlier run of the same test, workflow run 48238640989, ended in ERROR, because that Networka did not save the topology its replay needs.
+
 ## Commands
 
 Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.md#run-a-lab), with these values.
@@ -59,6 +72,7 @@ The limits, hold times and expectations come from the `medium-stp-off-*` cases o
 | [Baseline](tests/baseline.yaml) | 4 s with no lost ping on any stream, from `medium-stp-off-baseline`. Each flooded probe from host2 reaches host1 once and never returns to host2, from the same case's single copy of each broadcast. The flood probe is the one of the Small secondary reboot. |
 | [Secondary reboot](tests/secondary-reboot.yaml) | A 4 s Baseline with the path check, then reboot switch2. Each stream may stop for 5 s, over a 16 s hold and a 3 s recovery, from `medium-stp-off-reboot-secondary`. 60 s for the new boot and healthy state, and the flood probe, as in the Small secondary reboot. |
 | [Primary reboot](tests/primary-reboot.yaml) | A 4 s Baseline with the path check, then reboot switch1, with the same limits from `medium-stp-off-reboot-primary`. 60 s for recovery, as in the Small primary reboot. |
+| [Primary reboot with the cables down](tests/primary-reboot-cables-down.yaml) | The primary reboot with every cable of switch1 down from the time it stops answering until it answers again, with the same limits and recovery deadline. |
 | [Secondary power loss](tests/secondary-power-loss.yaml) | Switch2 off for 20 s, then on. Each stream may stop for 5 s, with a 16 s hold and a 3 s recovery, from `medium-stp-off-power-loss-secondary`. 180 s for the cold boot and healthy state, as in the Small power-loss tests. |
 | [Primary power loss](tests/primary-power-loss.yaml) | Switch1 off for 20 s, with the same limits from `medium-stp-off-power-loss-primary`. |
 | [Access uplink cable loss and return](tests/access-uplink-member-loss.yaml) | Disconnect the cable to switch1 for 8 s, then reconnect it and observe for 50 s. The Small cable-test limits allow each stream that crosses the cable 1 s on disconnect and 4 s on return; `via-switch2`, on the uplink to switch2, may lose no ping. Both RSTP variants run the same test. |

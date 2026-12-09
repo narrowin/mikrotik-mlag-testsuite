@@ -1,0 +1,57 @@
+name: switch-reboot-cables-down
+purpose: >-
+  Reboot switch1 in its current MLAG role as a switch on hardware does: its cables go down once it stops answering
+  and come back when it answers again. Measure one host stream through switch1 and two around it.
+  Prove the stream paths first, verify that RouterOS restarted, then wait for MLAG and all host bonds to recover.
+lab: ../lab/lab.yaml
+# Sample MLAG state and the host bonds once a second, for MikroTik's questions in forum topic 274744 post #67; diagnostic only.
+# The MLAG-state watch also records switch1's MLAG role, which varies per deploy because the lab sets no mlag-priority.
+watch_mlag_state:
+  interval_s: 1
+  bridge: bridge
+  devices: [switch1, switch2]
+watch_host_bonds:
+  interval_s: 1
+  bond: bond0
+  devices: [host1, host2, host3]
+steps:
+  - name: Baseline
+    action:
+      observe: true
+    hold_s: 4  # Four seconds of uninterrupted traffic prove the paths before the reboot.
+    max_outage_s:
+      host1-to-host2: &loss-free 0  # No fault is in effect in this step, so no ping may be lost.
+      host2-to-host3: *loss-free
+      host1-to-host3: *loss-free
+    # Each host cable eth1 goes to switch1 and eth2 to switch2, so these points prove which switch each stream crosses.
+    path:
+      host1-to-host2:
+        requests: [host1:eth2, host2:eth2]
+        replies: [host2:eth2, host1:eth2]
+      host2-to-host3:
+        requests: [host2:eth2, host3:eth2]
+        replies: [host3:eth2, host2:eth2]
+      host1-to-host3:
+        requests: [host1:eth1, host3:eth1]
+        replies: [host3:eth1, host1:eth1]
+    expected: Every ping arrives, host1 to host3 crosses switch1 and the other two streams cross switch2.
+  - name: Reboot switch1 with its cables down
+    action:
+      reboot: switch1
+      # A CHR keeps carrier through /system reboot; a switch on hardware loses it after its shutdown and regains it at boot.
+      cables: down
+    # Prior CHR trials recovered within 21 s. Allow a 30 s SSH login cooldown and one 5 s retry.
+    recovery_deadline_s: 60
+    # Watch the recovered lab for longer than one 3 s fast-LACP timeout.
+    hold_s: 5
+    max_outage_s:
+      # The stream crosses switch1. The limit of switch-reboot: one fast-LACP timeout plus one message interval.
+      # Carrier loss lets host1 and host3 drop their switch1 member at once; the ports-down CHR runs in
+      # MikroTik forum topic 274744 stopped 1.6 to 2.2 s through the MLAG primary, within this limit.
+      host1-to-host3: 4
+      # These streams go around switch1, but MLAG on switch2 changes state during the reboot; same limit.
+      host1-to-host2: 4
+      host2-to-host3: 4
+    expected: >-
+      switch1 has a new boot, every cable of switch1 is down from its shutdown until it answers again,
+      and the stream through it recovers through the surviving peer within the limit.
