@@ -1,0 +1,183 @@
+# PASS — baseline
+
+Check forwarding in both directions between the hosts across both MLAG pairs. Both host streams cross the inter-pair bond.
+
+## Traffic
+
+| Step | Stream | Limit | Total lost pings | Longest measured outage | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| Steady traffic | host1:bond0 → host2:bond0 | 0 s | 0 at one ping every 100 ms | 0 s | pass |
+| Steady traffic | host2:bond0 → host1:bond0 | 0 s | 0 at one ping every 100 ms | 0 s | pass |
+
+**Steady traffic state** · pass
+- Every host bond member on the switches is synchronized, collecting and distributing. · pass
+- The inter-pair bond and the host bond are forwarding bridge ports on all four switches. · pass
+
+**quiet window** · pass
+
+- host1:bond0 → host2:bond0 · 0 pings lost at one ping every 100 ms, traffic stopped for 0 s · 0 duplicates
+- host2:bond0 → host1:bond0 · 0 pings lost at one ping every 100 ms, traffic stopped for 0 s · 0 duplicates
+
+**after the steps** · pass
+
+- host1:bond0 → host2:bond0 · 0 pings lost at one ping every 100 ms, traffic stopped for 0 s · 0 duplicates
+- host2:bond0 → host1:bond0 · 0 pings lost at one ping every 100 ms, traffic stopped for 0 s · 0 duplicates
+
+## Switch log rules
+
+This test declares no switch log rules.
+
+## What happened
+
+Times are relative to the start of the quiet window or, if it never started, the first recorded event.
+
+| Time (s) | Event | Detail |
+| --- | --- | --- |
+| -9.282 | test | baseline started in lab two-pair-rstp-strict |
+| -8.345 | state | lab state before the test, try 1: fail |
+| -2.833 | state | lab state before the test, try 2: pass |
+| -2.805 | switch-a1 log | script,info networka baseline start |
+| -2.778 | switch-a2 log | script,info networka baseline start |
+| -2.750 | switch-b1 log | script,info networka baseline start |
+| -2.726 | switch-b2 log | script,info networka baseline start |
+| -2.726 | switch log | marker 'networka baseline start' written on switch-a1, switch-a2, switch-b1, switch-b2 |
+| -2.587 | switch-a1 log | bridge,stp,debug inter-pair tx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| -2.587 | switch-b1 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| -2.587 | switch-b1 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| -2.587 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| -2.587 | switch-b1 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| -2.587 | switch-b1 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| -2.587 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| -2.586 | switch-b2 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| -2.586 | switch-b2 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| -2.586 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| -2.586 | switch-b2 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| -2.586 | switch-b2 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| -2.586 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| -0.582 | switch-a1 log | bridge,stp,debug inter-pair tx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| -0.581 | switch-b1 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| -0.581 | switch-b1 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| -0.581 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| -0.581 | switch-b1 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| -0.581 | switch-b1 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| -0.581 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| -0.581 | switch-b2 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| -0.581 | switch-b2 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| -0.581 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| -0.581 | switch-b2 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| -0.581 | switch-b2 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| -0.581 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| -0.269 | state | check before the steps: pass |
+| -0.269 | state | All four switches run RouterOS 7.26rc2. pass |
+| -0.269 | state | Both MLAG pairs are connected, with switch-a1 and switch-b1 as MLAG primaries. pass |
+| -0.269 | state | All four switches run RSTP. pass |
+| -0.269 | state | Pair A is the RSTP root bridge with switch-a1's bridge ID, and pair B reaches it through the inter-pair bond. pass |
+| -0.269 | state | Every bridge port of the four switches forwards, and the host ports are edge ports. pass |
+| -0.269 | state | The inter-pair bond runs with lacp-strict=yes on all four switches. pass |
+| -0.269 | state | The inter-pair bond has min-links=0 on all four switches. pass |
+| -0.269 | state | Both inter-pair bond members are synchronized, collecting and distributing at all four ends. pass |
+| -0.269 | state | Both cables of every host are eligible in its LACP bond. pass |
+| -0.067 | capture | started at host1:bond0 |
+| -0.067 | capture | started at host2:bond0 |
+| -0.013 | host1-to-host2 | started from host1:bond0 to host2:bond0 at 10.110.0.12 |
+| -0.010 | host2-to-host1 | started from host2:bond0 to host1:bond0 at 10.110.0.11 |
+| 0.000 | quiet window | starts at the first reply of every stream |
+| 1.421 | switch-a1 log | bridge,stp,debug inter-pair tx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 1.421 | switch-b1 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 1.421 | switch-b1 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| 1.421 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 1.421 | switch-b1 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| 1.421 | switch-b1 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| 1.421 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 1.421 | switch-b2 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 1.421 | switch-b2 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| 1.421 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 1.421 | switch-b2 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| 1.421 | switch-b2 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| 1.421 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 3.423 | switch-a1 log | bridge,stp,debug inter-pair tx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 3.424 | switch-b1 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 3.424 | switch-b1 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| 3.424 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 3.424 | switch-b1 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| 3.424 | switch-b1 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| 3.424 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 3.424 | switch-b2 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 3.424 | switch-b2 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| 3.424 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 3.424 | switch-b2 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| 3.424 | switch-b2 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| 3.424 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 3.886 | quiet window | clean |
+| 3.886 | step | Steady traffic |
+| 5.427 | switch-a1 log | bridge,stp,debug inter-pair tx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 5.427 | switch-b1 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 5.427 | switch-b1 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| 5.427 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 5.427 | switch-b1 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| 5.427 | switch-b1 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| 5.427 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 5.427 | switch-b2 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 5.427 | switch-b2 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| 5.427 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 5.427 | switch-b2 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| 5.427 | switch-b2 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| 5.427 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 7.430 | switch-a1 log | bridge,stp,debug inter-pair tx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 7.430 | switch-b1 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 7.430 | switch-b1 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| 7.430 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 7.430 | switch-b1 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| 7.430 | switch-b1 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| 7.430 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 7.431 | switch-b2 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 7.431 | switch-b2 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| 7.431 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 7.431 | switch-b2 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| 7.431 | switch-b2 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| 7.431 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 8.649 | state | Steady traffic pass |
+| 8.649 | steps | last step ended |
+| 9.425 | switch-a1 log | bridge,stp,debug inter-pair tx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 9.426 | switch-b1 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 9.426 | switch-b1 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| 9.426 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 9.426 | switch-b1 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| 9.426 | switch-b1 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| 9.426 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 9.426 | switch-b2 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 9.426 | switch-b2 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| 9.426 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 9.426 | switch-b2 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| 9.426 | switch-b2 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| 9.426 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 11.427 | switch-a1 log | bridge,stp,debug inter-pair tx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 11.428 | switch-b1 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 11.428 | switch-b1 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| 11.428 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 11.428 | switch-b1 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| 11.428 | switch-b1 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| 11.428 | switch-b1 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 11.428 | switch-b2 log | bridge,stp,debug inter-pair rx bpdu protoId: 0x0 protoVer: 0x2 type: 0x2 flags: 0x3e { PROP LEARN FWD DSGN } cistRootId: 0x2000:020000210011 cistEpc: 0 cistRegionalRootId: 0x2000:020000210011 portId: 0x8002 messageAge: 0(0) maxAge: 5120(20) helloTime: 512(2) forwardDelay: 3840(15) version1Length: 0 |
+| 11.428 | switch-b2 log | bridge,stp,debug inter-pair:0  rcv info SuperiorDesignated |
+| 11.428 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 11.428 | switch-b2 log | bridge,stp,debug inter-pair:0  role transition ROOT\_PROPOSED |
+| 11.428 | switch-b2 log | bridge,stp,debug host1:0  role transition DESIGNATED\_SYNCED |
+| 11.428 | switch-b2 log | bridge,stp,debug ether2:0  role transition DESIGNATED\_DISCARD |
+| 11.605 | state | check after the steps: pass |
+| 11.605 | state | All four switches run RouterOS 7.26rc2. pass |
+| 11.605 | state | Both MLAG pairs are connected, with switch-a1 and switch-b1 as MLAG primaries. pass |
+| 11.605 | state | All four switches run RSTP. pass |
+| 11.605 | state | Pair A is the RSTP root bridge with switch-a1's bridge ID, and pair B reaches it through the inter-pair bond. pass |
+| 11.605 | state | Every bridge port of the four switches forwards, and the host ports are edge ports. pass |
+| 11.605 | state | The inter-pair bond runs with lacp-strict=yes on all four switches. pass |
+| 11.605 | state | The inter-pair bond has min-links=0 on all four switches. pass |
+| 11.605 | state | Both inter-pair bond members are synchronized, collecting and distributing at all four ends. pass |
+| 11.605 | state | Both cables of every host are eligible in its LACP bond. pass |
+| 11.606 | streams | measurement ended; captures wait for final replies |
+| 12.117 | stopped | captures and streams stopped |
+| 12.138 | switch-a1 log | script,info networka baseline end |
+| 12.160 | switch-a2 log | script,info networka baseline end |
+| 12.186 | switch-b1 log | script,info networka baseline end |
+| 12.211 | switch-b2 log | script,info networka baseline end |
+| 12.213 | switch log | marker 'networka baseline end' written on switch-a1, switch-a2, switch-b1, switch-b2 |
