@@ -10,7 +10,9 @@ steps:
     max_outage_s: &loss-free
       host1-to-host2: 0  # Both streams must deliver continuously with both cables connected.
       host2-to-host1: 0
-    expected: Both streams deliver without an outage.
+      host1-via-switch1-to-host2: 0
+      host1-via-switch2-to-host2: 0
+    expected: Every stream delivers without an outage.
   - name: Primary access uplink cable disconnected
     cable: access-switch:eth1
     state: down
@@ -18,6 +20,8 @@ steps:
     max_outage_s:
       host1-to-host2: 1  # Same local carrier-loss limit as the Small lab's cable test.
       host2-to-host1: 1
+      host1-via-switch1-to-host2: 1  # This stream crosses the disconnected cable; the same carrier-loss limit.
+      host1-via-switch2-to-host2: 0  # This stream uses the access uplink to switch2, which stays connected.
     check_state:
       - name: The access switch can use its surviving bond member.
         checks:
@@ -33,6 +37,8 @@ steps:
     max_outage_s:
       host1-to-host2: 4  # Same local return limit as Small, allowing three fast LACP intervals and one late message.
       host2-to-host1: 4
+      host1-via-switch1-to-host2: 4  # This stream moves back to the reconnected cable; the same return limit.
+      host1-via-switch2-to-host2: 0  # This stream uses the access uplink to switch2, which stays connected.
     expected: Both streams recover within the return limit as the restored member rejoins the bond.
   - name: Uplink recovery
     action:
