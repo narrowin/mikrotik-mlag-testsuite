@@ -1,0 +1,1135 @@
+{
+  "name": "primary-reboot",
+  "purpose": "Reboot switch1 in its checked MLAG primary role and measure both directions between host1 and host2, plus one stream that crosses switch1 and one that crosses switch2 only, with their paths proven first.",
+  "source": "https://manual.mikrotik.com/docs/high-availability-solutions/multi-chassis-link-aggregation-group/",
+  "verdict": "error",
+  "reasons": [
+    "The run stopped: Switch recovery exceeded 60 s.",
+    "Reboot of switch1: The full lab state did not recover within the deadline."
+  ],
+  "state": {
+    "before": {
+      "verdict": "pass",
+      "state_checks": [
+        {
+          "name": "Switch1 is the connected MLAG primary and switch2 the connected MLAG secondary.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "primary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "primary"
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "All three switches run RSTP.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "rstp",
+              "observed": "rstp",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "rstp",
+              "observed": "rstp",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "access-switch",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "rstp",
+              "observed": "rstp",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "The MLAG pair is the RSTP root bridge with switch1's bridge ID, and the access switch reaches it through its uplink.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "stp_bridge",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "root_bridge": true,
+                "root_bridge_id": "0x1000.02:00:00:21:01:01"
+              },
+              "observed": {
+                "root_bridge": true,
+                "root_bridge_id": "0x1000.02:00:00:21:01:01"
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "stp_bridge",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "root_bridge": true,
+                "root_bridge_id": "0x1000.02:00:00:21:01:01"
+              },
+              "observed": {
+                "root_bridge": true,
+                "root_bridge_id": "0x1000.02:00:00:21:01:01"
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "access-switch",
+              "check": "stp_bridge",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "root_bridge": false,
+                "root_bridge_id": "0x1000.02:00:00:21:01:01",
+                "root_port": "uplink"
+              },
+              "observed": {
+                "root_bridge": false,
+                "root_bridge_id": "0x1000.02:00:00:21:01:01",
+                "root_port": "uplink"
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Every bridge port of the three switches forwards, and the host ports are edge ports.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "bridge_port",
+              "params": {
+                "bridge": "bridge",
+                "port": "ether2"
+              },
+              "expected": {
+                "forwarding": true
+              },
+              "observed": {
+                "forwarding": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "bridge_port",
+              "params": {
+                "bridge": "bridge",
+                "port": "access-switch"
+              },
+              "expected": {
+                "forwarding": true
+              },
+              "observed": {
+                "forwarding": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "bridge_port",
+              "params": {
+                "bridge": "bridge",
+                "port": "host2"
+              },
+              "expected": {
+                "forwarding": true,
+                "edge": true
+              },
+              "observed": {
+                "forwarding": true,
+                "edge": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "bridge_port",
+              "params": {
+                "bridge": "bridge",
+                "port": "ether2"
+              },
+              "expected": {
+                "forwarding": true
+              },
+              "observed": {
+                "forwarding": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "bridge_port",
+              "params": {
+                "bridge": "bridge",
+                "port": "access-switch"
+              },
+              "expected": {
+                "forwarding": true
+              },
+              "observed": {
+                "forwarding": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "bridge_port",
+              "params": {
+                "bridge": "bridge",
+                "port": "host2"
+              },
+              "expected": {
+                "forwarding": true,
+                "edge": true
+              },
+              "observed": {
+                "forwarding": true,
+                "edge": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "access-switch",
+              "check": "bridge_port",
+              "params": {
+                "bridge": "bridge",
+                "port": "uplink"
+              },
+              "expected": {
+                "forwarding": true
+              },
+              "observed": {
+                "forwarding": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "access-switch",
+              "check": "bridge_port",
+              "params": {
+                "bridge": "bridge",
+                "port": "ether4"
+              },
+              "expected": {
+                "forwarding": true,
+                "edge": true
+              },
+              "observed": {
+                "forwarding": true,
+                "edge": true
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both bond members of the access switch uplink are synchronized, collecting and distributing.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "access-switch",
+              "check": "lacp_member",
+              "params": {
+                "bond": "uplink",
+                "member": "ether2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "access-switch",
+              "check": "lacp_member",
+              "params": {
+                "bond": "uplink",
+                "member": "ether3"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both bond members of host2 have carrier and are eligible in its LACP bond.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "carrier": true,
+                "eligible": true
+              },
+              "observed": {
+                "carrier": true,
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "carrier": true,
+                "eligible": true
+              },
+              "observed": {
+                "carrier": true,
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiet": null,
+  "steps": [],
+  "log": [],
+  "switch_log": {
+    "file": "syslog/switches.log",
+    "saved": true,
+    "lines": {
+      "access-switch": 65,
+      "switch1": 92,
+      "switch2": 93
+    },
+    "markers": {
+      "access-switch": {
+        "start": -1.382755,
+        "end": 68.841252
+      },
+      "switch1": {
+        "start": -1.341607,
+        "end": 68.882364
+      },
+      "switch2": {
+        "start": -1.316578,
+        "end": 68.910981
+      }
+    }
+  },
+  "validity": [],
+  "traffic": null,
+  "reboots": {
+    "Reboot switch1": {
+      "switch": "switch1",
+      "verdict": "error",
+      "limit_s": 60.0,
+      "before_uptime_s": 53.0,
+      "after_uptime_s": 4.0,
+      "elapsed_s": 7.126294453,
+      "recovered_s": 58.36216502,
+      "state": "fail",
+      "reason": "The full lab state did not recover within the deadline."
+    }
+  },
+  "mlag_watch": {
+    "interval_s": 1.0,
+    "devices": {
+      "switch1": {
+        "samples": 65,
+        "unreachable": 2,
+        "max_sample_interval_s": 5.006627,
+        "changes": [
+          {
+            "time_s": -0.128983,
+            "detail": "mlag-state connected, mlag-active-role primary"
+          },
+          {
+            "time_s": 8.871877,
+            "detail": "unreachable: Device did not acknowledge the command"
+          },
+          {
+            "time_s": 14.878593,
+            "detail": "mlag-state connected, mlag-active-role primary"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "ether1": {
+              "from_s": -0.128983,
+              "to_s": 3.871413,
+              "tx_packets": 37,
+              "rx_packets": 26
+            },
+            "ether2": {
+              "from_s": -0.128983,
+              "to_s": 3.871413,
+              "tx_packets": 10,
+              "rx_packets": 10
+            },
+            "ether3": {
+              "from_s": -0.128983,
+              "to_s": 3.871413,
+              "tx_packets": 98,
+              "rx_packets": 34
+            },
+            "ether4": {
+              "from_s": -0.128983,
+              "to_s": 3.871413,
+              "tx_packets": 34,
+              "rx_packets": 97
+            },
+            "access-switch": {
+              "from_s": -0.128983,
+              "to_s": 3.871413,
+              "tx_packets": 98,
+              "rx_packets": 34
+            },
+            "bridge": {
+              "from_s": -0.128983,
+              "to_s": 3.871413,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host2": {
+              "from_s": -0.128983,
+              "to_s": 3.871413,
+              "tx_packets": 34,
+              "rx_packets": 97
+            },
+            "lo": {
+              "from_s": -0.128983,
+              "to_s": 3.871413,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": -0.128983,
+              "to_s": 3.871413,
+              "tx_packets": 36,
+              "rx_packets": 24
+            }
+          },
+          "Baseline": {
+            "ether1": {
+              "from_s": 3.871413,
+              "to_s": 7.871775,
+              "tx_packets": 31,
+              "rx_packets": 27
+            },
+            "ether2": {
+              "from_s": 3.871413,
+              "to_s": 7.871775,
+              "tx_packets": 10,
+              "rx_packets": 10
+            },
+            "ether3": {
+              "from_s": 3.871413,
+              "to_s": 7.871775,
+              "tx_packets": 125,
+              "rx_packets": 45
+            },
+            "ether4": {
+              "from_s": 3.871413,
+              "to_s": 7.871775,
+              "tx_packets": 45,
+              "rx_packets": 123
+            },
+            "access-switch": {
+              "from_s": 3.871413,
+              "to_s": 7.871775,
+              "tx_packets": 125,
+              "rx_packets": 45
+            },
+            "bridge": {
+              "from_s": 3.871413,
+              "to_s": 7.871775,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host2": {
+              "from_s": 3.871413,
+              "to_s": 7.871775,
+              "tx_packets": 45,
+              "rx_packets": 123
+            },
+            "lo": {
+              "from_s": 3.871413,
+              "to_s": 7.871775,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 3.871413,
+              "to_s": 7.871775,
+              "tx_packets": 31,
+              "rx_packets": 27
+            }
+          },
+          "Reboot switch1": {
+            "ether1": {
+              "from_s": 7.871775,
+              "to_s": 67.884489,
+              "tx_packets": 1004,
+              "rx_packets": 779
+            },
+            "ether2": {
+              "from_s": 7.871775,
+              "to_s": 67.884489,
+              "tx_packets": 160,
+              "rx_packets": 425
+            },
+            "ether3": {
+              "from_s": 7.871775,
+              "to_s": 67.884489,
+              "tx_packets": 51,
+              "rx_packets": 48
+            },
+            "ether4": {
+              "from_s": 7.871775,
+              "to_s": 67.884489,
+              "tx_packets": 73,
+              "rx_packets": 51
+            },
+            "access-switch": {
+              "from_s": 7.871775,
+              "to_s": 67.884489,
+              "tx_packets": 51,
+              "rx_packets": 48
+            },
+            "bridge": {
+              "from_s": 7.871775,
+              "to_s": 67.884489,
+              "tx_packets": 6,
+              "rx_packets": 0
+            },
+            "host2": {
+              "from_s": 7.871775,
+              "to_s": 67.884489,
+              "tx_packets": 73,
+              "rx_packets": 51
+            },
+            "lo": {
+              "from_s": 7.871775,
+              "to_s": 67.884489,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 7.871775,
+              "to_s": 67.884489,
+              "tx_packets": 975,
+              "rx_packets": 760
+            }
+          }
+        }
+      },
+      "switch2": {
+        "samples": 69,
+        "unreachable": 0,
+        "max_sample_interval_s": 1.000602,
+        "changes": [
+          {
+            "time_s": -0.128018,
+            "detail": "mlag-state connected, mlag-active-role secondary"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "ether1": {
+              "from_s": -0.128018,
+              "to_s": 3.872318,
+              "tx_packets": 36,
+              "rx_packets": 28
+            },
+            "ether2": {
+              "from_s": -0.128018,
+              "to_s": 3.872318,
+              "tx_packets": 10,
+              "rx_packets": 10
+            },
+            "ether3": {
+              "from_s": -0.128018,
+              "to_s": 3.872318,
+              "tx_packets": 36,
+              "rx_packets": 103
+            },
+            "ether4": {
+              "from_s": -0.128018,
+              "to_s": 3.872318,
+              "tx_packets": 102,
+              "rx_packets": 37
+            },
+            "access-switch": {
+              "from_s": -0.128018,
+              "to_s": 3.872318,
+              "tx_packets": 36,
+              "rx_packets": 103
+            },
+            "bridge": {
+              "from_s": -0.128018,
+              "to_s": 3.872318,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host2": {
+              "from_s": -0.128018,
+              "to_s": 3.872318,
+              "tx_packets": 102,
+              "rx_packets": 37
+            },
+            "lo": {
+              "from_s": -0.128018,
+              "to_s": 3.872318,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": -0.128018,
+              "to_s": 3.872318,
+              "tx_packets": 36,
+              "rx_packets": 27
+            }
+          },
+          "Baseline": {
+            "ether1": {
+              "from_s": 3.872318,
+              "to_s": 7.872697,
+              "tx_packets": 32,
+              "rx_packets": 30
+            },
+            "ether2": {
+              "from_s": 3.872318,
+              "to_s": 7.872697,
+              "tx_packets": 10,
+              "rx_packets": 10
+            },
+            "ether3": {
+              "from_s": 3.872318,
+              "to_s": 7.872697,
+              "tx_packets": 44,
+              "rx_packets": 119
+            },
+            "ether4": {
+              "from_s": 3.872318,
+              "to_s": 7.872697,
+              "tx_packets": 120,
+              "rx_packets": 43
+            },
+            "access-switch": {
+              "from_s": 3.872318,
+              "to_s": 7.872697,
+              "tx_packets": 44,
+              "rx_packets": 119
+            },
+            "bridge": {
+              "from_s": 3.872318,
+              "to_s": 7.872697,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host2": {
+              "from_s": 3.872318,
+              "to_s": 7.872697,
+              "tx_packets": 120,
+              "rx_packets": 43
+            },
+            "lo": {
+              "from_s": 3.872318,
+              "to_s": 7.872697,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 3.872318,
+              "to_s": 7.872697,
+              "tx_packets": 32,
+              "rx_packets": 30
+            }
+          },
+          "Reboot switch1": {
+            "ether1": {
+              "from_s": 7.872697,
+              "to_s": 67.878641,
+              "tx_packets": 986,
+              "rx_packets": 759
+            },
+            "ether2": {
+              "from_s": 7.872697,
+              "to_s": 67.878641,
+              "tx_packets": 444,
+              "rx_packets": 166
+            },
+            "ether3": {
+              "from_s": 7.872697,
+              "to_s": 67.878641,
+              "tx_packets": 425,
+              "rx_packets": 284
+            },
+            "ether4": {
+              "from_s": 7.872697,
+              "to_s": 67.878641,
+              "tx_packets": 216,
+              "rx_packets": 461
+            },
+            "access-switch": {
+              "from_s": 7.872697,
+              "to_s": 67.878641,
+              "tx_packets": 425,
+              "rx_packets": 284
+            },
+            "bridge": {
+              "from_s": 7.872697,
+              "to_s": 67.878641,
+              "tx_packets": 2,
+              "rx_packets": 0
+            },
+            "host2": {
+              "from_s": 7.872697,
+              "to_s": 67.878641,
+              "tx_packets": 216,
+              "rx_packets": 461
+            },
+            "lo": {
+              "from_s": 7.872697,
+              "to_s": 67.878641,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 7.872697,
+              "to_s": 67.878641,
+              "tx_packets": 987,
+              "rx_packets": 759
+            }
+          }
+        }
+      },
+      "access-switch": {
+        "samples": 69,
+        "unreachable": 0,
+        "max_sample_interval_s": 1.000696,
+        "changes": [
+          {
+            "time_s": -0.12779,
+            "detail": "mlag-state \u2014, mlag-active-role \u2014"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "ether1": {
+              "from_s": -0.12779,
+              "to_s": 3.87257,
+              "tx_packets": 70,
+              "rx_packets": 55
+            },
+            "ether2": {
+              "from_s": -0.12779,
+              "to_s": 3.87257,
+              "tx_packets": 36,
+              "rx_packets": 105
+            },
+            "ether3": {
+              "from_s": -0.12779,
+              "to_s": 3.87257,
+              "tx_packets": 103,
+              "rx_packets": 36
+            },
+            "ether4": {
+              "from_s": -0.12779,
+              "to_s": 3.87257,
+              "tx_packets": 132,
+              "rx_packets": 132
+            },
+            "bridge": {
+              "from_s": -0.12779,
+              "to_s": 3.87257,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "lo": {
+              "from_s": -0.12779,
+              "to_s": 3.87257,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": -0.12779,
+              "to_s": 3.87257,
+              "tx_packets": 70,
+              "rx_packets": 54
+            },
+            "uplink": {
+              "from_s": -0.12779,
+              "to_s": 3.87257,
+              "tx_packets": 139,
+              "rx_packets": 141
+            }
+          },
+          "Baseline": {
+            "ether1": {
+              "from_s": 3.87257,
+              "to_s": 7.872945,
+              "tx_packets": 39,
+              "rx_packets": 28
+            },
+            "ether2": {
+              "from_s": 3.87257,
+              "to_s": 7.872945,
+              "tx_packets": 44,
+              "rx_packets": 121
+            },
+            "ether3": {
+              "from_s": 3.87257,
+              "to_s": 7.872945,
+              "tx_packets": 119,
+              "rx_packets": 44
+            },
+            "ether4": {
+              "from_s": 3.87257,
+              "to_s": 7.872945,
+              "tx_packets": 156,
+              "rx_packets": 156
+            },
+            "bridge": {
+              "from_s": 3.87257,
+              "to_s": 7.872945,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "lo": {
+              "from_s": 3.87257,
+              "to_s": 7.872945,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 3.87257,
+              "to_s": 7.872945,
+              "tx_packets": 39,
+              "rx_packets": 28
+            },
+            "uplink": {
+              "from_s": 3.87257,
+              "to_s": 7.872945,
+              "tx_packets": 163,
+              "rx_packets": 165
+            }
+          },
+          "Reboot switch1": {
+            "ether1": {
+              "from_s": 7.872945,
+              "to_s": 67.878953,
+              "tx_packets": 926,
+              "rx_packets": 751
+            },
+            "ether2": {
+              "from_s": 7.872945,
+              "to_s": 67.878953,
+              "tx_packets": 90,
+              "rx_packets": 85
+            },
+            "ether3": {
+              "from_s": 7.872945,
+              "to_s": 67.878953,
+              "tx_packets": 284,
+              "rx_packets": 425
+            },
+            "ether4": {
+              "from_s": 7.872945,
+              "to_s": 67.878953,
+              "tx_packets": 130,
+              "rx_packets": 923
+            },
+            "bridge": {
+              "from_s": 7.872945,
+              "to_s": 67.878953,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "lo": {
+              "from_s": 7.872945,
+              "to_s": 67.878953,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 7.872945,
+              "to_s": 67.878953,
+              "tx_packets": 926,
+              "rx_packets": 750
+            },
+            "uplink": {
+              "from_s": 7.872945,
+              "to_s": 67.878953,
+              "tx_packets": 374,
+              "rx_packets": 510
+            }
+          }
+        }
+      }
+    },
+    "after_actions": {
+      "Reboot switch1": {
+        "other_state": {
+          "time_s": 8.873017,
+          "device": "access-switch",
+          "state": null
+        },
+        "unreachable": {
+          "time_s": 8.871877,
+          "device": "switch1"
+        },
+        "back_s": null,
+        "before_back": null,
+        "connected_at_end": false,
+        "last": {
+          "switch1": "connected",
+          "switch2": "connected",
+          "access-switch": null
+        }
+      }
+    }
+  },
+  "bond_watch": {
+    "interval_s": 1.0,
+    "devices": {
+      "host1": {
+        "samples": 69,
+        "unreachable": 0,
+        "max_sample_interval_s": 1.001521,
+        "changes": [
+          {
+            "time_s": -0.127344,
+            "member": "bond0",
+            "detail": "unreadable: the bond0 report lists no member"
+          }
+        ],
+        "windows": {
+          "quiet window": {},
+          "Baseline": {},
+          "Reboot switch1": {}
+        }
+      },
+      "host2": {
+        "samples": 69,
+        "unreachable": 0,
+        "max_sample_interval_s": 1.000869,
+        "changes": [
+          {
+            "time_s": -0.126554,
+            "member": "eth1",
+            "detail": "carrier yes, aggregator 2, eligible yes, partner system 52:54:00:7c:f6:03"
+          },
+          {
+            "time_s": -0.126554,
+            "member": "eth2",
+            "detail": "carrier yes, aggregator 2, eligible yes, partner system 52:54:00:7c:f6:03"
+          },
+          {
+            "time_s": 10.875358,
+            "member": "eth1",
+            "detail": "eligible yes \u2192 no; between 9.875 and 10.940 s"
+          },
+          {
+            "time_s": 13.875642,
+            "member": "eth1",
+            "detail": "aggregator 2 \u2192 1, partner system 52:54:00:7c:f6:03 \u2192 00:00:00:00:00:00; between 12.875 and 13.940 s"
+          },
+          {
+            "time_s": 14.875745,
+            "member": "eth1",
+            "detail": "partner system 00:00:00:00:00:00 \u2192 aa:90:9b:37:cb:a1; between 13.875 and 14.941 s"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "eth1": {
+              "from_s": -0.126554,
+              "to_s": 3.874426,
+              "tx_packets": 117,
+              "rx_packets": 42
+            },
+            "eth2": {
+              "from_s": -0.126554,
+              "to_s": 3.874426,
+              "tx_packets": 42,
+              "rx_packets": 118
+            }
+          },
+          "Baseline": {
+            "eth1": {
+              "from_s": 3.874426,
+              "to_s": 7.874862,
+              "tx_packets": 123,
+              "rx_packets": 45
+            },
+            "eth2": {
+              "from_s": 3.874426,
+              "to_s": 7.874862,
+              "tx_packets": 45,
+              "rx_packets": 122
+            }
+          },
+          "Reboot switch1": {
+            "eth1": {
+              "from_s": 7.874862,
+              "to_s": 67.88097,
+              "tx_packets": 116,
+              "rx_packets": 82
+            },
+            "eth2": {
+              "from_s": 7.874862,
+              "to_s": 67.88097,
+              "tx_packets": 455,
+              "rx_packets": 199
+            }
+          }
+        }
+      }
+    }
+  }
+}

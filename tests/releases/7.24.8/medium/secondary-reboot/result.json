@@ -1,0 +1,241 @@
+{
+  "name": "secondary-reboot",
+  "purpose": "Reboot switch2 in its checked MLAG secondary role and measure both directions between host1 and host2, plus one stream that crosses switch2 and one that crosses switch1 only, with their paths proven first.",
+  "source": "https://manual.mikrotik.com/docs/high-availability-solutions/multi-chassis-link-aggregation-group/",
+  "verdict": "fail",
+  "reasons": [
+    "The devices showed a state other than the expected one on try 23, the last before the 120 s start deadline: access-switch lacp_member: expected {\"actor\": {\"synchronization\": true, \"collecting\": true, \"distributing\": true}, \"partner\": {\"synchronization\": true, \"collecting\": true, \"distributing\": true}}, observed {\"actor\": {\"synchronization\": false, \"collecting\": false, \"distributing\": false}, \"partner\": {\"synchronization\": true, \"collecting\": false, \"distributing\": false}}; host2 bond_member: expected {\"carrier\": true, \"eligible\": true}, observed {\"carrier\": true, \"eligible\": false}.",
+    "The state before the test was not checked.",
+    "The run stopped before the switch log window started, so the log rules are not judged.",
+    "The run stopped: The lab state checks did not pass within the 120 s start deadline"
+  ],
+  "state": {
+    "start": {
+      "deadline_s": 120.0,
+      "try_number": 23,
+      "verdict": "fail",
+      "reason": "The devices showed a state other than the expected one on try 23, the last before the 120 s start deadline: access-switch lacp_member: expected {\"actor\": {\"synchronization\": true, \"collecting\": true, \"distributing\": true}, \"partner\": {\"synchronization\": true, \"collecting\": true, \"distributing\": true}}, observed {\"actor\": {\"synchronization\": false, \"collecting\": false, \"distributing\": false}, \"partner\": {\"synchronization\": true, \"collecting\": false, \"distributing\": false}}; host2 bond_member: expected {\"carrier\": true, \"eligible\": true}, observed {\"carrier\": true, \"eligible\": false}.",
+      "state_checks": [
+        {
+          "name": "Switch1 is the connected MLAG primary and switch2 the connected MLAG secondary.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "primary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "primary"
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "All three switches run with spanning tree off.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "none",
+              "observed": "none",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "none",
+              "observed": "none",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "access-switch",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "none",
+              "observed": "none",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both bond members of the access switch uplink are synchronized, collecting and distributing.",
+          "source": null,
+          "verdict": "fail",
+          "checks": [
+            {
+              "name": null,
+              "device": "access-switch",
+              "check": "lacp_member",
+              "params": {
+                "bond": "uplink",
+                "member": "ether2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": false,
+                  "collecting": false,
+                  "distributing": false
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": false,
+                  "distributing": false
+                }
+              },
+              "verdict": "fail",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "access-switch",
+              "check": "lacp_member",
+              "params": {
+                "bond": "uplink",
+                "member": "ether3"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both bond members of host2 have carrier and are eligible in its LACP bond.",
+          "source": null,
+          "verdict": "fail",
+          "checks": [
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "carrier": true,
+                "eligible": true
+              },
+              "observed": {
+                "carrier": true,
+                "eligible": false
+              },
+              "verdict": "fail",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "carrier": true,
+                "eligible": true
+              },
+              "observed": {
+                "carrier": true,
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        }
+      ]
+    },
+    "before": null
+  },
+  "quiet": null,
+  "steps": [],
+  "log": [],
+  "switch_log": {
+    "file": "syslog/switches.log",
+    "saved": false,
+    "started": false
+  },
+  "validity": [],
+  "traffic": null
+}

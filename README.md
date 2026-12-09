@@ -54,7 +54,7 @@ The values are generated with `nw test summary tests/results.yaml` from the runs
 
 The table counts every verdict. The worst-outage columns and chart use measured bounds that Networka could judge. The linked reports include diagnostic ranges and recovery deadlines.
 
-A release run runs every MLAG lab once on a new RouterOS release from the stable, long-term or testing channel and publishes its results apart from this table, which runs the campaign version. [Release runs](tests/releases/README.md) lists every tested release with its counts; the newest is <!-- newest-release:start -->[RouterOS 7.26rc2](tests/releases/7.26rc2/README.md)<!-- newest-release:end -->.
+A release run runs every MLAG lab once on a new RouterOS release from the stable, long-term or testing channel and publishes its results apart from this table, which runs the campaign version. [Release runs](tests/releases/README.md) lists every tested release with its counts; the newest is <!-- newest-release:start -->[RouterOS 7.24.8](tests/releases/7.24.8/README.md)<!-- newest-release:end -->.
 
 The [Networka main power-loss check](tests/two-pair-strict-min-links-1/runs/live-20261206-networka-main/power-loss-a-primary/report.md) is a replay-verified repeat of one beta7 case using containerlab stop and start.
 
