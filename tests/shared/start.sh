@@ -29,4 +29,20 @@ name=$(sed -n 's/^name: *//p' topology.clab.yml)
 mkdir -p "clab-$name/syslog"
 # Bonds and MLAG may still be forming when this returns.
 # nw test run waits for them up to the lab file's start_deadline_s.
-containerlab deploy -t topology.clab.yml
+containerlab deploy -t topology.clab.yml &
+deploy=$!
+# A switch whose startup config fails never becomes healthy, and the deploy would wait
+# for it without end, so stop the deploy at the first failed import.
+while kill -0 "$deploy" 2>/dev/null; do
+    for c in $(docker ps -q --filter "label=containerlab=$name"); do
+        failed=$(docker logs "$c" 2>&1 | grep -m1 'startup config import FAILED' || true)
+        if [ -n "$failed" ]; then
+            echo "Stopping the deploy: $(docker inspect -f '{{.Name}}' "$c" | tr -d /) $failed" >&2
+            kill "$deploy"
+            wait "$deploy" || true
+            exit 1
+        fi
+    done
+    sleep 5
+done
+wait "$deploy"

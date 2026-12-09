@@ -45,7 +45,7 @@ lines = [
     "# Release runs",
     "",
     "Every RouterOS release that a [release run](../../docs/tests/README.md#release-runs) tested, newest first.",
-    "Each release runs every lab of [results.template.yaml](results.template.yaml) once; its README has the results table and links each report.",
+    "Each release runs once every lab of [results.template.yaml](results.template.yaml) that it supports ([needs.yaml](needs.yaml)); its README has the results table and links each report.",
     "The publish job of the release run writes this file from [tests/releases.yaml](../releases.yaml) and the `result.json` of every test.",
     "",
     "| Release | Channel | Date | Labs passed fully | Tests passed | Failed | Not verified | Issue |",

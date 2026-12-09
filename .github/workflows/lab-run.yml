@@ -158,7 +158,10 @@ jobs:
             while read -r image; do .github/scripts/retry.sh docker pull "$image"; done
           .github/scripts/retry.sh docker build -t mlag-host:local - < tests/shared/host.Dockerfile
 
+      # A deploy takes a few minutes; the limit ends one that hangs for another reason
+      # than a failed startup config, which start.sh stops by itself.
       - name: Deploy the lab
+        timeout-minutes: 15
         run: sudo env "CHR_IMAGE=$CHR_IMAGE" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" tests/shared/start.sh "$LAB"
 
       # Diagnostic only: text summaries go to the job log; no pcap leaves the runner (docs/adr/0012).

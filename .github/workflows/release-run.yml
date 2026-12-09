@@ -50,6 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       labs: ${{ steps.labs.outputs.labs }}
+      skipped: ${{ steps.labs.outputs.skipped }}
       published: ${{ steps.published.outputs.published }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -88,7 +89,20 @@ jobs:
             [ "$lab" = vrrp ] && continue
             grep -qx "$lab" <<< "$labs" || { echo "::error::$TEMPLATE does not list the lab $lab"; exit 1; }
           done
-          echo "labs=$(echo "$labs" | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+          # A lab that tests/releases/needs.yaml gives a newer major.minor than the release is skipped.
+          release=$(grep -oE '^[0-9]+\.[0-9]+' <<< "$VERSION")
+          run=(); skipped='{}'
+          for lab in $labs; do
+            need=$(yq ".\"$lab\" // \"\"" tests/releases/needs.yaml)
+            if [ -n "$need" ] && ! printf '%s\n' "$need" "$release" | sort -VC; then
+              echo "::notice::$lab needs RouterOS $need or newer; skipped on $VERSION"
+              skipped=$(jq -c --arg l "$lab" --arg n "$need" '. + {($l): $n}' <<< "$skipped")
+            else
+              run+=("$lab")
+            fi
+          done
+          echo "labs=$(printf '%s\n' "${run[@]}" | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+          echo "skipped=$skipped" >> "$GITHUB_OUTPUT"
 
   containerlab:
     name: Containerlab
@@ -122,6 +136,7 @@ jobs:
       issues: write
     env:
       LABS: ${{ needs.labs.outputs.labs }}
+      SKIPPED: ${{ needs.labs.outputs.skipped }}
       DEST: tests/releases/${{ inputs.version }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       RELEASE_APP_ID: ${{ vars.RELEASE_APP_ID }}
@@ -203,6 +218,7 @@ jobs:
             fi
             echo "| [$lab](@LINK@/$lab) | $status | $pass of $total | $fail | $error |" >> labs.md
           done
+          jq -r 'to_entries[] | "| \(.key) | skipped: needs RouterOS \(.value) | - | - | - |"' <<< "$SKIPPED" >> labs.md
           echo "complete=$complete" >> "$GITHUB_OUTPUT"
           if [ -s errors.md ]; then echo "errors=true" >> "$GITHUB_OUTPUT"; else echo "errors=false" >> "$GITHUB_OUTPUT"; fi
           cat labs.md errors.md broken.md
@@ -221,6 +237,11 @@ jobs:
           sed -e "s|@VERSION@|$VERSION|g" -e "s|@CHANNEL@|$CHANNEL|g" -e "s|@IMAGE@|$IMAGE|g" \
               -e "s|@DATE@|$date|g" -e "s|@NETWORKA@|$networka|g" -e "s|@RUN_URL@|$RUN_URL|g" \
               -e '1,/^markdown:/{/^#/d;}' "$TEMPLATE" > "$DEST/results.yaml"
+          # Skipped labs leave the table: their runs, then any cell or row left without a run.
+          for lab in $(jq -r 'keys[]' <<< "$SKIPPED"); do
+            LAB=$lab yq -i 'del(.rows[].cells[].runs[] | select(. == strenv(LAB)))' "$DEST/results.yaml"
+          done
+          yq -i 'del(.rows[].cells[] | select((.runs | length) == 0)) | del(.rows[] | select((.cells | length) == 0))' "$DEST/results.yaml"
           printf '%s\n' "# RouterOS $VERSION release run" "" \
             "The [release run](../../../docs/tests/README.md#release-runs) of RouterOS $VERSION from the $CHANNEL channel." \
             "These results are kept apart from the main results table, which runs the campaign version." "" \

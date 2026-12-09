@@ -23,7 +23,7 @@ Containerlab writes the running lab to `lab/clab-<name>/`, which the root `.giti
 Two-pair strict, Small strict and the MAC-move lab use some files of another lab, as their READMEs say.
 
 The labs share the [host Dockerfile](../../tests/shared/host.Dockerfile) and [start.sh](../../tests/shared/start.sh). The MLAG labs also use the [collector config](../../tests/shared/rsyslog.conf).
-`tests/shared/start.sh <lab-folder> [age]` builds the host image `mlag-host:local`, exports `CHR_IMAGE`, creates the collector folder and deploys the lab. It returns when containerlab has deployed the lab, while bonds and MLAG may still be forming. `nw test run` retries the lab's state checks for up to the lab file's `start_deadline_s`, and gives `error` if they do not pass. The deadline is 120 s: Networka reads the CHRs in parallel and answers the RouterOS licence question of a first login as soon as it is asked. Only the MAC-move lab takes the `age` profile.
+`tests/shared/start.sh <lab-folder> [age]` builds the host image `mlag-host:local`, exports `CHR_IMAGE`, creates the collector folder and deploys the lab. When a switch's startup config fails to import, for example on a RouterOS release that lacks a setting, it stops the deploy and exits 1 with the switch's error line, because that switch never becomes healthy. It returns when containerlab has deployed the lab, while bonds and MLAG may still be forming. `nw test run` retries the lab's state checks for up to the lab file's `start_deadline_s`, and gives `error` if they do not pass. The deadline is 120 s: Networka reads the CHRs in parallel and answers the RouterOS licence question of a first login as soon as it is asked. Only the MAC-move lab takes the `age` profile.
 
 ## Run a lab
 
@@ -94,6 +94,7 @@ A release run runs every MLAG lab on one new RouterOS release from the stable, l
 A version already in `tests/releases.yaml` runs again only when started with `rerun`; its published results and its entry are then replaced, for example after a test fix.
 Each lab job runs [lab-run.yml](../../.github/workflows/lab-run.yml), the same steps as [lab calibration](../../.github/workflows/lab-calibration.yml), with `CHR_IMAGE` and `CHR_VERSION` set to the release instead of the campaign version. The MAC-move lab runs `mac-age-relearn` last, on a second deploy with the `age` profile.
 The VRRP lab keeps its own pin and is not part of release runs.
+A lab whose switch config or lab checks use a setting that older releases lack names its oldest release, as major.minor, in [tests/releases/needs.yaml](../../tests/releases/needs.yaml): `lacp-strict` needs 7.26 and `mlag-lacp-fallback` 7.25. A release run skips such a lab on an older release; the issue lists it as skipped with the release it needs, and its row or cell leaves the results table.
 
 When every test finished with a verdict, PASS, FAIL or ERROR, the publish job pushes the results to `main`:
 
@@ -107,7 +108,7 @@ The run is broken, and publishes nothing, when a lab job failed before it produc
 The next daily watch starts an unpublished release again only while it is still the current version of its channel; an unpublished release that a newer one replaced keeps its open issue and needs a manual start of release-run.yml.
 Either way the issue `RouterOS <version> release run` gets the result per lab and a link to the workflow run, whose artifacts hold the reports. The issue is closed when the results are published and every test is PASS or FAIL; it stays open while any test is ERROR.
 The calibration gate in lab-run.yml still fails a lab job on ERROR, because calibration proves the runner; the publish job runs after it all the same.
-The template is the one list of labs that a release run runs. To add a lab, name its folder as a run in a row of the template; a new MLAG lab missing there stops the release run before it deploys anything. The index counts every lab that the run published, so it needs no change.
+The template is the one list of labs that a release run runs. To add a lab, name its folder as a run in a row of the template, and in `needs.yaml` when it uses a setting older releases lack; a new MLAG lab missing there stops the release run before it deploys anything. The index counts every lab that the run published, so it needs no change.
 To add another report to release runs, write it into `tests/releases/<version>/` in the step that writes the release results, and add a column to release-index.py if the index should show it.
 
 The publish job pushes as the GitHub App `narrowin-release-runs`, because the `main` ruleset lets no one push directly and `GITHUB_TOKEN` cannot be a ruleset bypass actor. The app is the ruleset's only bot bypass actor.
