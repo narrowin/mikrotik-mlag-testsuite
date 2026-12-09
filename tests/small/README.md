@@ -23,7 +23,7 @@ cable-packet-loss is ERROR in all five rounds; each report gives its reasons. [S
 [lab.yaml](lab/lab.yaml) defines three streams, one ping every 100 ms each: host1 to host2, host2 to host3 and host1 to host3.
 Each host cable `eth1` goes to switch1 and `eth2` to switch2.
 The Linux layer2 hash of the fixed host MACs puts host1 to host2 and host2 to host3 on the `eth2` cables to switch2, and host1 to host3 on the `eth1` cables to switch1.
-The [reboot test](tests/switch-reboot.yaml) proves these paths with a path check in its Baseline step before it reboots switch1, so the reboot measures one stream through switch1 and two around it.
+Both reboot tests check these paths with a path check in their Baseline step before they reboot switch1: every delivered ping of host1 to host3 crossed `host1:eth1` and `host3:eth1`, and every ping of the other two streams the `eth2` cables at both hosts. A path check proves presence at its points, not absence elsewhere; with these cables, the two `eth2` streams do not cross switch1, so the reboot measures one stream through switch1 and two around it. Since 9 December 2026 the two streams around switch1 have a 0 s limit, as MLAG must keep them delivering.
 The lab sets no `mlag-priority`, so switch1's MLAG role can differ per deploy; the report's MLAG-state watch records it.
 
 ## RouterOS 7.26rc1 with the path check
@@ -37,12 +37,12 @@ Run on 9 December 2026 on a GitHub-hosted runner, Lab calibration [workflow run 
 | [cable-delay](runs/gh-48236823843-726rc1-paths/cable-delay/report.md) | PASS | No lost ping on any stream. |
 | [cable-packet-loss](runs/gh-48236823843-726rc1-paths/cable-packet-loss/report.md) | FAIL | host1 to host2: 29.328 to 39.8483 s (283 lost) against 4 s. host2 to host3 and host1 to host3: no lost ping. |
 
-In the reboot, the two streams around switch1 stopped about as long as the stream through it.
+In the reboot, the two streams around switch1 stopped about as long as the stream through it. This run had the earlier 4 s limit on those two streams.
 The 7.26rc1 [release run](../releases/7.26rc1/small/) also gave FAIL for switch-reboot and cable-packet-loss.
 
 ## RouterOS 7.26rc1 reboot with the cables down
 
-[switch-reboot-cables-down](tests/switch-reboot-cables-down.yaml) reboots switch1 as a switch on hardware does. Once switch1 stops sending its SSH greeting, Networka takes every cable of switch1 down at both ends, and it brings them back when the greeting returns. switch-reboot keeps carrier, as a CHR does, and a power loss takes carrier down without a shutdown. The limits are those of switch-reboot.
+[switch-reboot-cables-down](tests/switch-reboot-cables-down.yaml) reboots switch1 with its cables down. At the first try without an SSH greeting, right after the reboot command returns (+0.0580843 s in run 48239476936), Networka takes every cable of switch1 down at both ends, while RouterOS is still shutting down. It brings them back when the greeting returns, which is not when RouterOS starts its ports: in that run the greeting came about 14 s after the new boot began (uptime 19 s at +22.079 s, greeting at +16.9655 s). The [Networka lab test guide](https://narrowin.github.io/networka/lab-tests/#what-the-run-measures) gives these limits; the test is a reboot with carrier loss at those two moments, not the carrier timing of a switch on hardware. switch-reboot keeps carrier, as a CHR does, and a power loss takes carrier down without a shutdown. The limits are those of switch-reboot.
 
 Run on 9 December 2026 on a GitHub-hosted runner, Lab calibration [workflow run 48239476936](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48239476936), artifact `lab-small`, with only this test. Image `mikrotik/chr:7.26rc1@sha256:da10427ef8035dca706278edf92b9b19402a99d0b7c7e8c4a0633b892b2700bb`, the default `mlag-lacp-fallback=yes`, Networka `79619cb` and lab commit `56442a8`. The test ran once, and its replay gave the run's exit code.
 
@@ -50,7 +50,18 @@ Run on 9 December 2026 on a GitHub-hosted runner, Lab calibration [workflow run 
 | --- | --- | --- |
 | [switch-reboot-cables-down](runs/gh-48239476936-726rc1-cables-down/switch-reboot-cables-down/report.md) | PASS | Path check pass, 38 of 38 delivered pings at every point. switch1 was MLAG secondary. switch1 stopped answering at +0.0580843 s, and its four cables were down at both ends by +0.123167 s. It answered again at +16.9655 s, and the cables were up by +17.0345 s. No stream lost a ping. Full lab state pass at +23.0219 s against 60 s. |
 
-This run did not reboot the MLAG primary, so it does not repeat the 1.6 to 2.2 s through the primary from the ports-down CHR runs in MikroTik forum topic 274744. The [Medium primary reboot with the cables down](../medium/README.md#routeros-726rc1-primary-reboot-with-the-cables-down) did.
+This run rebooted the MLAG secondary, so it says nothing about the 1.6 to 2.2 s through the primary from the ports-down CHR runs in MikroTik forum topic 274744. The [Medium primary reboot with the cables down](../medium/README.md#routeros-726rc1-primary-reboot-with-the-cables-down) rebooted the primary and did not reproduce those outages either.
+
+## RouterOS 7.26rc1 reboots with 0 s around switch1
+
+Run on 9 December 2026 on a GitHub-hosted runner, Lab calibration [workflow run 48241766026](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48241766026), artifact `lab-small`, with only the two reboot tests. Image `mikrotik/chr:7.26rc1@sha256:da10427ef8035dca706278edf92b9b19402a99d0b7c7e8c4a0633b892b2700bb`, the default `mlag-lacp-fallback=yes`, Networka `79619cb` and lab commit `6fba145`, which gives the two streams around switch1 a 0 s limit. Each test ran once, and each replay gave the run's exit code. switch1 was MLAG primary in both. The links open the generated reports.
+
+| Test | Verdict | Measured from report.md |
+| --- | --- | --- |
+| [switch-reboot](runs/gh-48241766026-726rc1-around-zero/switch-reboot/report.md) | FAIL | Path check pass, 39 of 39 delivered pings at every point. Reboot switch1: host1 to host3 (through switch1, limit 4 s) 13.824 to 14.032 s, 136 lost; host1 to host2 (around, limit 0 s) 13.624 to 13.832 s, 134 lost; host2 to host3 (around, limit 0 s) at least 6.59423 s, 66 lost. The report also says "Not valid: host2-to-host3 sent a ping at least every 450 ms". Full lab state pass at +19.9752 s against 60 s. |
+| [switch-reboot-cables-down](runs/gh-48241766026-726rc1-around-zero/switch-reboot-cables-down/report.md) | FAIL | Path check pass, 39 of 39 delivered pings at every point. switch1 stopped answering at +0.050942 s, and its four cables were down at both ends by +0.095816 s. It answered again at +6.5201 s, and the cables were up by +6.56811 s. host1 to host3 (through switch1, limit 4 s) 0.313036 to 0.520031 s, 4 lost; host1 to host2 (around, limit 0 s) 0.313036 to 0.520996 s, 4 lost; host2 to host3 (around, limit 0 s) 0.313036 to 0.520032 s, 4 lost. Full lab state pass at +18.4774 s against 60 s. |
+
+With carrier kept, the reboot of the MLAG primary stopped the two streams around it for as long as the stream through it, and longer than in run 48236823843. With the cables down, all three streams lost 4 pings, and the two around switch1 fail their 0 s limit.
 
 ## Commands
 
@@ -60,7 +71,7 @@ Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.
 LAB=tests/small NAME=small-mlag CONFIG=tests/small/lab/devices.yml
 ```
 
-The cable test is `TEST=bond-member-loss`, the reboot of switch1 in its current MLAG role is `TEST=switch-reboot`, and the same reboot with switch1's cables down is `TEST=switch-reboot-cables-down`. The two test files give the per-stream limits and their reasons. [Cable test](tests/bond-member-loss.yaml), [Reboot test](tests/switch-reboot.yaml)
+The cable test is `TEST=bond-member-loss`, the reboot of switch1 in its current MLAG role is `TEST=switch-reboot`, and the same reboot with switch1's cables down is `TEST=switch-reboot-cables-down`. The three test files give the per-stream limits and their reasons. [Cable test](tests/bond-member-loss.yaml), [Reboot test](tests/switch-reboot.yaml), [Reboot test with the cables down](tests/switch-reboot-cables-down.yaml)
 
 ## Additional Small tests
 
