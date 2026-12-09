@@ -32,7 +32,7 @@ Access switch with RSTP, pair as root, default `yes`, traffic lost per reboot (3
 
 With RSTP, rc1 makes the secondary reboot worse. In one run traffic stopped again when the secondary rejoined and was still down when the test ended.
 
-**Ports dropped as on hardware.** A CHR keeps its ports up through `/system reboot`. In #71 the lab dropped them as soon as the CHR stopped answering, which is earlier than hardware. Our test now keeps them up while RouterOS shuts down, drops them when the CHR resets and brings each back when RouterOS starts that port. Setup: one pair, an access switch and a host, both with LACP bonds to both peers, STP off, one stream through the secondary only and three through the primary. 5 reboots per setting, longest outage per reboot:
+**Ports dropped as on hardware (7.26rc1 only).** A CHR keeps its ports up through `/system reboot`. In #71 the lab dropped them as soon as the CHR stopped answering, which is earlier than hardware. Our test now keeps them up while RouterOS shuts down, drops them when the CHR resets and brings each back when RouterOS starts that port. Setup: one pair, an access switch and a host, both with LACP bonds to both peers, STP off, one stream through the secondary only and three through the primary. 5 reboots per setting, longest outage per reboot:
 
 | | CHR `yes` | CHR `no` | CRS318 in #76, `yes` | CRS318 in #76, `no` |
 | --- | --- | --- | --- | --- |
