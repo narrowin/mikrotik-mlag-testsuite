@@ -1,0 +1,158 @@
+streams:
+  - name: host1-to-mac-move-host
+    from: host1:bond0
+    to: mac-move-host:bond0
+  - name: mac-move-host-to-host1
+    from: mac-move-host:bond0
+    to: host1:bond0
+  - name: host1-to-host2
+    from: host1:bond0
+    to: host2:bond0
+state:
+  - name: Both peers run RouterOS 7.26rc1.
+    checks:
+      - device: switch1
+        check: version
+        expected: "7.26rc1"
+      - device: switch2
+        check: version
+        expected: "7.26rc1"
+  - name: The primary and secondary peers are connected and run with spanning tree off.
+    checks:
+      - device: switch1
+        check: mlag
+        params: &bridge
+          bridge: bridge
+        expected:
+          connected: true
+          role: primary
+      - device: switch2
+        check: mlag
+        params: *bridge
+        expected:
+          connected: true
+          role: secondary
+      - device: switch1
+        check: stp_mode
+        params: *bridge
+        expected: none
+      - device: switch2
+        check: stp_mode
+        params: *bridge
+        expected: none
+      - device: switch1
+        check: property
+        params: &fallback
+          menu: /interface/bridge
+          where:
+            name: bridge
+          name: mlag-lacp-fallback
+        expected: true
+      - device: switch2
+        check: property
+        params: *fallback
+        expected: true
+  - name: Both cables of host1 and host2 are eligible in their LACP bonds.
+    checks:
+      - device: host1
+        check: bond_member
+        params: &first-member
+          bond: bond0
+          member: eth1
+        expected: &eligible
+          carrier: true
+          eligible: true
+      - device: host1
+        check: bond_member
+        params: &second-member
+          bond: bond0
+          member: eth2
+        expected: *eligible
+      - device: host2
+        check: bond_member
+        params: *first-member
+        expected: *eligible
+      - device: host2
+        check: bond_member
+        params: *second-member
+        expected: *eligible
+  - name: Both peers use the LACP bond as their peer port.
+    checks:
+      - device: switch1
+        check: property
+        params: &peer-port
+          menu: /interface/bridge
+          where:
+            name: bridge
+          name: mlag-peer-port
+        expected: peer-bond
+      - device: switch2
+        check: property
+        params: *peer-port
+        expected: peer-bond
+  - name: The peer bond runs with lacp-rate=30secs, lacp-strict=no and min-links=0 on both peers.
+    checks:
+      - device: switch1
+        check: property
+        params: &rate
+          menu: /interface/bonding
+          where:
+            name: peer-bond
+          name: lacp-rate
+        expected: 30secs
+      - device: switch2
+        check: property
+        params: *rate
+        expected: 30secs
+      - device: switch1
+        check: property
+        params: &strict
+          menu: /interface/bonding
+          where:
+            name: peer-bond
+          name: lacp-strict
+        expected: false
+      - device: switch2
+        check: property
+        params: *strict
+        expected: false
+      - device: switch1
+        check: property
+        params: &min-links
+          menu: /interface/bonding
+          where:
+            name: peer-bond
+          name: min-links
+        expected: 0
+      - device: switch2
+        check: property
+        params: *min-links
+        expected: 0
+  - name: Both peer bond members forward on both peers.
+    checks:
+      - device: switch1
+        check: lacp_member
+        params: &first
+          bond: peer-bond
+          member: ether2
+        expected: &forwarding
+          synchronization: true
+          collecting: true
+          distributing: true
+      - device: switch2
+        check: lacp_member
+        params: *first
+        expected: *forwarding
+      - device: switch1
+        check: lacp_member
+        params: &second
+          bond: peer-bond
+          member: ether6
+        expected: *forwarding
+      - device: switch2
+        check: lacp_member
+        params: *second
+        expected: *forwarding
+switch_log: syslog/switches.log
+# A fresh deploy forms its bonds and MLAG within about a minute.
+start_deadline_s: 120

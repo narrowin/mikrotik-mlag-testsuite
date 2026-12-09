@@ -1,0 +1,5917 @@
+{
+  "name": "peer-member-one-way-loss",
+  "purpose": "Drop every frame that switch1 sends on peer bond member ether6 while carrier stays up, as a failing SFP does, for 120 s. Measure how long ether6 stays in the bond, whether MLAG stays connected and the traffic outage.",
+  "source": "https://forum.mikrotik.com/t/ros-mlag-use-cases-known-issues-and-fixes/274744/67",
+  "verdict": "fail",
+  "reasons": [
+    "Log rule must_not 'peer link down' on every is fail: switch1, switch2 logged it.",
+    "Log rule must_not 'heartbeat timeout' on every is fail: switch2 logged it.",
+    "Step ether6 loses every frame, 0 to 10 s is fail.",
+    "Step ether6 loses every frame, 10 to 20 s is fail.",
+    "Step ether6 loses every frame, 20 to 30 s is fail.",
+    "Step ether6 loses every frame, 30 to 40 s is fail.",
+    "Step ether6 loses every frame, 40 to 50 s is fail.",
+    "Step ether6 loses every frame, 50 to 60 s is fail.",
+    "Step ether6 loses every frame, 60 to 70 s is fail.",
+    "Step ether6 loses every frame, 70 to 80 s is fail."
+  ],
+  "state": {
+    "before": {
+      "verdict": "pass",
+      "state_checks": [
+        {
+          "name": "Both peers run RouterOS 7.26rc1.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc1",
+              "observed": "7.26rc1",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc1",
+              "observed": "7.26rc1",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "The primary and secondary peers are connected and run with spanning tree off.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "primary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "primary"
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "none",
+              "observed": "none",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "none",
+              "observed": "none",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both cables of host1 and host2 are eligible in their LACP bonds.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "host1",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "carrier": true,
+                "eligible": true
+              },
+              "observed": {
+                "carrier": true,
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host1",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "carrier": true,
+                "eligible": true
+              },
+              "observed": {
+                "carrier": true,
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "carrier": true,
+                "eligible": true
+              },
+              "observed": {
+                "carrier": true,
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "carrier": true,
+                "eligible": true
+              },
+              "observed": {
+                "carrier": true,
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both peers use the LACP bond as their peer port.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-peer-port"
+              },
+              "expected": "peer-bond",
+              "observed": "peer-bond",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-peer-port"
+              },
+              "expected": "peer-bond",
+              "observed": "peer-bond",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "The peer bond runs with lacp-rate=30secs, lacp-strict=no and min-links=0 on both peers.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "peer-bond"
+                },
+                "name": "lacp-rate"
+              },
+              "expected": "30secs",
+              "observed": "30secs",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "peer-bond"
+                },
+                "name": "lacp-rate"
+              },
+              "expected": "30secs",
+              "observed": "30secs",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "peer-bond"
+                },
+                "name": "lacp-strict"
+              },
+              "expected": false,
+              "observed": false,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "peer-bond"
+                },
+                "name": "lacp-strict"
+              },
+              "expected": false,
+              "observed": false,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "peer-bond"
+                },
+                "name": "min-links"
+              },
+              "expected": 0,
+              "observed": 0,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "peer-bond"
+                },
+                "name": "min-links"
+              },
+              "expected": 0,
+              "observed": 0,
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both peer bond members forward on both peers.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "lacp_member",
+              "params": {
+                "bond": "peer-bond",
+                "member": "ether2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "lacp_member",
+              "params": {
+                "bond": "peer-bond",
+                "member": "ether2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "lacp_member",
+              "params": {
+                "bond": "peer-bond",
+                "member": "ether6"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "lacp_member",
+              "params": {
+                "bond": "peer-bond",
+                "member": "ether6"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        }
+      ]
+    },
+    "after": {
+      "verdict": "pass",
+      "state_checks": [
+        {
+          "name": "Both peers run RouterOS 7.26rc1.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc1",
+              "observed": "7.26rc1",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc1",
+              "observed": "7.26rc1",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "The primary and secondary peers are connected and run with spanning tree off.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "primary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "primary"
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "none",
+              "observed": "none",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "none",
+              "observed": "none",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both cables of host1 and host2 are eligible in their LACP bonds.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "host1",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "carrier": true,
+                "eligible": true
+              },
+              "observed": {
+                "carrier": true,
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host1",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "carrier": true,
+                "eligible": true
+              },
+              "observed": {
+                "carrier": true,
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "carrier": true,
+                "eligible": true
+              },
+              "observed": {
+                "carrier": true,
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "carrier": true,
+                "eligible": true
+              },
+              "observed": {
+                "carrier": true,
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both peers use the LACP bond as their peer port.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-peer-port"
+              },
+              "expected": "peer-bond",
+              "observed": "peer-bond",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-peer-port"
+              },
+              "expected": "peer-bond",
+              "observed": "peer-bond",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "The peer bond runs with lacp-rate=30secs, lacp-strict=no and min-links=0 on both peers.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "peer-bond"
+                },
+                "name": "lacp-rate"
+              },
+              "expected": "30secs",
+              "observed": "30secs",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "peer-bond"
+                },
+                "name": "lacp-rate"
+              },
+              "expected": "30secs",
+              "observed": "30secs",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "peer-bond"
+                },
+                "name": "lacp-strict"
+              },
+              "expected": false,
+              "observed": false,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "peer-bond"
+                },
+                "name": "lacp-strict"
+              },
+              "expected": false,
+              "observed": false,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "peer-bond"
+                },
+                "name": "min-links"
+              },
+              "expected": 0,
+              "observed": 0,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "peer-bond"
+                },
+                "name": "min-links"
+              },
+              "expected": 0,
+              "observed": 0,
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both peer bond members forward on both peers.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "lacp_member",
+              "params": {
+                "bond": "peer-bond",
+                "member": "ether2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "lacp_member",
+              "params": {
+                "bond": "peer-bond",
+                "member": "ether2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "lacp_member",
+              "params": {
+                "bond": "peer-bond",
+                "member": "ether6"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "lacp_member",
+              "params": {
+                "bond": "peer-bond",
+                "member": "ether6"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiet": {
+    "window": "quiet window",
+    "start_s": 0.0,
+    "end_s": 3.976056,
+    "verdict": "pass",
+    "streams": {
+      "host1-to-mac-move-host": {
+        "delivered": 38,
+        "min_delivered": 35,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "mac-move-host-to-host1": {
+        "delivered": 38,
+        "min_delivered": 35,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host1-to-host2": {
+        "delivered": 38,
+        "min_delivered": 35,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "Both peer bond members forwarding",
+      "expected": "Both peer bond members carry traffic and every stream is delivered.",
+      "hold_s": 4.0,
+      "start_s": 3.976056,
+      "end_s": 7.976186,
+      "verdict": "pass",
+      "streams": {
+        "host1-to-mac-move-host": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 38,
+          "delivered": 38,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "mac-move-host-to-host1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 38,
+          "delivered": 38,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host1-to-host2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 38,
+          "delivered": 38,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "ether6 loses every frame, 0 to 10 s",
+      "expected": "The peer bond withdraws ether6 at once and the hosts keep their traffic.",
+      "fault": {
+        "target": "switch1:eth5",
+        "verdict": "pass",
+        "points": [
+          "switch1:eth5"
+        ],
+        "held_s": 120.496928921,
+        "dropped": {
+          "switch1:eth5": 1156
+        },
+        "recovered_s": 12.835177174
+      },
+      "state_check": {
+        "verdict": "pass",
+        "state_checks": [
+          {
+            "name": "ether6 keeps carrier and MLAG stays connected on both peers.",
+            "source": null,
+            "verdict": "pass",
+            "checks": [
+              {
+                "name": null,
+                "device": "switch1",
+                "check": "interface_up",
+                "params": {
+                  "interface": "ether6"
+                },
+                "expected": true,
+                "observed": true,
+                "verdict": "pass",
+                "reason": null
+              },
+              {
+                "name": null,
+                "device": "switch2",
+                "check": "interface_up",
+                "params": {
+                  "interface": "ether6"
+                },
+                "expected": true,
+                "observed": true,
+                "verdict": "pass",
+                "reason": null
+              },
+              {
+                "name": null,
+                "device": "switch1",
+                "check": "mlag",
+                "params": {
+                  "bridge": "bridge"
+                },
+                "expected": {
+                  "connected": true
+                },
+                "observed": {
+                  "connected": true
+                },
+                "verdict": "pass",
+                "reason": null
+              },
+              {
+                "name": null,
+                "device": "switch2",
+                "check": "mlag",
+                "params": {
+                  "bridge": "bridge"
+                },
+                "expected": {
+                  "connected": true
+                },
+                "observed": {
+                  "connected": true
+                },
+                "verdict": "pass",
+                "reason": null
+              }
+            ]
+          }
+        ]
+      },
+      "hold_s": 10.0,
+      "start_s": 7.976186,
+      "end_s": 18.167372,
+      "verdict": "fail",
+      "streams": {
+        "host1-to-mac-move-host": {
+          "limit_s": 4.0,
+          "lower_s": 70.095028,
+          "upper_s": 70.304009,
+          "lost": 675,
+          "summary": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s",
+          "duplicates": 0,
+          "sent": 98,
+          "delivered": 1,
+          "verdict": "fail",
+          "reason": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s, above 4 s"
+        },
+        "mac-move-host-to-host1": {
+          "limit_s": 4.0,
+          "lower_s": 53.04007,
+          "upper_s": 70.767438,
+          "lost": 437,
+          "summary": "437 pings lost in total at one ping every 100 ms, longest measured outage 53.0401 to 70.7674 s",
+          "duplicates": 0,
+          "sent": 98,
+          "delivered": 1,
+          "verdict": "fail",
+          "reason": "437 pings lost in total at one ping every 100 ms, longest measured outage 53.0401 to 70.7674 s, above 4 s"
+        },
+        "host1-to-host2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 98,
+          "delivered": 98,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "ether6 loses every frame, 10 to 20 s",
+      "expected": "The hosts keep their traffic with ether6 out of the peer bond.",
+      "hold_s": 10.0,
+      "start_s": 18.167372,
+      "end_s": 28.167492,
+      "verdict": "fail",
+      "streams": {
+        "host1-to-mac-move-host": {
+          "limit_s": 4.0,
+          "lower_s": 70.095028,
+          "upper_s": 70.304009,
+          "lost": 675,
+          "summary": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 0,
+          "verdict": "fail",
+          "reason": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s, above 4 s"
+        },
+        "mac-move-host-to-host1": {
+          "limit_s": 4.0,
+          "lower_s": 53.04007,
+          "upper_s": 70.767438,
+          "lost": 437,
+          "summary": "437 pings lost in total at one ping every 100 ms, longest measured outage 53.0401 to 70.7674 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 0,
+          "verdict": "fail",
+          "reason": "437 pings lost in total at one ping every 100 ms, longest measured outage 53.0401 to 70.7674 s, above 4 s"
+        },
+        "host1-to-host2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "ether6 loses every frame, 20 to 30 s",
+      "expected": "The hosts keep their traffic with ether6 out of the peer bond.",
+      "hold_s": 10.0,
+      "start_s": 28.167492,
+      "end_s": 38.167753,
+      "verdict": "fail",
+      "streams": {
+        "host1-to-mac-move-host": {
+          "limit_s": 4.0,
+          "lower_s": 70.095028,
+          "upper_s": 70.304009,
+          "lost": 675,
+          "summary": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s",
+          "duplicates": 0,
+          "sent": 97,
+          "delivered": 0,
+          "verdict": "fail",
+          "reason": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s, above 4 s"
+        },
+        "mac-move-host-to-host1": {
+          "limit_s": 4.0,
+          "lower_s": 53.04007,
+          "upper_s": 70.767438,
+          "lost": 437,
+          "summary": "437 pings lost in total at one ping every 100 ms, longest measured outage 53.0401 to 70.7674 s",
+          "duplicates": 0,
+          "sent": 97,
+          "delivered": 0,
+          "verdict": "fail",
+          "reason": "437 pings lost in total at one ping every 100 ms, longest measured outage 53.0401 to 70.7674 s, above 4 s"
+        },
+        "host1-to-host2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 97,
+          "delivered": 97,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "ether6 loses every frame, 30 to 40 s",
+      "expected": "The hosts keep their traffic with ether6 out of the peer bond.",
+      "hold_s": 10.0,
+      "start_s": 38.167753,
+      "end_s": 48.168008,
+      "verdict": "fail",
+      "streams": {
+        "host1-to-mac-move-host": {
+          "limit_s": 4.0,
+          "lower_s": 70.095028,
+          "upper_s": 70.304009,
+          "lost": 675,
+          "summary": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 0,
+          "verdict": "fail",
+          "reason": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s, above 4 s"
+        },
+        "mac-move-host-to-host1": {
+          "limit_s": 4.0,
+          "lower_s": 53.04007,
+          "upper_s": 70.767438,
+          "lost": 437,
+          "summary": "Diagnostic only: 437 pings recorded lost, 63 sent in this step (configured interval 100 ms)",
+          "duplicates": 0,
+          "sent": 63,
+          "delivered": 0,
+          "verdict": "error",
+          "reason": "Sender cadence was invalid in this step.",
+          "diagnostic_only": true
+        },
+        "host1-to-host2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "ether6 loses every frame, 40 to 50 s",
+      "expected": "The hosts keep their traffic with ether6 out of the peer bond.",
+      "hold_s": 10.0,
+      "start_s": 48.168008,
+      "end_s": 58.168273,
+      "verdict": "fail",
+      "streams": {
+        "host1-to-mac-move-host": {
+          "limit_s": 4.0,
+          "lower_s": 70.095028,
+          "upper_s": 70.304009,
+          "lost": 675,
+          "summary": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 0,
+          "verdict": "fail",
+          "reason": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s, above 4 s"
+        },
+        "mac-move-host-to-host1": {
+          "limit_s": 4.0,
+          "lower_s": 53.04007,
+          "upper_s": 70.767438,
+          "lost": 437,
+          "summary": "Diagnostic only: 437 pings recorded lost, 55 sent in this step (configured interval 100 ms)",
+          "duplicates": 0,
+          "sent": 55,
+          "delivered": 0,
+          "verdict": "error",
+          "reason": "Sender cadence was invalid in this step.",
+          "diagnostic_only": true
+        },
+        "host1-to-host2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "ether6 loses every frame, 50 to 60 s",
+      "expected": "The hosts keep their traffic with ether6 out of the peer bond.",
+      "hold_s": 10.0,
+      "start_s": 58.168273,
+      "end_s": 68.16854,
+      "verdict": "fail",
+      "streams": {
+        "host1-to-mac-move-host": {
+          "limit_s": 4.0,
+          "lower_s": 70.095028,
+          "upper_s": 70.304009,
+          "lost": 675,
+          "summary": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 0,
+          "verdict": "fail",
+          "reason": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s, above 4 s"
+        },
+        "mac-move-host-to-host1": {
+          "limit_s": 4.0,
+          "lower_s": 53.04007,
+          "upper_s": 70.767438,
+          "lost": 437,
+          "summary": "Diagnostic only: 437 pings recorded lost, 29 sent in this step (configured interval 100 ms)",
+          "duplicates": 0,
+          "sent": 29,
+          "delivered": 0,
+          "verdict": "error",
+          "reason": "Sender cadence was invalid in this step.",
+          "diagnostic_only": true
+        },
+        "host1-to-host2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "ether6 loses every frame, 60 to 70 s",
+      "expected": "The hosts keep their traffic with ether6 out of the peer bond.",
+      "hold_s": 10.0,
+      "start_s": 68.16854,
+      "end_s": 78.168805,
+      "verdict": "fail",
+      "streams": {
+        "host1-to-mac-move-host": {
+          "limit_s": 4.0,
+          "lower_s": 70.095028,
+          "upper_s": 70.304009,
+          "lost": 675,
+          "summary": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 0,
+          "verdict": "fail",
+          "reason": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s, above 4 s"
+        },
+        "mac-move-host-to-host1": {
+          "limit_s": 4.0,
+          "lower_s": null,
+          "upper_s": null,
+          "lost": 0,
+          "summary": "Diagnostic only: 0 pings recorded lost, 0 sent in this step (configured interval 100 ms)",
+          "duplicates": 0,
+          "sent": 0,
+          "delivered": 0,
+          "verdict": "error",
+          "reason": "No sender pings were captured in this step.",
+          "diagnostic_only": true
+        },
+        "host1-to-host2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "ether6 loses every frame, 70 to 80 s",
+      "expected": "The hosts keep their traffic with ether6 out of the peer bond.",
+      "hold_s": 10.0,
+      "start_s": 78.168805,
+      "end_s": 88.169054,
+      "verdict": "fail",
+      "streams": {
+        "host1-to-mac-move-host": {
+          "limit_s": 4.0,
+          "lower_s": 70.095028,
+          "upper_s": 70.304009,
+          "lost": 675,
+          "summary": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 95,
+          "verdict": "fail",
+          "reason": "675 pings lost in total at one ping every 100 ms, longest measured outage 70.095 to 70.304 s, above 4 s"
+        },
+        "mac-move-host-to-host1": {
+          "limit_s": 4.0,
+          "lower_s": null,
+          "upper_s": null,
+          "lost": 0,
+          "summary": "Diagnostic only: 0 pings recorded lost, 97 sent in this step (configured interval 100 ms)",
+          "duplicates": 0,
+          "sent": 97,
+          "delivered": 97,
+          "verdict": "error",
+          "reason": "Sender cadence was invalid in this step.",
+          "diagnostic_only": true
+        },
+        "host1-to-host2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "ether6 loses every frame, 80 to 90 s",
+      "expected": "The hosts keep their traffic with ether6 out of the peer bond.",
+      "hold_s": 10.0,
+      "start_s": 88.169054,
+      "end_s": 98.169297,
+      "verdict": "pass",
+      "streams": {
+        "host1-to-mac-move-host": {
+          "limit_s": 4.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "mac-move-host-to-host1": {
+          "limit_s": 4.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host1-to-host2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "ether6 loses every frame, 90 to 100 s",
+      "expected": "The hosts keep their traffic with ether6 out of the peer bond.",
+      "hold_s": 10.0,
+      "start_s": 98.169297,
+      "end_s": 108.169552,
+      "verdict": "pass",
+      "streams": {
+        "host1-to-mac-move-host": {
+          "limit_s": 4.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 97,
+          "delivered": 97,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "mac-move-host-to-host1": {
+          "limit_s": 4.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host1-to-host2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 97,
+          "delivered": 97,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "ether6 loses every frame, 100 to 110 s",
+      "expected": "The hosts keep their traffic with ether6 out of the peer bond.",
+      "hold_s": 10.0,
+      "start_s": 108.169552,
+      "end_s": 118.16981,
+      "verdict": "pass",
+      "streams": {
+        "host1-to-mac-move-host": {
+          "limit_s": 4.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "mac-move-host-to-host1": {
+          "limit_s": 4.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host1-to-host2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "ether6 loses every frame, 110 to 120 s",
+      "expected": "The hosts keep their traffic with ether6 out of the peer bond.",
+      "state_check": {
+        "verdict": "pass",
+        "state_checks": [
+          {
+            "name": "ether6 keeps carrier, is out of the peer bond on both peers, ether2 forwards and MLAG stays connected.",
+            "source": null,
+            "verdict": "pass",
+            "checks": [
+              {
+                "name": null,
+                "device": "switch1",
+                "check": "interface_up",
+                "params": {
+                  "interface": "ether6"
+                },
+                "expected": true,
+                "observed": true,
+                "verdict": "pass",
+                "reason": null
+              },
+              {
+                "name": null,
+                "device": "switch2",
+                "check": "interface_up",
+                "params": {
+                  "interface": "ether6"
+                },
+                "expected": true,
+                "observed": true,
+                "verdict": "pass",
+                "reason": null
+              },
+              {
+                "name": null,
+                "device": "switch1",
+                "check": "mlag",
+                "params": {
+                  "bridge": "bridge"
+                },
+                "expected": {
+                  "connected": true
+                },
+                "observed": {
+                  "connected": true
+                },
+                "verdict": "pass",
+                "reason": null
+              },
+              {
+                "name": null,
+                "device": "switch2",
+                "check": "mlag",
+                "params": {
+                  "bridge": "bridge"
+                },
+                "expected": {
+                  "connected": true
+                },
+                "observed": {
+                  "connected": true
+                },
+                "verdict": "pass",
+                "reason": null
+              },
+              {
+                "name": null,
+                "device": "switch1",
+                "check": "lacp_actor",
+                "params": {
+                  "bond": "peer-bond",
+                  "member": "ether6"
+                },
+                "expected": {
+                  "distributing": false
+                },
+                "observed": {
+                  "distributing": false
+                },
+                "verdict": "pass",
+                "reason": null
+              },
+              {
+                "name": null,
+                "device": "switch2",
+                "check": "lacp_actor",
+                "params": {
+                  "bond": "peer-bond",
+                  "member": "ether6"
+                },
+                "expected": {
+                  "distributing": false
+                },
+                "observed": {
+                  "distributing": false
+                },
+                "verdict": "pass",
+                "reason": null
+              },
+              {
+                "name": null,
+                "device": "switch1",
+                "check": "lacp_member",
+                "params": {
+                  "bond": "peer-bond",
+                  "member": "ether2"
+                },
+                "expected": {
+                  "actor": {
+                    "synchronization": true,
+                    "collecting": true,
+                    "distributing": true
+                  },
+                  "partner": {
+                    "synchronization": true,
+                    "collecting": true,
+                    "distributing": true
+                  }
+                },
+                "observed": {
+                  "actor": {
+                    "synchronization": true,
+                    "collecting": true,
+                    "distributing": true
+                  },
+                  "partner": {
+                    "synchronization": true,
+                    "collecting": true,
+                    "distributing": true
+                  }
+                },
+                "verdict": "pass",
+                "reason": null
+              },
+              {
+                "name": null,
+                "device": "switch2",
+                "check": "lacp_member",
+                "params": {
+                  "bond": "peer-bond",
+                  "member": "ether2"
+                },
+                "expected": {
+                  "actor": {
+                    "synchronization": true,
+                    "collecting": true,
+                    "distributing": true
+                  },
+                  "partner": {
+                    "synchronization": true,
+                    "collecting": true,
+                    "distributing": true
+                  }
+                },
+                "observed": {
+                  "actor": {
+                    "synchronization": true,
+                    "collecting": true,
+                    "distributing": true
+                  },
+                  "partner": {
+                    "synchronization": true,
+                    "collecting": true,
+                    "distributing": true
+                  }
+                },
+                "verdict": "pass",
+                "reason": null
+              }
+            ]
+          }
+        ]
+      },
+      "hold_s": 10.0,
+      "start_s": 118.16981,
+      "end_s": 128.50908,
+      "verdict": "pass",
+      "streams": {
+        "host1-to-mac-move-host": {
+          "limit_s": 4.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 99,
+          "delivered": 99,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "mac-move-host-to-host1": {
+          "limit_s": 4.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 99,
+          "delivered": 99,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host1-to-host2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 99,
+          "delivered": 99,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "ether6 loss cleared",
+      "expected": "ether6 rejoins the peer bond on both peers and the hosts keep their traffic.",
+      "fault": {
+        "target": "switch1:eth5",
+        "verdict": "pass",
+        "points": [
+          "switch1:eth5"
+        ],
+        "held_s": 120.496928921,
+        "dropped": {
+          "switch1:eth5": 1156
+        },
+        "recovered_s": 12.835177174
+      },
+      "hold_s": 5.0,
+      "start_s": 128.50908,
+      "end_s": 146.344473,
+      "verdict": "pass",
+      "streams": {
+        "host1-to-mac-move-host": {
+          "limit_s": 4.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 172,
+          "delivered": 172,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "mac-move-host-to-host1": {
+          "limit_s": 4.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 172,
+          "delivered": 172,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host1-to-host2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 172,
+          "delivered": 172,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "Peer bond recovery",
+      "expected": "All traffic is delivered with both peer bond members forwarding.",
+      "hold_s": 3.0,
+      "start_s": 146.344473,
+      "end_s": 149.345407,
+      "verdict": "pass",
+      "streams": {
+        "host1-to-mac-move-host": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 29,
+          "delivered": 29,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "mac-move-host-to-host1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 29,
+          "delivered": 29,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host1-to-host2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 29,
+          "delivered": 29,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    }
+  ],
+  "log": [
+    {
+      "kind": "must_not",
+      "switch": "every",
+      "text": "peer link down",
+      "verdict": "fail",
+      "reason": "switch1, switch2 logged it",
+      "lines": [
+        {
+          "time_s": 22.360522,
+          "switch": "switch1",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 28.356917,
+          "switch": "switch1",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 34.356896,
+          "switch": "switch1",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 40.357522,
+          "switch": "switch1",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 46.358506,
+          "switch": "switch1",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 52.369681,
+          "switch": "switch1",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 58.370207,
+          "switch": "switch1",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 64.370674,
+          "switch": "switch1",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 70.372225,
+          "switch": "switch1",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 76.38224,
+          "switch": "switch1",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 22.357205,
+          "switch": "switch2",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 28.356917,
+          "switch": "switch2",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 34.357813,
+          "switch": "switch2",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 40.357391,
+          "switch": "switch2",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 46.358506,
+          "switch": "switch2",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 52.359181,
+          "switch": "switch2",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 58.359838,
+          "switch": "switch2",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 64.360538,
+          "switch": "switch2",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 70.361487,
+          "switch": "switch2",
+          "text": "bridge,warning \"bridge\" peer link down"
+        },
+        {
+          "time_s": 76.361952,
+          "switch": "switch2",
+          "text": "bridge,warning \"bridge\" peer link down"
+        }
+      ]
+    },
+    {
+      "kind": "must_not",
+      "switch": "every",
+      "text": "heartbeat timeout",
+      "verdict": "fail",
+      "reason": "switch2 logged it",
+      "lines": [
+        {
+          "time_s": 22.35587,
+          "switch": "switch2",
+          "text": "bridge,warning MLAG: remote heartbeat timeout"
+        }
+      ]
+    }
+  ],
+  "switch_log": {
+    "file": "syslog/switches.log",
+    "saved": true,
+    "lines": {
+      "switch1": 13,
+      "switch2": 13
+    },
+    "markers": {
+      "switch1": {
+        "start": -1.520772,
+        "end": 151.752165
+      },
+      "switch2": {
+        "start": -1.484354,
+        "end": 151.792229
+      }
+    }
+  },
+  "validity": [
+    {
+      "check": "capture at host1:bond0 is complete and dropped no packet",
+      "ok": true
+    },
+    {
+      "check": "capture at host2:bond0 is complete and dropped no packet",
+      "ok": true
+    },
+    {
+      "check": "capture at mac-move-host:bond0 is complete and dropped no packet",
+      "ok": true
+    },
+    {
+      "check": "every stream and its captures stayed up",
+      "ok": true
+    },
+    {
+      "check": "every cable set down was set up again",
+      "ok": true
+    },
+    {
+      "check": "the wall clock and the monotonic clock of the lab host agree within 50 ms",
+      "ok": true
+    },
+    {
+      "check": "host1-to-mac-move-host sent a ping at least every 450 ms",
+      "ok": true
+    },
+    {
+      "check": "host1-to-mac-move-host shows the same replies at both capture points",
+      "ok": true
+    },
+    {
+      "check": "mac-move-host-to-host1 paused sending only inside steps with a non-zero limit",
+      "ok": true
+    },
+    {
+      "check": "mac-move-host-to-host1 shows the same replies at both capture points",
+      "ok": true
+    },
+    {
+      "check": "host1-to-host2 sent a ping at least every 450 ms",
+      "ok": true
+    },
+    {
+      "check": "host1-to-host2 shows the same replies at both capture points",
+      "ok": true
+    },
+    {
+      "check": "host1-to-mac-move-host delivered 35 pings or more in the quiet window at one ping every 100 ms, none lost or duplicated",
+      "ok": true
+    },
+    {
+      "check": "mac-move-host-to-host1 delivered 35 pings or more in the quiet window at one ping every 100 ms, none lost or duplicated",
+      "ok": true
+    },
+    {
+      "check": "host1-to-host2 delivered 35 pings or more in the quiet window at one ping every 100 ms, none lost or duplicated",
+      "ok": true
+    }
+  ],
+  "traffic": {
+    "start_ns": 1796794193302295000,
+    "end_ns": 1796794344505323581,
+    "interval_s": 0.1,
+    "streams": {
+      "host1-to-mac-move-host": {
+        "ident": 1,
+        "source": "host1:bond0",
+        "destination": "mac-move-host:bond0",
+        "sent": 1453,
+        "delivered": 778,
+        "lost_seqs": [
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152,
+          153,
+          154,
+          155,
+          156,
+          157,
+          158,
+          159,
+          160,
+          161,
+          162,
+          163,
+          164,
+          165,
+          166,
+          167,
+          168,
+          169,
+          170,
+          171,
+          172,
+          173,
+          174,
+          175,
+          176,
+          177,
+          178,
+          179,
+          180,
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199,
+          200,
+          201,
+          202,
+          203,
+          204,
+          205,
+          206,
+          207,
+          208,
+          209,
+          210,
+          211,
+          212,
+          213,
+          214,
+          215,
+          216,
+          217,
+          218,
+          219,
+          220,
+          221,
+          222,
+          223,
+          224,
+          225,
+          226,
+          227,
+          228,
+          229,
+          230,
+          231,
+          232,
+          233,
+          234,
+          235,
+          236,
+          237,
+          238,
+          239,
+          240,
+          241,
+          242,
+          243,
+          244,
+          245,
+          246,
+          247,
+          248,
+          249,
+          250,
+          251,
+          252,
+          253,
+          254,
+          255,
+          256,
+          257,
+          258,
+          259,
+          260,
+          261,
+          262,
+          263,
+          264,
+          265,
+          266,
+          267,
+          268,
+          269,
+          270,
+          271,
+          272,
+          273,
+          274,
+          275,
+          276,
+          277,
+          278,
+          279,
+          280,
+          281,
+          282,
+          283,
+          284,
+          285,
+          286,
+          287,
+          288,
+          289,
+          290,
+          291,
+          292,
+          293,
+          294,
+          295,
+          296,
+          297,
+          298,
+          299,
+          300,
+          301,
+          302,
+          303,
+          304,
+          305,
+          306,
+          307,
+          308,
+          309,
+          310,
+          311,
+          312,
+          313,
+          314,
+          315,
+          316,
+          317,
+          318,
+          319,
+          320,
+          321,
+          322,
+          323,
+          324,
+          325,
+          326,
+          327,
+          328,
+          329,
+          330,
+          331,
+          332,
+          333,
+          334,
+          335,
+          336,
+          337,
+          338,
+          339,
+          340,
+          341,
+          342,
+          343,
+          344,
+          345,
+          346,
+          347,
+          348,
+          349,
+          350,
+          351,
+          352,
+          353,
+          354,
+          355,
+          356,
+          357,
+          358,
+          359,
+          360,
+          361,
+          362,
+          363,
+          364,
+          365,
+          366,
+          367,
+          368,
+          369,
+          370,
+          371,
+          372,
+          373,
+          374,
+          375,
+          376,
+          377,
+          378,
+          379,
+          380,
+          381,
+          382,
+          383,
+          384,
+          385,
+          386,
+          387,
+          388,
+          389,
+          390,
+          391,
+          392,
+          393,
+          394,
+          395,
+          396,
+          397,
+          398,
+          399,
+          400,
+          401,
+          402,
+          403,
+          404,
+          405,
+          406,
+          407,
+          408,
+          409,
+          410,
+          411,
+          412,
+          413,
+          414,
+          415,
+          416,
+          417,
+          418,
+          419,
+          420,
+          421,
+          422,
+          423,
+          424,
+          425,
+          426,
+          427,
+          428,
+          429,
+          430,
+          431,
+          432,
+          433,
+          434,
+          435,
+          436,
+          437,
+          438,
+          439,
+          440,
+          441,
+          442,
+          443,
+          444,
+          445,
+          446,
+          447,
+          448,
+          449,
+          450,
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          457,
+          458,
+          459,
+          460,
+          461,
+          462,
+          463,
+          464,
+          465,
+          466,
+          467,
+          468,
+          469,
+          470,
+          471,
+          472,
+          473,
+          474,
+          475,
+          476,
+          477,
+          478,
+          479,
+          480,
+          481,
+          482,
+          483,
+          484,
+          485,
+          486,
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          493,
+          494,
+          495,
+          496,
+          497,
+          498,
+          499,
+          500,
+          501,
+          502,
+          503,
+          504,
+          505,
+          506,
+          507,
+          508,
+          509,
+          510,
+          511,
+          512,
+          513,
+          514,
+          515,
+          516,
+          517,
+          518,
+          519,
+          520,
+          521,
+          522,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          529,
+          530,
+          531,
+          532,
+          533,
+          534,
+          535,
+          536,
+          537,
+          538,
+          539,
+          540,
+          541,
+          542,
+          543,
+          544,
+          545,
+          546,
+          547,
+          548,
+          549,
+          550,
+          551,
+          552,
+          553,
+          554,
+          555,
+          556,
+          557,
+          558,
+          559,
+          560,
+          561,
+          562,
+          563,
+          564,
+          565,
+          566,
+          567,
+          568,
+          569,
+          570,
+          571,
+          572,
+          573,
+          574,
+          575,
+          576,
+          577,
+          578,
+          579,
+          580,
+          581,
+          582,
+          583,
+          584,
+          585,
+          586,
+          587,
+          588,
+          589,
+          590,
+          591,
+          592,
+          593,
+          594,
+          595,
+          596,
+          597,
+          598,
+          599,
+          600,
+          601,
+          602,
+          603,
+          604,
+          605,
+          606,
+          607,
+          608,
+          609,
+          610,
+          611,
+          612,
+          613,
+          614,
+          615,
+          616,
+          617,
+          618,
+          619,
+          620,
+          621,
+          622,
+          623,
+          624,
+          625,
+          626,
+          627,
+          628,
+          629,
+          630,
+          631,
+          632,
+          633,
+          634,
+          635,
+          636,
+          637,
+          638,
+          639,
+          640,
+          641,
+          642,
+          643,
+          644,
+          645,
+          646,
+          647,
+          648,
+          649,
+          650,
+          651,
+          652,
+          653,
+          654,
+          655,
+          656,
+          657,
+          658,
+          659,
+          660,
+          661,
+          662,
+          663,
+          664,
+          665,
+          666,
+          667,
+          668,
+          669,
+          670,
+          671,
+          672,
+          673,
+          674,
+          675,
+          676,
+          677,
+          678,
+          679,
+          680,
+          681,
+          682,
+          683,
+          684,
+          685,
+          686,
+          687,
+          688,
+          689,
+          690,
+          691,
+          692,
+          693,
+          694,
+          695,
+          696,
+          697,
+          698,
+          699,
+          700,
+          701,
+          702,
+          703,
+          704,
+          705,
+          706,
+          707,
+          708,
+          709,
+          710,
+          711,
+          712,
+          713,
+          714,
+          715,
+          716,
+          717,
+          718,
+          719,
+          720,
+          721,
+          722,
+          723,
+          724,
+          725,
+          726,
+          727,
+          728,
+          729,
+          730,
+          731,
+          732,
+          733,
+          734,
+          735,
+          736,
+          737,
+          738,
+          739,
+          740,
+          741,
+          742,
+          743,
+          744,
+          745,
+          746,
+          747,
+          748,
+          749,
+          750,
+          751,
+          752,
+          753
+        ],
+        "duplicates": [],
+        "capture_mismatches": [],
+        "outages": [
+          {
+            "first_seq": 79,
+            "last_seq": 753,
+            "lost": 675,
+            "lower_s": 70.095028,
+            "upper_s": 70.304009,
+            "summary": "675 pings lost at one ping every 100 ms, traffic stopped for 70.095 to 70.304 s",
+            "begins_s": 8.111289,
+            "ends_s": 78.206317,
+            "windows": [
+              "ether6 loses every frame, 0 to 10 s",
+              "ether6 loses every frame, 10 to 20 s",
+              "ether6 loses every frame, 20 to 30 s",
+              "ether6 loses every frame, 30 to 40 s",
+              "ether6 loses every frame, 40 to 50 s",
+              "ether6 loses every frame, 50 to 60 s",
+              "ether6 loses every frame, 60 to 70 s",
+              "ether6 loses every frame, 70 to 80 s"
+            ],
+            "where": [
+              "late reply",
+              "request absent at destination"
+            ]
+          }
+        ],
+        "max_send_interval_s": 0.10852,
+        "send_gap_limit_s": 0.45,
+        "send_pauses": [],
+        "cadence_ok": true
+      },
+      "mac-move-host-to-host1": {
+        "ident": 2,
+        "source": "mac-move-host:bond0",
+        "destination": "host1:bond0",
+        "sent": 1217,
+        "delivered": 780,
+        "lost_seqs": [
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152,
+          153,
+          154,
+          155,
+          156,
+          157,
+          158,
+          159,
+          160,
+          161,
+          162,
+          163,
+          164,
+          165,
+          166,
+          167,
+          168,
+          169,
+          170,
+          171,
+          172,
+          173,
+          174,
+          175,
+          176,
+          177,
+          178,
+          179,
+          180,
+          181,
+          182,
+          183,
+          184,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199,
+          200,
+          201,
+          202,
+          203,
+          204,
+          205,
+          206,
+          207,
+          208,
+          209,
+          210,
+          211,
+          212,
+          213,
+          214,
+          215,
+          216,
+          217,
+          218,
+          219,
+          220,
+          221,
+          222,
+          223,
+          224,
+          225,
+          226,
+          227,
+          228,
+          229,
+          230,
+          231,
+          232,
+          233,
+          234,
+          235,
+          236,
+          237,
+          238,
+          239,
+          240,
+          241,
+          242,
+          243,
+          244,
+          245,
+          246,
+          247,
+          248,
+          249,
+          250,
+          251,
+          252,
+          253,
+          254,
+          255,
+          256,
+          257,
+          258,
+          259,
+          260,
+          261,
+          262,
+          263,
+          264,
+          265,
+          266,
+          267,
+          268,
+          269,
+          270,
+          271,
+          272,
+          273,
+          274,
+          275,
+          276,
+          277,
+          278,
+          279,
+          280,
+          281,
+          282,
+          283,
+          284,
+          285,
+          286,
+          287,
+          288,
+          289,
+          290,
+          291,
+          292,
+          293,
+          294,
+          295,
+          296,
+          297,
+          298,
+          299,
+          300,
+          301,
+          302,
+          303,
+          304,
+          305,
+          306,
+          307,
+          308,
+          309,
+          310,
+          311,
+          312,
+          313,
+          314,
+          315,
+          316,
+          317,
+          318,
+          319,
+          320,
+          321,
+          322,
+          323,
+          324,
+          325,
+          326,
+          327,
+          328,
+          329,
+          330,
+          331,
+          332,
+          333,
+          334,
+          335,
+          336,
+          337,
+          338,
+          339,
+          340,
+          341,
+          342,
+          343,
+          344,
+          345,
+          346,
+          347,
+          348,
+          349,
+          350,
+          351,
+          352,
+          353,
+          354,
+          355,
+          356,
+          357,
+          358,
+          359,
+          360,
+          361,
+          362,
+          363,
+          364,
+          365,
+          366,
+          367,
+          368,
+          369,
+          370,
+          371,
+          372,
+          373,
+          374,
+          375,
+          376,
+          377,
+          378,
+          379,
+          380,
+          381,
+          382,
+          383,
+          384,
+          385,
+          386,
+          387,
+          388,
+          389,
+          390,
+          391,
+          392,
+          393,
+          394,
+          395,
+          396,
+          397,
+          398,
+          399,
+          400,
+          401,
+          402,
+          403,
+          404,
+          405,
+          406,
+          407,
+          408,
+          409,
+          410,
+          411,
+          412,
+          413,
+          414,
+          415,
+          416,
+          417,
+          418,
+          419,
+          420,
+          421,
+          422,
+          423,
+          424,
+          425,
+          426,
+          427,
+          428,
+          429,
+          430,
+          431,
+          443,
+          444,
+          445,
+          446,
+          447,
+          448,
+          449,
+          450,
+          451,
+          452,
+          453,
+          454,
+          455,
+          456,
+          457,
+          458,
+          459,
+          460,
+          461,
+          462,
+          463,
+          464,
+          465,
+          466,
+          467,
+          468,
+          469,
+          470,
+          471,
+          472,
+          473,
+          474,
+          475,
+          476,
+          477,
+          478,
+          479,
+          480,
+          481,
+          482,
+          483,
+          484,
+          485,
+          486,
+          487,
+          488,
+          489,
+          490,
+          491,
+          492,
+          493,
+          494,
+          495,
+          496,
+          497,
+          498,
+          499,
+          500,
+          501,
+          502,
+          503,
+          504,
+          505,
+          506,
+          507,
+          508,
+          509,
+          510,
+          511,
+          512,
+          513,
+          514,
+          515,
+          516,
+          517,
+          518,
+          519,
+          520,
+          521,
+          522,
+          523,
+          524,
+          525,
+          526
+        ],
+        "duplicates": [],
+        "capture_mismatches": [],
+        "outages": [
+          {
+            "first_seq": 79,
+            "last_seq": 554,
+            "lost": 437,
+            "lower_s": 53.04007,
+            "upper_s": 70.767438,
+            "summary": "437 pings lost at one ping every 100 ms, traffic stopped for 53.04 to 70.767 s",
+            "begins_s": 8.110288,
+            "ends_s": 61.150358,
+            "windows": [
+              "ether6 loses every frame, 0 to 10 s",
+              "ether6 loses every frame, 10 to 20 s",
+              "ether6 loses every frame, 20 to 30 s",
+              "ether6 loses every frame, 30 to 40 s",
+              "ether6 loses every frame, 40 to 50 s",
+              "ether6 loses every frame, 50 to 60 s"
+            ],
+            "where": [
+              "reply absent at source",
+              "request absent at destination"
+            ],
+            "not_sent": 39
+          }
+        ],
+        "max_send_interval_s": 17.624397,
+        "send_gap_limit_s": 0.45,
+        "send_pauses": [
+          {
+            "from_s": 44.718328,
+            "to_s": 53.038874,
+            "gap_s": 8.320546,
+            "after_seq": 431,
+            "before_seq": 443
+          },
+          {
+            "from_s": 61.150358,
+            "to_s": 78.774755,
+            "gap_s": 17.624397,
+            "after_seq": 526,
+            "before_seq": 555
+          }
+        ],
+        "cadence_ok": false
+      },
+      "host1-to-host2": {
+        "ident": 3,
+        "source": "host1:bond0",
+        "destination": "host2:bond0",
+        "sent": 1453,
+        "delivered": 1453,
+        "lost_seqs": [],
+        "duplicates": [],
+        "capture_mismatches": [],
+        "outages": [],
+        "max_send_interval_s": 0.107874,
+        "send_gap_limit_s": 0.45,
+        "send_pauses": [],
+        "cadence_ok": true
+      }
+    }
+  },
+  "closing": {
+    "window": "after the steps",
+    "start_s": 149.345407,
+    "end_s": 151.203029,
+    "verdict": "pass",
+    "streams": {
+      "host1-to-mac-move-host": {
+        "delivered": 17,
+        "min_delivered": 15,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "mac-move-host-to-host1": {
+        "delivered": 18,
+        "min_delivered": 15,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host1-to-host2": {
+        "delivered": 17,
+        "min_delivered": 15,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      }
+    }
+  },
+  "mlag_watch": {
+    "interval_s": 1.0,
+    "devices": {
+      "switch1": {
+        "samples": 150,
+        "unreachable": 0,
+        "max_sample_interval_s": 1.000166,
+        "changes": [
+          {
+            "time_s": -0.192504,
+            "detail": "mlag-state connected, mlag-active-role primary"
+          },
+          {
+            "time_s": 22.809782,
+            "detail": "mlag-state connecting, mlag-active-role \u2014"
+          },
+          {
+            "time_s": 78.815454,
+            "detail": "mlag-state connected, mlag-active-role primary"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "ether1": {
+              "from_s": -0.192504,
+              "to_s": 3.807895,
+              "tx_packets": 146,
+              "rx_packets": 114
+            },
+            "ether2": {
+              "from_s": -0.192504,
+              "to_s": 3.807895,
+              "tx_packets": 2,
+              "rx_packets": 0
+            },
+            "ether3": {
+              "from_s": -0.192504,
+              "to_s": 3.807895,
+              "tx_packets": 46,
+              "rx_packets": 124
+            },
+            "ether4": {
+              "from_s": -0.192504,
+              "to_s": 3.807895,
+              "tx_packets": 48,
+              "rx_packets": 48
+            },
+            "ether5": {
+              "from_s": -0.192504,
+              "to_s": 3.807895,
+              "tx_packets": 3,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": -0.192504,
+              "to_s": 3.807895,
+              "tx_packets": 98,
+              "rx_packets": 25
+            },
+            "bridge": {
+              "from_s": -0.192504,
+              "to_s": 3.807895,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": -0.192504,
+              "to_s": 3.807895,
+              "tx_packets": 46,
+              "rx_packets": 124
+            },
+            "host2": {
+              "from_s": -0.192504,
+              "to_s": 3.807895,
+              "tx_packets": 48,
+              "rx_packets": 48
+            },
+            "lo": {
+              "from_s": -0.192504,
+              "to_s": 3.807895,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": -0.192504,
+              "to_s": 3.807895,
+              "tx_packets": 145,
+              "rx_packets": 113
+            },
+            "peer-bond": {
+              "from_s": -0.192504,
+              "to_s": 3.807895,
+              "tx_packets": 100,
+              "rx_packets": 25
+            }
+          },
+          "Both peer bond members forwarding": {
+            "ether1": {
+              "from_s": 3.807895,
+              "to_s": 7.808291,
+              "tx_packets": 33,
+              "rx_packets": 22
+            },
+            "ether2": {
+              "from_s": 3.807895,
+              "to_s": 7.808291,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "ether3": {
+              "from_s": 3.807895,
+              "to_s": 7.808291,
+              "tx_packets": 43,
+              "rx_packets": 120
+            },
+            "ether4": {
+              "from_s": 3.807895,
+              "to_s": 7.808291,
+              "tx_packets": 43,
+              "rx_packets": 42
+            },
+            "ether5": {
+              "from_s": 3.807895,
+              "to_s": 7.808291,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": 3.807895,
+              "to_s": 7.808291,
+              "tx_packets": 88,
+              "rx_packets": 10
+            },
+            "bridge": {
+              "from_s": 3.807895,
+              "to_s": 7.808291,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 3.807895,
+              "to_s": 7.808291,
+              "tx_packets": 43,
+              "rx_packets": 120
+            },
+            "host2": {
+              "from_s": 3.807895,
+              "to_s": 7.808291,
+              "tx_packets": 43,
+              "rx_packets": 42
+            },
+            "lo": {
+              "from_s": 3.807895,
+              "to_s": 7.808291,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 3.807895,
+              "to_s": 7.808291,
+              "tx_packets": 33,
+              "rx_packets": 22
+            },
+            "peer-bond": {
+              "from_s": 3.807895,
+              "to_s": 7.808291,
+              "tx_packets": 88,
+              "rx_packets": 10
+            }
+          },
+          "ether6 loses every frame, 0 to 10 s": {
+            "ether1": {
+              "from_s": 7.808291,
+              "to_s": 17.809277,
+              "tx_packets": 95,
+              "rx_packets": 68
+            },
+            "ether2": {
+              "from_s": 7.808291,
+              "to_s": 17.809277,
+              "tx_packets": 2,
+              "rx_packets": 2
+            },
+            "ether3": {
+              "from_s": 7.808291,
+              "to_s": 17.809277,
+              "tx_packets": 106,
+              "rx_packets": 299
+            },
+            "ether4": {
+              "from_s": 7.808291,
+              "to_s": 17.809277,
+              "tx_packets": 106,
+              "rx_packets": 107
+            },
+            "ether5": {
+              "from_s": 7.808291,
+              "to_s": 17.809277,
+              "tx_packets": 3,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": 7.808291,
+              "to_s": 17.809277,
+              "tx_packets": 230,
+              "rx_packets": 19
+            },
+            "bridge": {
+              "from_s": 7.808291,
+              "to_s": 17.809277,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 7.808291,
+              "to_s": 17.809277,
+              "tx_packets": 106,
+              "rx_packets": 299
+            },
+            "host2": {
+              "from_s": 7.808291,
+              "to_s": 17.809277,
+              "tx_packets": 106,
+              "rx_packets": 107
+            },
+            "lo": {
+              "from_s": 7.808291,
+              "to_s": 17.809277,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 7.808291,
+              "to_s": 17.809277,
+              "tx_packets": 95,
+              "rx_packets": 68
+            },
+            "peer-bond": {
+              "from_s": 7.808291,
+              "to_s": 17.809277,
+              "tx_packets": 232,
+              "rx_packets": 21
+            }
+          },
+          "ether6 loses every frame, 10 to 20 s": {
+            "ether1": {
+              "from_s": 17.809277,
+              "to_s": 27.810291,
+              "tx_packets": 107,
+              "rx_packets": 78
+            },
+            "ether2": {
+              "from_s": 17.809277,
+              "to_s": 27.810291,
+              "tx_packets": 4,
+              "rx_packets": 4
+            },
+            "ether3": {
+              "from_s": 17.809277,
+              "to_s": 27.810291,
+              "tx_packets": 110,
+              "rx_packets": 247
+            },
+            "ether4": {
+              "from_s": 17.809277,
+              "to_s": 27.810291,
+              "tx_packets": 163,
+              "rx_packets": 106
+            },
+            "ether5": {
+              "from_s": 17.809277,
+              "to_s": 27.810291,
+              "tx_packets": 58,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": 17.809277,
+              "to_s": 27.810291,
+              "tx_packets": 185,
+              "rx_packets": 23
+            },
+            "bridge": {
+              "from_s": 17.809277,
+              "to_s": 27.810291,
+              "tx_packets": 2,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 17.809277,
+              "to_s": 27.810291,
+              "tx_packets": 110,
+              "rx_packets": 247
+            },
+            "host2": {
+              "from_s": 17.809277,
+              "to_s": 27.810291,
+              "tx_packets": 163,
+              "rx_packets": 106
+            },
+            "lo": {
+              "from_s": 17.809277,
+              "to_s": 27.810291,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 17.809277,
+              "to_s": 27.810291,
+              "tx_packets": 109,
+              "rx_packets": 79
+            },
+            "peer-bond": {
+              "from_s": 17.809277,
+              "to_s": 27.810291,
+              "tx_packets": 189,
+              "rx_packets": 27
+            }
+          },
+          "ether6 loses every frame, 20 to 30 s": {
+            "ether1": {
+              "from_s": 27.810291,
+              "to_s": 37.811282,
+              "tx_packets": 96,
+              "rx_packets": 64
+            },
+            "ether2": {
+              "from_s": 27.810291,
+              "to_s": 37.811282,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "ether3": {
+              "from_s": 27.810291,
+              "to_s": 37.811282,
+              "tx_packets": 105,
+              "rx_packets": 201
+            },
+            "ether4": {
+              "from_s": 27.810291,
+              "to_s": 37.811282,
+              "tx_packets": 201,
+              "rx_packets": 105
+            },
+            "ether5": {
+              "from_s": 27.810291,
+              "to_s": 37.811282,
+              "tx_packets": 96,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": 27.810291,
+              "to_s": 37.811282,
+              "tx_packets": 124,
+              "rx_packets": 10
+            },
+            "bridge": {
+              "from_s": 27.810291,
+              "to_s": 37.811282,
+              "tx_packets": 4,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 27.810291,
+              "to_s": 37.811282,
+              "tx_packets": 105,
+              "rx_packets": 201
+            },
+            "host2": {
+              "from_s": 27.810291,
+              "to_s": 37.811282,
+              "tx_packets": 201,
+              "rx_packets": 105
+            },
+            "lo": {
+              "from_s": 27.810291,
+              "to_s": 37.811282,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 27.810291,
+              "to_s": 37.811282,
+              "tx_packets": 96,
+              "rx_packets": 64
+            },
+            "peer-bond": {
+              "from_s": 27.810291,
+              "to_s": 37.811282,
+              "tx_packets": 124,
+              "rx_packets": 10
+            }
+          },
+          "ether6 loses every frame, 30 to 40 s": {
+            "ether1": {
+              "from_s": 37.811282,
+              "to_s": 47.812299,
+              "tx_packets": 95,
+              "rx_packets": 67
+            },
+            "ether2": {
+              "from_s": 37.811282,
+              "to_s": 47.812299,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "ether3": {
+              "from_s": 37.811282,
+              "to_s": 47.812299,
+              "tx_packets": 110,
+              "rx_packets": 210
+            },
+            "ether4": {
+              "from_s": 37.811282,
+              "to_s": 47.812299,
+              "tx_packets": 208,
+              "rx_packets": 108
+            },
+            "ether5": {
+              "from_s": 37.811282,
+              "to_s": 47.812299,
+              "tx_packets": 100,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": 37.811282,
+              "to_s": 47.812299,
+              "tx_packets": 128,
+              "rx_packets": 14
+            },
+            "bridge": {
+              "from_s": 37.811282,
+              "to_s": 47.812299,
+              "tx_packets": 4,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 37.811282,
+              "to_s": 47.812299,
+              "tx_packets": 110,
+              "rx_packets": 210
+            },
+            "host2": {
+              "from_s": 37.811282,
+              "to_s": 47.812299,
+              "tx_packets": 208,
+              "rx_packets": 108
+            },
+            "lo": {
+              "from_s": 37.811282,
+              "to_s": 47.812299,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 37.811282,
+              "to_s": 47.812299,
+              "tx_packets": 95,
+              "rx_packets": 67
+            },
+            "peer-bond": {
+              "from_s": 37.811282,
+              "to_s": 47.812299,
+              "tx_packets": 129,
+              "rx_packets": 15
+            }
+          },
+          "ether6 loses every frame, 40 to 50 s": {
+            "ether1": {
+              "from_s": 47.812299,
+              "to_s": 57.813342,
+              "tx_packets": 91,
+              "rx_packets": 67
+            },
+            "ether2": {
+              "from_s": 47.812299,
+              "to_s": 57.813342,
+              "tx_packets": 1,
+              "rx_packets": 0
+            },
+            "ether3": {
+              "from_s": 47.812299,
+              "to_s": 57.813342,
+              "tx_packets": 167,
+              "rx_packets": 261
+            },
+            "ether4": {
+              "from_s": 47.812299,
+              "to_s": 57.813342,
+              "tx_packets": 258,
+              "rx_packets": 105
+            },
+            "ether5": {
+              "from_s": 47.812299,
+              "to_s": 57.813342,
+              "tx_packets": 153,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": 47.812299,
+              "to_s": 57.813342,
+              "tx_packets": 184,
+              "rx_packets": 67
+            },
+            "bridge": {
+              "from_s": 47.812299,
+              "to_s": 57.813342,
+              "tx_packets": 2,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 47.812299,
+              "to_s": 57.813342,
+              "tx_packets": 167,
+              "rx_packets": 261
+            },
+            "host2": {
+              "from_s": 47.812299,
+              "to_s": 57.813342,
+              "tx_packets": 258,
+              "rx_packets": 105
+            },
+            "lo": {
+              "from_s": 47.812299,
+              "to_s": 57.813342,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 47.812299,
+              "to_s": 57.813342,
+              "tx_packets": 92,
+              "rx_packets": 68
+            },
+            "peer-bond": {
+              "from_s": 47.812299,
+              "to_s": 57.813342,
+              "tx_packets": 185,
+              "rx_packets": 67
+            }
+          },
+          "ether6 loses every frame, 50 to 60 s": {
+            "ether1": {
+              "from_s": 57.813342,
+              "to_s": 67.814291,
+              "tx_packets": 98,
+              "rx_packets": 68
+            },
+            "ether2": {
+              "from_s": 57.813342,
+              "to_s": 67.814291,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "ether3": {
+              "from_s": 57.813342,
+              "to_s": 67.814291,
+              "tx_packets": 149,
+              "rx_packets": 247
+            },
+            "ether4": {
+              "from_s": 57.813342,
+              "to_s": 67.814291,
+              "tx_packets": 235,
+              "rx_packets": 107
+            },
+            "ether5": {
+              "from_s": 57.813342,
+              "to_s": 67.814291,
+              "tx_packets": 129,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": 57.813342,
+              "to_s": 67.814291,
+              "tx_packets": 168,
+              "rx_packets": 53
+            },
+            "bridge": {
+              "from_s": 57.813342,
+              "to_s": 67.814291,
+              "tx_packets": 4,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 57.813342,
+              "to_s": 67.814291,
+              "tx_packets": 149,
+              "rx_packets": 247
+            },
+            "host2": {
+              "from_s": 57.813342,
+              "to_s": 67.814291,
+              "tx_packets": 235,
+              "rx_packets": 107
+            },
+            "lo": {
+              "from_s": 57.813342,
+              "to_s": 67.814291,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 57.813342,
+              "to_s": 67.814291,
+              "tx_packets": 98,
+              "rx_packets": 68
+            },
+            "peer-bond": {
+              "from_s": 57.813342,
+              "to_s": 67.814291,
+              "tx_packets": 168,
+              "rx_packets": 53
+            }
+          },
+          "ether6 loses every frame, 60 to 70 s": {
+            "ether1": {
+              "from_s": 67.814291,
+              "to_s": 77.815352,
+              "tx_packets": 94,
+              "rx_packets": 66
+            },
+            "ether2": {
+              "from_s": 67.814291,
+              "to_s": 77.815352,
+              "tx_packets": 1,
+              "rx_packets": 9
+            },
+            "ether3": {
+              "from_s": 67.814291,
+              "to_s": 77.815352,
+              "tx_packets": 118,
+              "rx_packets": 214
+            },
+            "ether4": {
+              "from_s": 67.814291,
+              "to_s": 77.815352,
+              "tx_packets": 207,
+              "rx_packets": 107
+            },
+            "ether5": {
+              "from_s": 67.814291,
+              "to_s": 77.815352,
+              "tx_packets": 101,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": 67.814291,
+              "to_s": 77.815352,
+              "tx_packets": 138,
+              "rx_packets": 17
+            },
+            "bridge": {
+              "from_s": 67.814291,
+              "to_s": 77.815352,
+              "tx_packets": 4,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 67.814291,
+              "to_s": 77.815352,
+              "tx_packets": 118,
+              "rx_packets": 214
+            },
+            "host2": {
+              "from_s": 67.814291,
+              "to_s": 77.815352,
+              "tx_packets": 207,
+              "rx_packets": 107
+            },
+            "lo": {
+              "from_s": 67.814291,
+              "to_s": 77.815352,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 67.814291,
+              "to_s": 77.815352,
+              "tx_packets": 94,
+              "rx_packets": 66
+            },
+            "peer-bond": {
+              "from_s": 67.814291,
+              "to_s": 77.815352,
+              "tx_packets": 139,
+              "rx_packets": 26
+            }
+          },
+          "ether6 loses every frame, 70 to 80 s": {
+            "ether1": {
+              "from_s": 77.815352,
+              "to_s": 87.816279,
+              "tx_packets": 96,
+              "rx_packets": 68
+            },
+            "ether2": {
+              "from_s": 77.815352,
+              "to_s": 87.816279,
+              "tx_packets": 219,
+              "rx_packets": 31
+            },
+            "ether3": {
+              "from_s": 77.815352,
+              "to_s": 87.816279,
+              "tx_packets": 112,
+              "rx_packets": 294
+            },
+            "ether4": {
+              "from_s": 77.815352,
+              "to_s": 87.816279,
+              "tx_packets": 116,
+              "rx_packets": 106
+            },
+            "ether5": {
+              "from_s": 77.815352,
+              "to_s": 87.816279,
+              "tx_packets": 12,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": 77.815352,
+              "to_s": 87.816279,
+              "tx_packets": 1,
+              "rx_packets": 0
+            },
+            "bridge": {
+              "from_s": 77.815352,
+              "to_s": 87.816279,
+              "tx_packets": 2,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 77.815352,
+              "to_s": 87.816279,
+              "tx_packets": 112,
+              "rx_packets": 294
+            },
+            "host2": {
+              "from_s": 77.815352,
+              "to_s": 87.816279,
+              "tx_packets": 116,
+              "rx_packets": 106
+            },
+            "lo": {
+              "from_s": 77.815352,
+              "to_s": 87.816279,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 77.815352,
+              "to_s": 87.816279,
+              "tx_packets": 98,
+              "rx_packets": 70
+            },
+            "peer-bond": {
+              "from_s": 77.815352,
+              "to_s": 87.816279,
+              "tx_packets": 220,
+              "rx_packets": 31
+            }
+          },
+          "ether6 loses every frame, 80 to 90 s": {
+            "ether1": {
+              "from_s": 87.816279,
+              "to_s": 97.817229,
+              "tx_packets": 91,
+              "rx_packets": 69
+            },
+            "ether2": {
+              "from_s": 87.816279,
+              "to_s": 97.817229,
+              "tx_packets": 216,
+              "rx_packets": 24
+            },
+            "ether3": {
+              "from_s": 87.816279,
+              "to_s": 97.817229,
+              "tx_packets": 105,
+              "rx_packets": 298
+            },
+            "ether4": {
+              "from_s": 87.816279,
+              "to_s": 97.817229,
+              "tx_packets": 105,
+              "rx_packets": 106
+            },
+            "ether5": {
+              "from_s": 87.816279,
+              "to_s": 97.817229,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": 87.816279,
+              "to_s": 97.817229,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "bridge": {
+              "from_s": 87.816279,
+              "to_s": 97.817229,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 87.816279,
+              "to_s": 97.817229,
+              "tx_packets": 105,
+              "rx_packets": 298
+            },
+            "host2": {
+              "from_s": 87.816279,
+              "to_s": 97.817229,
+              "tx_packets": 105,
+              "rx_packets": 106
+            },
+            "lo": {
+              "from_s": 87.816279,
+              "to_s": 97.817229,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 87.816279,
+              "to_s": 97.817229,
+              "tx_packets": 91,
+              "rx_packets": 69
+            },
+            "peer-bond": {
+              "from_s": 87.816279,
+              "to_s": 97.817229,
+              "tx_packets": 216,
+              "rx_packets": 24
+            }
+          },
+          "ether6 loses every frame, 90 to 100 s": {
+            "ether1": {
+              "from_s": 97.817229,
+              "to_s": 107.818208,
+              "tx_packets": 94,
+              "rx_packets": 68
+            },
+            "ether2": {
+              "from_s": 97.817229,
+              "to_s": 107.818208,
+              "tx_packets": 217,
+              "rx_packets": 25
+            },
+            "ether3": {
+              "from_s": 97.817229,
+              "to_s": 107.818208,
+              "tx_packets": 105,
+              "rx_packets": 298
+            },
+            "ether4": {
+              "from_s": 97.817229,
+              "to_s": 107.818208,
+              "tx_packets": 105,
+              "rx_packets": 106
+            },
+            "ether5": {
+              "from_s": 97.817229,
+              "to_s": 107.818208,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": 97.817229,
+              "to_s": 107.818208,
+              "tx_packets": 1,
+              "rx_packets": 0
+            },
+            "bridge": {
+              "from_s": 97.817229,
+              "to_s": 107.818208,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 97.817229,
+              "to_s": 107.818208,
+              "tx_packets": 105,
+              "rx_packets": 298
+            },
+            "host2": {
+              "from_s": 97.817229,
+              "to_s": 107.818208,
+              "tx_packets": 105,
+              "rx_packets": 106
+            },
+            "lo": {
+              "from_s": 97.817229,
+              "to_s": 107.818208,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 97.817229,
+              "to_s": 107.818208,
+              "tx_packets": 94,
+              "rx_packets": 68
+            },
+            "peer-bond": {
+              "from_s": 97.817229,
+              "to_s": 107.818208,
+              "tx_packets": 218,
+              "rx_packets": 25
+            }
+          },
+          "ether6 loses every frame, 100 to 110 s": {
+            "ether1": {
+              "from_s": 107.818208,
+              "to_s": 117.819285,
+              "tx_packets": 93,
+              "rx_packets": 67
+            },
+            "ether2": {
+              "from_s": 107.818208,
+              "to_s": 117.819285,
+              "tx_packets": 219,
+              "rx_packets": 26
+            },
+            "ether3": {
+              "from_s": 107.818208,
+              "to_s": 117.819285,
+              "tx_packets": 110,
+              "rx_packets": 298
+            },
+            "ether4": {
+              "from_s": 107.818208,
+              "to_s": 117.819285,
+              "tx_packets": 110,
+              "rx_packets": 105
+            },
+            "ether5": {
+              "from_s": 107.818208,
+              "to_s": 117.819285,
+              "tx_packets": 5,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": 107.818208,
+              "to_s": 117.819285,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "bridge": {
+              "from_s": 107.818208,
+              "to_s": 117.819285,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 107.818208,
+              "to_s": 117.819285,
+              "tx_packets": 110,
+              "rx_packets": 298
+            },
+            "host2": {
+              "from_s": 107.818208,
+              "to_s": 117.819285,
+              "tx_packets": 110,
+              "rx_packets": 105
+            },
+            "lo": {
+              "from_s": 107.818208,
+              "to_s": 117.819285,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 107.818208,
+              "to_s": 117.819285,
+              "tx_packets": 95,
+              "rx_packets": 69
+            },
+            "peer-bond": {
+              "from_s": 107.818208,
+              "to_s": 117.819285,
+              "tx_packets": 220,
+              "rx_packets": 27
+            }
+          },
+          "ether6 loses every frame, 110 to 120 s": {
+            "ether1": {
+              "from_s": 117.819285,
+              "to_s": 127.820289,
+              "tx_packets": 94,
+              "rx_packets": 64
+            },
+            "ether2": {
+              "from_s": 117.819285,
+              "to_s": 127.820289,
+              "tx_packets": 216,
+              "rx_packets": 24
+            },
+            "ether3": {
+              "from_s": 117.819285,
+              "to_s": 127.820289,
+              "tx_packets": 105,
+              "rx_packets": 298
+            },
+            "ether4": {
+              "from_s": 117.819285,
+              "to_s": 127.820289,
+              "tx_packets": 105,
+              "rx_packets": 106
+            },
+            "ether5": {
+              "from_s": 117.819285,
+              "to_s": 127.820289,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": 117.819285,
+              "to_s": 127.820289,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "bridge": {
+              "from_s": 117.819285,
+              "to_s": 127.820289,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 117.819285,
+              "to_s": 127.820289,
+              "tx_packets": 105,
+              "rx_packets": 298
+            },
+            "host2": {
+              "from_s": 117.819285,
+              "to_s": 127.820289,
+              "tx_packets": 105,
+              "rx_packets": 106
+            },
+            "lo": {
+              "from_s": 117.819285,
+              "to_s": 127.820289,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 117.819285,
+              "to_s": 127.820289,
+              "tx_packets": 94,
+              "rx_packets": 64
+            },
+            "peer-bond": {
+              "from_s": 117.819285,
+              "to_s": 127.820289,
+              "tx_packets": 216,
+              "rx_packets": 24
+            }
+          },
+          "ether6 loss cleared": {
+            "ether1": {
+              "from_s": 127.820289,
+              "to_s": 145.822051,
+              "tx_packets": 1251,
+              "rx_packets": 969
+            },
+            "ether2": {
+              "from_s": 127.820289,
+              "to_s": 145.822051,
+              "tx_packets": 289,
+              "rx_packets": 38
+            },
+            "ether3": {
+              "from_s": 127.820289,
+              "to_s": 145.822051,
+              "tx_packets": 196,
+              "rx_packets": 538
+            },
+            "ether4": {
+              "from_s": 127.820289,
+              "to_s": 145.822051,
+              "tx_packets": 196,
+              "rx_packets": 191
+            },
+            "ether5": {
+              "from_s": 127.820289,
+              "to_s": 145.822051,
+              "tx_packets": 5,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": 127.820289,
+              "to_s": 145.822051,
+              "tx_packets": 109,
+              "rx_packets": 13
+            },
+            "bridge": {
+              "from_s": 127.820289,
+              "to_s": 145.822051,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 127.820289,
+              "to_s": 145.822051,
+              "tx_packets": 196,
+              "rx_packets": 538
+            },
+            "host2": {
+              "from_s": 127.820289,
+              "to_s": 145.822051,
+              "tx_packets": 196,
+              "rx_packets": 191
+            },
+            "lo": {
+              "from_s": 127.820289,
+              "to_s": 145.822051,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 127.820289,
+              "to_s": 145.822051,
+              "tx_packets": 1253,
+              "rx_packets": 970
+            },
+            "peer-bond": {
+              "from_s": 127.820289,
+              "to_s": 145.822051,
+              "tx_packets": 398,
+              "rx_packets": 51
+            }
+          },
+          "Peer bond recovery": {
+            "ether1": {
+              "from_s": 145.822051,
+              "to_s": 148.822383,
+              "tx_packets": 31,
+              "rx_packets": 20
+            },
+            "ether2": {
+              "from_s": 145.822051,
+              "to_s": 148.822383,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "ether3": {
+              "from_s": 145.822051,
+              "to_s": 148.822383,
+              "tx_packets": 30,
+              "rx_packets": 88
+            },
+            "ether4": {
+              "from_s": 145.822051,
+              "to_s": 148.822383,
+              "tx_packets": 30,
+              "rx_packets": 31
+            },
+            "ether5": {
+              "from_s": 145.822051,
+              "to_s": 148.822383,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "ether6": {
+              "from_s": 145.822051,
+              "to_s": 148.822383,
+              "tx_packets": 65,
+              "rx_packets": 8
+            },
+            "bridge": {
+              "from_s": 145.822051,
+              "to_s": 148.822383,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 145.822051,
+              "to_s": 148.822383,
+              "tx_packets": 30,
+              "rx_packets": 88
+            },
+            "host2": {
+              "from_s": 145.822051,
+              "to_s": 148.822383,
+              "tx_packets": 30,
+              "rx_packets": 31
+            },
+            "lo": {
+              "from_s": 145.822051,
+              "to_s": 148.822383,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 145.822051,
+              "to_s": 148.822383,
+              "tx_packets": 31,
+              "rx_packets": 20
+            },
+            "peer-bond": {
+              "from_s": 145.822051,
+              "to_s": 148.822383,
+              "tx_packets": 65,
+              "rx_packets": 8
+            }
+          }
+        }
+      },
+      "switch2": {
+        "samples": 150,
+        "unreachable": 0,
+        "max_sample_interval_s": 1.000205,
+        "changes": [
+          {
+            "time_s": -0.191995,
+            "detail": "mlag-state connected, mlag-active-role secondary"
+          },
+          {
+            "time_s": 22.810074,
+            "detail": "mlag-state connecting, mlag-active-role \u2014"
+          },
+          {
+            "time_s": 78.815735,
+            "detail": "mlag-state connected, mlag-active-role secondary"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "ether1": {
+              "from_s": -0.191995,
+              "to_s": 3.808359,
+              "tx_packets": 151,
+              "rx_packets": 120
+            },
+            "ether2": {
+              "from_s": -0.191995,
+              "to_s": 3.808359,
+              "tx_packets": 0,
+              "rx_packets": 2
+            },
+            "ether3": {
+              "from_s": -0.191995,
+              "to_s": 3.808359,
+              "tx_packets": 67,
+              "rx_packets": 11
+            },
+            "ether4": {
+              "from_s": -0.191995,
+              "to_s": 3.808359,
+              "tx_packets": 9,
+              "rx_packets": 11
+            },
+            "ether5": {
+              "from_s": -0.191995,
+              "to_s": 3.808359,
+              "tx_packets": 59,
+              "rx_packets": 58
+            },
+            "ether6": {
+              "from_s": -0.191995,
+              "to_s": 3.808359,
+              "tx_packets": 23,
+              "rx_packets": 78
+            },
+            "bridge": {
+              "from_s": -0.191995,
+              "to_s": 3.808359,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": -0.191995,
+              "to_s": 3.808359,
+              "tx_packets": 67,
+              "rx_packets": 11
+            },
+            "host2": {
+              "from_s": -0.191995,
+              "to_s": 3.808359,
+              "tx_packets": 9,
+              "rx_packets": 11
+            },
+            "lo": {
+              "from_s": -0.191995,
+              "to_s": 3.808359,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": -0.191995,
+              "to_s": 3.808359,
+              "tx_packets": 151,
+              "rx_packets": 120
+            },
+            "peer-bond": {
+              "from_s": -0.191995,
+              "to_s": 3.808359,
+              "tx_packets": 23,
+              "rx_packets": 80
+            }
+          },
+          "Both peer bond members forwarding": {
+            "ether1": {
+              "from_s": 3.808359,
+              "to_s": 7.808726,
+              "tx_packets": 37,
+              "rx_packets": 28
+            },
+            "ether2": {
+              "from_s": 3.808359,
+              "to_s": 7.808726,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "ether3": {
+              "from_s": 3.808359,
+              "to_s": 7.808726,
+              "tx_packets": 81,
+              "rx_packets": 4
+            },
+            "ether4": {
+              "from_s": 3.808359,
+              "to_s": 7.808726,
+              "tx_packets": 5,
+              "rx_packets": 4
+            },
+            "ether5": {
+              "from_s": 3.808359,
+              "to_s": 7.808726,
+              "tx_packets": 76,
+              "rx_packets": 76
+            },
+            "ether6": {
+              "from_s": 3.808359,
+              "to_s": 7.808726,
+              "tx_packets": 8,
+              "rx_packets": 84
+            },
+            "bridge": {
+              "from_s": 3.808359,
+              "to_s": 7.808726,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 3.808359,
+              "to_s": 7.808726,
+              "tx_packets": 81,
+              "rx_packets": 4
+            },
+            "host2": {
+              "from_s": 3.808359,
+              "to_s": 7.808726,
+              "tx_packets": 5,
+              "rx_packets": 4
+            },
+            "lo": {
+              "from_s": 3.808359,
+              "to_s": 7.808726,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 3.808359,
+              "to_s": 7.808726,
+              "tx_packets": 36,
+              "rx_packets": 27
+            },
+            "peer-bond": {
+              "from_s": 3.808359,
+              "to_s": 7.808726,
+              "tx_packets": 8,
+              "rx_packets": 84
+            }
+          },
+          "ether6 loses every frame, 0 to 10 s": {
+            "ether1": {
+              "from_s": 7.808726,
+              "to_s": 17.80956,
+              "tx_packets": 92,
+              "rx_packets": 64
+            },
+            "ether2": {
+              "from_s": 7.808726,
+              "to_s": 17.80956,
+              "tx_packets": 2,
+              "rx_packets": 2
+            },
+            "ether3": {
+              "from_s": 7.808726,
+              "to_s": 17.80956,
+              "tx_packets": 118,
+              "rx_packets": 10
+            },
+            "ether4": {
+              "from_s": 7.808726,
+              "to_s": 17.80956,
+              "tx_packets": 10,
+              "rx_packets": 10
+            },
+            "ether5": {
+              "from_s": 7.808726,
+              "to_s": 17.80956,
+              "tx_packets": 25,
+              "rx_packets": 109
+            },
+            "ether6": {
+              "from_s": 7.808726,
+              "to_s": 17.80956,
+              "tx_packets": 19,
+              "rx_packets": 28
+            },
+            "bridge": {
+              "from_s": 7.808726,
+              "to_s": 17.80956,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 7.808726,
+              "to_s": 17.80956,
+              "tx_packets": 129,
+              "rx_packets": 11
+            },
+            "host2": {
+              "from_s": 7.808726,
+              "to_s": 17.80956,
+              "tx_packets": 11,
+              "rx_packets": 11
+            },
+            "lo": {
+              "from_s": 7.808726,
+              "to_s": 17.80956,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 7.808726,
+              "to_s": 17.80956,
+              "tx_packets": 101,
+              "rx_packets": 71
+            },
+            "peer-bond": {
+              "from_s": 7.808726,
+              "to_s": 17.80956,
+              "tx_packets": 25,
+              "rx_packets": 30
+            }
+          },
+          "ether6 loses every frame, 10 to 20 s": {
+            "ether1": {
+              "from_s": 17.80956,
+              "to_s": 27.810592,
+              "tx_packets": 121,
+              "rx_packets": 88
+            },
+            "ether2": {
+              "from_s": 17.80956,
+              "to_s": 27.810592,
+              "tx_packets": 4,
+              "rx_packets": 4
+            },
+            "ether3": {
+              "from_s": 17.80956,
+              "to_s": 27.810592,
+              "tx_packets": 70,
+              "rx_packets": 12
+            },
+            "ether4": {
+              "from_s": 17.80956,
+              "to_s": 27.810592,
+              "tx_packets": 15,
+              "rx_packets": 12
+            },
+            "ether5": {
+              "from_s": 17.80956,
+              "to_s": 27.810592,
+              "tx_packets": 5,
+              "rx_packets": 106
+            },
+            "ether6": {
+              "from_s": 17.80956,
+              "to_s": 27.810592,
+              "tx_packets": 27,
+              "rx_packets": 0
+            },
+            "bridge": {
+              "from_s": 17.80956,
+              "to_s": 27.810592,
+              "tx_packets": 2,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 17.80956,
+              "to_s": 27.810592,
+              "tx_packets": 59,
+              "rx_packets": 11
+            },
+            "host2": {
+              "from_s": 17.80956,
+              "to_s": 27.810592,
+              "tx_packets": 14,
+              "rx_packets": 11
+            },
+            "lo": {
+              "from_s": 17.80956,
+              "to_s": 27.810592,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 17.80956,
+              "to_s": 27.810592,
+              "tx_packets": 113,
+              "rx_packets": 82
+            },
+            "peer-bond": {
+              "from_s": 17.80956,
+              "to_s": 27.810592,
+              "tx_packets": 27,
+              "rx_packets": 4
+            }
+          },
+          "ether6 loses every frame, 20 to 30 s": {
+            "ether1": {
+              "from_s": 27.810592,
+              "to_s": 37.811602,
+              "tx_packets": 92,
+              "rx_packets": 63
+            },
+            "ether2": {
+              "from_s": 27.810592,
+              "to_s": 37.811602,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "ether3": {
+              "from_s": 27.810592,
+              "to_s": 37.811602,
+              "tx_packets": 9,
+              "rx_packets": 9
+            },
+            "ether4": {
+              "from_s": 27.810592,
+              "to_s": 37.811602,
+              "tx_packets": 9,
+              "rx_packets": 9
+            },
+            "ether5": {
+              "from_s": 27.810592,
+              "to_s": 37.811602,
+              "tx_packets": 0,
+              "rx_packets": 96
+            },
+            "ether6": {
+              "from_s": 27.810592,
+              "to_s": 37.811602,
+              "tx_packets": 10,
+              "rx_packets": 0
+            },
+            "bridge": {
+              "from_s": 27.810592,
+              "to_s": 37.811602,
+              "tx_packets": 4,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 27.810592,
+              "to_s": 37.811602,
+              "tx_packets": 9,
+              "rx_packets": 9
+            },
+            "host2": {
+              "from_s": 27.810592,
+              "to_s": 37.811602,
+              "tx_packets": 9,
+              "rx_packets": 9
+            },
+            "lo": {
+              "from_s": 27.810592,
+              "to_s": 37.811602,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 27.810592,
+              "to_s": 37.811602,
+              "tx_packets": 92,
+              "rx_packets": 62
+            },
+            "peer-bond": {
+              "from_s": 27.810592,
+              "to_s": 37.811602,
+              "tx_packets": 10,
+              "rx_packets": 0
+            }
+          },
+          "ether6 loses every frame, 30 to 40 s": {
+            "ether1": {
+              "from_s": 37.811602,
+              "to_s": 47.812613,
+              "tx_packets": 92,
+              "rx_packets": 62
+            },
+            "ether2": {
+              "from_s": 37.811602,
+              "to_s": 47.812613,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "ether3": {
+              "from_s": 37.811602,
+              "to_s": 47.812613,
+              "tx_packets": 9,
+              "rx_packets": 10
+            },
+            "ether4": {
+              "from_s": 37.811602,
+              "to_s": 47.812613,
+              "tx_packets": 9,
+              "rx_packets": 10
+            },
+            "ether5": {
+              "from_s": 37.811602,
+              "to_s": 47.812613,
+              "tx_packets": 0,
+              "rx_packets": 73
+            },
+            "ether6": {
+              "from_s": 37.811602,
+              "to_s": 47.812613,
+              "tx_packets": 14,
+              "rx_packets": 0
+            },
+            "bridge": {
+              "from_s": 37.811602,
+              "to_s": 47.812613,
+              "tx_packets": 4,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 37.811602,
+              "to_s": 47.812613,
+              "tx_packets": 9,
+              "rx_packets": 10
+            },
+            "host2": {
+              "from_s": 37.811602,
+              "to_s": 47.812613,
+              "tx_packets": 9,
+              "rx_packets": 10
+            },
+            "lo": {
+              "from_s": 37.811602,
+              "to_s": 47.812613,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 37.811602,
+              "to_s": 47.812613,
+              "tx_packets": 92,
+              "rx_packets": 62
+            },
+            "peer-bond": {
+              "from_s": 37.811602,
+              "to_s": 47.812613,
+              "tx_packets": 15,
+              "rx_packets": 1
+            }
+          },
+          "ether6 loses every frame, 40 to 50 s": {
+            "ether1": {
+              "from_s": 47.812613,
+              "to_s": 57.813638,
+              "tx_packets": 95,
+              "rx_packets": 68
+            },
+            "ether2": {
+              "from_s": 47.812613,
+              "to_s": 57.813638,
+              "tx_packets": 0,
+              "rx_packets": 1
+            },
+            "ether3": {
+              "from_s": 47.812613,
+              "to_s": 57.813638,
+              "tx_packets": 9,
+              "rx_packets": 9
+            },
+            "ether4": {
+              "from_s": 47.812613,
+              "to_s": 57.813638,
+              "tx_packets": 9,
+              "rx_packets": 9
+            },
+            "ether5": {
+              "from_s": 47.812613,
+              "to_s": 57.813638,
+              "tx_packets": 6,
+              "rx_packets": 57
+            },
+            "ether6": {
+              "from_s": 47.812613,
+              "to_s": 57.813638,
+              "tx_packets": 67,
+              "rx_packets": 0
+            },
+            "bridge": {
+              "from_s": 47.812613,
+              "to_s": 57.813638,
+              "tx_packets": 2,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 47.812613,
+              "to_s": 57.813638,
+              "tx_packets": 9,
+              "rx_packets": 9
+            },
+            "host2": {
+              "from_s": 47.812613,
+              "to_s": 57.813638,
+              "tx_packets": 9,
+              "rx_packets": 9
+            },
+            "lo": {
+              "from_s": 47.812613,
+              "to_s": 57.813638,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 47.812613,
+              "to_s": 57.813638,
+              "tx_packets": 96,
+              "rx_packets": 69
+            },
+            "peer-bond": {
+              "from_s": 47.812613,
+              "to_s": 57.813638,
+              "tx_packets": 67,
+              "rx_packets": 1
+            }
+          },
+          "ether6 loses every frame, 50 to 60 s": {
+            "ether1": {
+              "from_s": 57.813638,
+              "to_s": 67.814649,
+              "tx_packets": 92,
+              "rx_packets": 65
+            },
+            "ether2": {
+              "from_s": 57.813638,
+              "to_s": 67.814649,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "ether3": {
+              "from_s": 57.813638,
+              "to_s": 67.814649,
+              "tx_packets": 9,
+              "rx_packets": 10
+            },
+            "ether4": {
+              "from_s": 57.813638,
+              "to_s": 67.814649,
+              "tx_packets": 9,
+              "rx_packets": 10
+            },
+            "ether5": {
+              "from_s": 57.813638,
+              "to_s": 67.814649,
+              "tx_packets": 0,
+              "rx_packets": 43
+            },
+            "ether6": {
+              "from_s": 57.813638,
+              "to_s": 67.814649,
+              "tx_packets": 53,
+              "rx_packets": 0
+            },
+            "bridge": {
+              "from_s": 57.813638,
+              "to_s": 67.814649,
+              "tx_packets": 4,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 57.813638,
+              "to_s": 67.814649,
+              "tx_packets": 9,
+              "rx_packets": 10
+            },
+            "host2": {
+              "from_s": 57.813638,
+              "to_s": 67.814649,
+              "tx_packets": 9,
+              "rx_packets": 10
+            },
+            "lo": {
+              "from_s": 57.813638,
+              "to_s": 67.814649,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 57.813638,
+              "to_s": 67.814649,
+              "tx_packets": 92,
+              "rx_packets": 65
+            },
+            "peer-bond": {
+              "from_s": 57.813638,
+              "to_s": 67.814649,
+              "tx_packets": 53,
+              "rx_packets": 0
+            }
+          },
+          "ether6 loses every frame, 60 to 70 s": {
+            "ether1": {
+              "from_s": 67.814649,
+              "to_s": 77.815623,
+              "tx_packets": 98,
+              "rx_packets": 68
+            },
+            "ether2": {
+              "from_s": 67.814649,
+              "to_s": 77.815623,
+              "tx_packets": 9,
+              "rx_packets": 1
+            },
+            "ether3": {
+              "from_s": 67.814649,
+              "to_s": 77.815623,
+              "tx_packets": 10,
+              "rx_packets": 10
+            },
+            "ether4": {
+              "from_s": 67.814649,
+              "to_s": 77.815623,
+              "tx_packets": 10,
+              "rx_packets": 10
+            },
+            "ether5": {
+              "from_s": 67.814649,
+              "to_s": 77.815623,
+              "tx_packets": 0,
+              "rx_packets": 11
+            },
+            "ether6": {
+              "from_s": 67.814649,
+              "to_s": 77.815623,
+              "tx_packets": 17,
+              "rx_packets": 0
+            },
+            "bridge": {
+              "from_s": 67.814649,
+              "to_s": 77.815623,
+              "tx_packets": 4,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 67.814649,
+              "to_s": 77.815623,
+              "tx_packets": 10,
+              "rx_packets": 10
+            },
+            "host2": {
+              "from_s": 67.814649,
+              "to_s": 77.815623,
+              "tx_packets": 10,
+              "rx_packets": 10
+            },
+            "lo": {
+              "from_s": 67.814649,
+              "to_s": 77.815623,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 67.814649,
+              "to_s": 77.815623,
+              "tx_packets": 97,
+              "rx_packets": 67
+            },
+            "peer-bond": {
+              "from_s": 67.814649,
+              "to_s": 77.815623,
+              "tx_packets": 26,
+              "rx_packets": 1
+            }
+          },
+          "ether6 loses every frame, 70 to 80 s": {
+            "ether1": {
+              "from_s": 77.815623,
+              "to_s": 87.816598,
+              "tx_packets": 86,
+              "rx_packets": 63
+            },
+            "ether2": {
+              "from_s": 77.815623,
+              "to_s": 87.816598,
+              "tx_packets": 31,
+              "rx_packets": 219
+            },
+            "ether3": {
+              "from_s": 77.815623,
+              "to_s": 87.816598,
+              "tx_packets": 201,
+              "rx_packets": 12
+            },
+            "ether4": {
+              "from_s": 77.815623,
+              "to_s": 87.816598,
+              "tx_packets": 12,
+              "rx_packets": 11
+            },
+            "ether5": {
+              "from_s": 77.815623,
+              "to_s": 87.816598,
+              "tx_packets": 196,
+              "rx_packets": 190
+            },
+            "ether6": {
+              "from_s": 77.815623,
+              "to_s": 87.816598,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "bridge": {
+              "from_s": 77.815623,
+              "to_s": 87.816598,
+              "tx_packets": 2,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 77.815623,
+              "to_s": 87.816598,
+              "tx_packets": 201,
+              "rx_packets": 12
+            },
+            "host2": {
+              "from_s": 77.815623,
+              "to_s": 87.816598,
+              "tx_packets": 12,
+              "rx_packets": 11
+            },
+            "lo": {
+              "from_s": 77.815623,
+              "to_s": 87.816598,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 77.815623,
+              "to_s": 87.816598,
+              "tx_packets": 88,
+              "rx_packets": 65
+            },
+            "peer-bond": {
+              "from_s": 77.815623,
+              "to_s": 87.816598,
+              "tx_packets": 31,
+              "rx_packets": 219
+            }
+          },
+          "ether6 loses every frame, 80 to 90 s": {
+            "ether1": {
+              "from_s": 87.816598,
+              "to_s": 97.817537,
+              "tx_packets": 98,
+              "rx_packets": 68
+            },
+            "ether2": {
+              "from_s": 87.816598,
+              "to_s": 97.817537,
+              "tx_packets": 24,
+              "rx_packets": 216
+            },
+            "ether3": {
+              "from_s": 87.816598,
+              "to_s": 97.817537,
+              "tx_packets": 202,
+              "rx_packets": 11
+            },
+            "ether4": {
+              "from_s": 87.816598,
+              "to_s": 97.817537,
+              "tx_packets": 9,
+              "rx_packets": 10
+            },
+            "ether5": {
+              "from_s": 87.816598,
+              "to_s": 97.817537,
+              "tx_packets": 193,
+              "rx_packets": 193
+            },
+            "ether6": {
+              "from_s": 87.816598,
+              "to_s": 97.817537,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "bridge": {
+              "from_s": 87.816598,
+              "to_s": 97.817537,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 87.816598,
+              "to_s": 97.817537,
+              "tx_packets": 202,
+              "rx_packets": 11
+            },
+            "host2": {
+              "from_s": 87.816598,
+              "to_s": 97.817537,
+              "tx_packets": 9,
+              "rx_packets": 10
+            },
+            "lo": {
+              "from_s": 87.816598,
+              "to_s": 97.817537,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 87.816598,
+              "to_s": 97.817537,
+              "tx_packets": 98,
+              "rx_packets": 68
+            },
+            "peer-bond": {
+              "from_s": 87.816598,
+              "to_s": 97.817537,
+              "tx_packets": 24,
+              "rx_packets": 216
+            }
+          },
+          "ether6 loses every frame, 90 to 100 s": {
+            "ether1": {
+              "from_s": 97.817537,
+              "to_s": 107.818596,
+              "tx_packets": 90,
+              "rx_packets": 59
+            },
+            "ether2": {
+              "from_s": 97.817537,
+              "to_s": 107.818596,
+              "tx_packets": 25,
+              "rx_packets": 217
+            },
+            "ether3": {
+              "from_s": 97.817537,
+              "to_s": 107.818596,
+              "tx_packets": 202,
+              "rx_packets": 11
+            },
+            "ether4": {
+              "from_s": 97.817537,
+              "to_s": 107.818596,
+              "tx_packets": 10,
+              "rx_packets": 11
+            },
+            "ether5": {
+              "from_s": 97.817537,
+              "to_s": 107.818596,
+              "tx_packets": 192,
+              "rx_packets": 192
+            },
+            "ether6": {
+              "from_s": 97.817537,
+              "to_s": 107.818596,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "bridge": {
+              "from_s": 97.817537,
+              "to_s": 107.818596,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 97.817537,
+              "to_s": 107.818596,
+              "tx_packets": 202,
+              "rx_packets": 11
+            },
+            "host2": {
+              "from_s": 97.817537,
+              "to_s": 107.818596,
+              "tx_packets": 10,
+              "rx_packets": 11
+            },
+            "lo": {
+              "from_s": 97.817537,
+              "to_s": 107.818596,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 97.817537,
+              "to_s": 107.818596,
+              "tx_packets": 90,
+              "rx_packets": 59
+            },
+            "peer-bond": {
+              "from_s": 97.817537,
+              "to_s": 107.818596,
+              "tx_packets": 25,
+              "rx_packets": 217
+            }
+          },
+          "ether6 loses every frame, 100 to 110 s": {
+            "ether1": {
+              "from_s": 107.818596,
+              "to_s": 117.819566,
+              "tx_packets": 95,
+              "rx_packets": 66
+            },
+            "ether2": {
+              "from_s": 107.818596,
+              "to_s": 117.819566,
+              "tx_packets": 26,
+              "rx_packets": 219
+            },
+            "ether3": {
+              "from_s": 107.818596,
+              "to_s": 117.819566,
+              "tx_packets": 207,
+              "rx_packets": 9
+            },
+            "ether4": {
+              "from_s": 107.818596,
+              "to_s": 117.819566,
+              "tx_packets": 14,
+              "rx_packets": 9
+            },
+            "ether5": {
+              "from_s": 107.818596,
+              "to_s": 117.819566,
+              "tx_packets": 198,
+              "rx_packets": 193
+            },
+            "ether6": {
+              "from_s": 107.818596,
+              "to_s": 117.819566,
+              "tx_packets": 1,
+              "rx_packets": 0
+            },
+            "bridge": {
+              "from_s": 107.818596,
+              "to_s": 117.819566,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 107.818596,
+              "to_s": 117.819566,
+              "tx_packets": 207,
+              "rx_packets": 9
+            },
+            "host2": {
+              "from_s": 107.818596,
+              "to_s": 117.819566,
+              "tx_packets": 14,
+              "rx_packets": 9
+            },
+            "lo": {
+              "from_s": 107.818596,
+              "to_s": 117.819566,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 107.818596,
+              "to_s": 117.819566,
+              "tx_packets": 97,
+              "rx_packets": 68
+            },
+            "peer-bond": {
+              "from_s": 107.818596,
+              "to_s": 117.819566,
+              "tx_packets": 27,
+              "rx_packets": 219
+            }
+          },
+          "ether6 loses every frame, 110 to 120 s": {
+            "ether1": {
+              "from_s": 117.819566,
+              "to_s": 127.820557,
+              "tx_packets": 90,
+              "rx_packets": 67
+            },
+            "ether2": {
+              "from_s": 117.819566,
+              "to_s": 127.820557,
+              "tx_packets": 24,
+              "rx_packets": 217
+            },
+            "ether3": {
+              "from_s": 117.819566,
+              "to_s": 127.820557,
+              "tx_packets": 203,
+              "rx_packets": 11
+            },
+            "ether4": {
+              "from_s": 117.819566,
+              "to_s": 127.820557,
+              "tx_packets": 9,
+              "rx_packets": 10
+            },
+            "ether5": {
+              "from_s": 117.819566,
+              "to_s": 127.820557,
+              "tx_packets": 194,
+              "rx_packets": 194
+            },
+            "ether6": {
+              "from_s": 117.819566,
+              "to_s": 127.820557,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "bridge": {
+              "from_s": 117.819566,
+              "to_s": 127.820557,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 117.819566,
+              "to_s": 127.820557,
+              "tx_packets": 203,
+              "rx_packets": 11
+            },
+            "host2": {
+              "from_s": 117.819566,
+              "to_s": 127.820557,
+              "tx_packets": 9,
+              "rx_packets": 10
+            },
+            "lo": {
+              "from_s": 117.819566,
+              "to_s": 127.820557,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 117.819566,
+              "to_s": 127.820557,
+              "tx_packets": 90,
+              "rx_packets": 67
+            },
+            "peer-bond": {
+              "from_s": 117.819566,
+              "to_s": 127.820557,
+              "tx_packets": 24,
+              "rx_packets": 217
+            }
+          },
+          "ether6 loss cleared": {
+            "ether1": {
+              "from_s": 127.820557,
+              "to_s": 145.822367,
+              "tx_packets": 1247,
+              "rx_packets": 963
+            },
+            "ether2": {
+              "from_s": 127.820557,
+              "to_s": 145.822367,
+              "tx_packets": 38,
+              "rx_packets": 288
+            },
+            "ether3": {
+              "from_s": 127.820557,
+              "to_s": 145.822367,
+              "tx_packets": 371,
+              "rx_packets": 20
+            },
+            "ether4": {
+              "from_s": 127.820557,
+              "to_s": 145.822367,
+              "tx_packets": 24,
+              "rx_packets": 19
+            },
+            "ether5": {
+              "from_s": 127.820557,
+              "to_s": 145.822367,
+              "tx_packets": 352,
+              "rx_packets": 347
+            },
+            "ether6": {
+              "from_s": 127.820557,
+              "to_s": 145.822367,
+              "tx_packets": 13,
+              "rx_packets": 109
+            },
+            "bridge": {
+              "from_s": 127.820557,
+              "to_s": 145.822367,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 127.820557,
+              "to_s": 145.822367,
+              "tx_packets": 371,
+              "rx_packets": 20
+            },
+            "host2": {
+              "from_s": 127.820557,
+              "to_s": 145.822367,
+              "tx_packets": 24,
+              "rx_packets": 19
+            },
+            "lo": {
+              "from_s": 127.820557,
+              "to_s": 145.822367,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 127.820557,
+              "to_s": 145.822367,
+              "tx_packets": 1249,
+              "rx_packets": 965
+            },
+            "peer-bond": {
+              "from_s": 127.820557,
+              "to_s": 145.822367,
+              "tx_packets": 51,
+              "rx_packets": 397
+            }
+          },
+          "Peer bond recovery": {
+            "ether1": {
+              "from_s": 145.822367,
+              "to_s": 148.82275,
+              "tx_packets": 26,
+              "rx_packets": 20
+            },
+            "ether2": {
+              "from_s": 145.822367,
+              "to_s": 148.82275,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "ether3": {
+              "from_s": 145.822367,
+              "to_s": 148.82275,
+              "tx_packets": 59,
+              "rx_packets": 3
+            },
+            "ether4": {
+              "from_s": 145.822367,
+              "to_s": 148.82275,
+              "tx_packets": 2,
+              "rx_packets": 3
+            },
+            "ether5": {
+              "from_s": 145.822367,
+              "to_s": 148.82275,
+              "tx_packets": 57,
+              "rx_packets": 57
+            },
+            "ether6": {
+              "from_s": 145.822367,
+              "to_s": 148.82275,
+              "tx_packets": 8,
+              "rx_packets": 65
+            },
+            "bridge": {
+              "from_s": 145.822367,
+              "to_s": 148.82275,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 145.822367,
+              "to_s": 148.82275,
+              "tx_packets": 59,
+              "rx_packets": 3
+            },
+            "host2": {
+              "from_s": 145.822367,
+              "to_s": 148.82275,
+              "tx_packets": 2,
+              "rx_packets": 3
+            },
+            "lo": {
+              "from_s": 145.822367,
+              "to_s": 148.82275,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 145.822367,
+              "to_s": 148.82275,
+              "tx_packets": 26,
+              "rx_packets": 20
+            },
+            "peer-bond": {
+              "from_s": 145.822367,
+              "to_s": 148.82275,
+              "tx_packets": 8,
+              "rx_packets": 65
+            }
+          }
+        }
+      }
+    },
+    "after_actions": {}
+  }
+}

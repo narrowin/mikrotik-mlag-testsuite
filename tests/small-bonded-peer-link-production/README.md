@@ -41,4 +41,17 @@ TEST=peer-member-one-way-loss
 
 ## Live result
 
-Not run yet.
+On 9 December 2026 both tests ran once on RouterOS 7.26rc1 (`mikrotik/chr:7.26rc1@sha256:da10427ef8035dca706278edf92b9b19402a99d0b7c7e8c4a0633b892b2700bb`) and Networka commit `4cf2c51`, on one deploy on a GitHub-hosted runner, [lab calibration run 48235963828](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48235963828), artifact `lab-small-bonded-peer-link-production`. Both are FAIL, and both replays gave the saved verdict. Times below are the reports' times from the start of the quiet window.
+
+| Test | Verdict | Fault applied | MLAG lost | Longest outage, host1 and MAC-move host | MLAG connected again | ether6 stopped carrying traffic | Lab state after removal |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [peer-member-one-way-loss](runs/calibration-20261209-7.26rc1/peer-member-one-way-loss/report.md) | FAIL | 8.002 s | switch2 `MLAG: remote heartbeat timeout` at 22.356 s, both peers `connecting` at 22.810 s | host1 → MAC-move host 70.095 to 70.304 s | 78.815 s | step 70 to 80 s | pass at 141.344 s, removal at 128.518 s |
+| [peer-member-two-way-loss](runs/calibration-20261209-7.26rc1/peer-member-two-way-loss/report.md) | FAIL | 7.999 s | switch1 heartbeat timeout at 16.444 s, switch2 at 21.434 s | MAC-move host → host1 77.735 to 77.943 s | 86.885 s | step 80 to 90 s | pass at 152.701 s, removal at 128.536 s |
+
+- MLAG did not stay connected. With one peer bond member losing every frame, the heartbeat timed out after a few seconds; both peers kept logging `"bridge" peer link down` and stayed `connecting` until the member left the bond.
+- ether6 stayed in the peer bond until the step named in the table: in the step before it switch1 still sent 138 (one way) or 9 (both ways) packets on ether6, and from that step on 2 packets or fewer per 10 s, as few as slow LACP alone sends. Traffic and MLAG came back in the same step. The member left well before the end of the fault, as the state check at 120 s confirms: ether6 kept carrier and was not distributing on either peer.
+- host1-to-host2, which stays on each peer, lost no ping in either test.
+- After the loss was removed, ether6 rejoined and no stream lost a ping.
+- The switch log shows no LACP message for ether6, because the startup config sends only the interface, script, warning, error and critical topics to the collector; the member timing comes from the per-step packet counters, at 10 s resolution.
+
+The second outage stream of each test is marked diagnostic only in its report, with the reply absences its report lists: 53.0401 to 70.7674 s (MAC-move host → host1, one way) and 77.7428 to 77.951 s (host1 → MAC-move host, both ways).
