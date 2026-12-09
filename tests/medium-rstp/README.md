@@ -97,6 +97,48 @@ Does not match:
 
 So the rejoin outage of hardware appears on CHR with the same STP log order, shorter, and earlier after the command. The earlier carrier-kept runs above, with `mlag-lacp-fallback=yes`, had the long outage at the reboot, 7.28 to 14.90 s with the access switch's `uplink` designated, and only 0.415994 to 1.976 s at the rejoin; these runs differ from those in both the cable handling and `mlag-lacp-fallback`.
 
+## RouterOS 7.25.3 primary reboot with the ports dropped as on hardware
+
+RouterOS 7.25.3 (stable) lists spanning tree fixes, so the 7.26rc1 runs above were repeated on it with the same test, values and Networka 74c1bb9.
+
+Three runs on 9 December 2026 on GitHub-hosted x86_64 runners, Lab calibration, artifact `lab-medium-rstp`, image `mikrotik/chr:7.25.3@sha256:323d433d275d07993accc319e3fd66eda1143218d761c481cd5d8585d9e31082`, lab commit ae699ab, with only [primary-reboot-cables-down](tests/primary-reboot-cables-down.yaml) and `mlag-lacp-fallback=no`: workflow runs [48381340001](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48381340001), [48381355942](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48381355942) and [48381372610](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48381372610). Run and replay exited 1 in each, as for a FAIL.
+
+Each table gives, per stream, the outage before switch1's reset, the outage that begins after the reset and the outage at the rejoin: lost pings, longest outage and where it begins on the report timeline.
+
+[Run 48381340001](runs/gh-48381340001-7253-ports-down-fallback-no/primary-reboot-cables-down/report.md): FAIL. Command 8.248 s, reset 8.533 s, switch1 started its ports at 13.540 to 13.547 s, the peer link `ether2` forwarding on switch2 at 14.541 s. One outage covers the reset and the rejoin; the access switch's `uplink` discarded from 9.485 s and forwarded again at 21.572 s.
+
+| Stream | Before the reset | From the reset through the rejoin |
+| --- | --- | --- |
+| host1 to host2 | 2 lost, 0.105 to 0.313 s | 114 lost from 9.554 s, 11.975 to 12.183 s |
+| host2 to host1 | 2 lost, 0.104 to 0.313 s | 114 lost from 9.553 s, 11.976 to 12.183 s |
+| `via-switch1` | 2 lost, 0.103 to 0.313 s | 114 lost from 9.560 s, 11.968 to 12.175 s |
+| `via-switch2` | none | 114 lost from 9.553 s, 11.975 to 12.183 s |
+
+[Run 48381355942](runs/gh-48381355942-7253-ports-down-fallback-no/primary-reboot-cables-down/report.md): FAIL. Command 8.245 s, reset 8.534 s, switch1 started its ports at 24.743 to 24.750 s, the peer link `ether2` forwarding on both MLAG peers at 25.753 and 25.756 s. The access switch's `uplink` discarded from 9.291 s, became designated at 14.628 s and root again at 15.100 s, and forwarded at 19.107 s; it discarded again from 25.754 s and forwarded at 32.919 s.
+
+| Stream | Before the reset | After the reset | At the rejoin |
+| --- | --- | --- | --- |
+| host1 to host2 | 3 lost, 0.209 to 0.42 s | 94 lost from 9.343 s, 9.671 to 9.879 s | 69 lost from 25.775 s, 7.071 to 7.28 s |
+| host2 to host1 | 3 lost, 0.209 to 0.416 s | 94 lost from 9.335 s, 9.671 to 9.88 s | 69 lost from 25.767 s, 7.071 to 7.28 s |
+| `via-switch1` | 3 lost, 0.207 to 0.416 s | 94 lost from 9.358 s, 9.672 to 9.879 s | 69 lost from 25.790 s, 7.072 to 7.28 s |
+| `via-switch2` | none | 94 lost from 9.343 s, 9.671 to 9.879 s | 63 lost from 25.775 s, 6.447 to 7.697 s |
+
+[Run 48381372610](runs/gh-48381372610-7253-ports-down-fallback-no/primary-reboot-cables-down/report.md): FAIL. Command 8.337 s, reset 8.653 s, switch1 started its ports at 15.340 to 15.355 s, the peer link `ether2` forwarding on switch2 at 16.343 s. The access switch's `uplink` discarded from 16.343 s and forwarded at 23.375 s.
+
+| Stream | Before the reset | At the rejoin |
+| --- | --- | --- |
+| host1 to host2 | 2 lost, 0.108 to 0.312 s | 67 lost from 16.419 s, 6.864 to 7.072 s |
+| host2 to host1 | 3 lost, 0.209 to 0.416 s | 67 lost from 16.411 s, 6.865 to 7.072 s |
+| `via-switch1` | 3 lost, 0.21 to 0.416 s | 67 lost from 16.419 s, 6.864 to 7.071 s |
+| `via-switch2` | none | 67 lost from 16.428 s, 6.863 to 7.072 s |
+
+Against the 7.26rc1 runs above:
+
+- **The rejoin.** Every stream still stops when the peer link forwards again: 6.447 to 7.697 s in runs 48381355942 and 48381372610, against 4.368007 to 7.384047 s on 7.26rc1. In each run the access switch logs `rcv info InferiorDesignated` on `uplink` there, as on 7.26rc1.
+- **After the reset.** In two of three runs, 48381340001 and 48381355942, the access switch logged `rcv info InferiorDesignated` and `uplink` discarding 0.757 to 0.952 s after switch1's reset, and every stream, `via-switch2` included, stopped for 9.671 to 12.183 s. The 7.26rc1 runs lost at most 3 pings at the reboot, and the access switch kept the pair's root ID.
+
+So on this CHR lab 7.25.3 does not remove the rejoin outage, and in two of three runs it adds an outage of every stream after the primary's reset that 7.26rc1 did not show. Three runs per release; CHR lab only, not hardware.
+
 ## Commands
 
 Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.md#run-a-lab), with these values.
