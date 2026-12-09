@@ -23,6 +23,18 @@ On 7 December 2026, the [access uplink cable test](runs/live-20261207-726beta8-u
 
 The [7.25.2 repeat](runs/live-20261207-7252-uplink-reconnect/README.md) reproduced the outage. Disconnect passed at 0.31 s and reconnect reached 18.12 s. The comparison includes LACP and RSTP timings for both releases.
 
+## RouterOS 7.26rc1 reboots with the path check
+
+Run on 9 December 2026 on a GitHub-hosted runner, Lab calibration [workflow run 48236828838](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48236828838), artifact `lab-medium`, with only the two reboot tests. Image `mikrotik/chr:7.26rc1@sha256:da10427ef8035dca706278edf92b9b19402a99d0b7c7e8c4a0633b892b2700bb`, the default `mlag-lacp-fallback=yes`, Networka `8cf2d8a` and lab commit `b046dd0`. Each test ran once, and each replay gave the run's exit code. The links open the generated reports.
+
+| Test | Verdict | Measured outages from report.md, limit 5 s |
+| --- | --- | --- |
+| [primary-reboot](runs/gh-48236828838-726rc1-paths/primary-reboot/report.md) | FAIL | Path check pass. Through switch1 only, `via-switch1`: 6.76001 to 6.96901 s, 66 lost. Around switch1, `via-switch2`: 6.76002 to 6.97175 s, 66 lost. `eth1` streams: host1 to host2 6.65602 to 6.864 s (65 lost), host2 to host1 6.74501 to 6.95301 s (68 lost). |
+| [secondary-reboot](runs/gh-48236828838-726rc1-paths/secondary-reboot/report.md) | FAIL | Path check pass. Through switch2 only, `via-switch2`: 2.809 to 3.01596 s, 30 lost. Around switch2, `via-switch1`: no lost ping. `eth1` streams: host1 to host2 and host2 to host1 2.80702 to 3.01601 s (31 lost each). All four streams pass their limits; the flood check fails, with 17 of 482 broadcast and 17 of 482 unknown-unicast frames returned to host2. |
+
+The primary reboot stopped the stream around switch1 as long as the stream through it; the secondary reboot did not touch the stream around switch2.
+The 7.26rc1 [release run](../releases/7.26rc1/medium/) also gave FAIL for both reboot tests, the secondary reboot on the same flood check.
+
 ## Commands
 
 Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.md#run-a-lab), with these values.
@@ -33,7 +45,9 @@ LAB=tests/medium NAME=medium-mlag CONFIG=tests/medium/lab/devices.yml
 
 ## Streams and state
 
-[lab.yaml](lab/lab.yaml) defines two streams, one ping every 100 ms each: host1 to host2 and host2 to host1 through the switches.
+[lab.yaml](lab/lab.yaml) defines four streams, one ping every 100 ms each: host1 to host2 and host2 to host1 from host1's `eth1`, and host1 to host2 from each of host1's two macvlan interfaces on the same cable, `via-switch1` (MAC `02:00:00:21:00:20`, 10.110.0.20) and `via-switch2` (MAC `02:00:00:21:00:21`, 10.110.0.22), set up by [host-setup.sh](lab/host-setup.sh).
+The access switch uplink hashes on both MACs and host2's bond on MACs and addresses, so the `eth1` streams go toward host2 through switch2 and back through switch1, `via-switch1` stays on switch1 both ways and `via-switch2` on switch2.
+Both reboot tests prove these paths with a path check in their Baseline step, at host2's bond members and the access switch's uplink ends, so each reboot measures one stream that crosses only the rebooting switch and one that goes around it.
 Before and after every test it checks that switch1 is the connected MLAG primary and switch2 the connected MLAG secondary, that all three bridges run with spanning tree off, that both bond members of the access switch uplink are synchronized, collecting and distributing, and that both bond members of host2 have carrier and are eligible.
 
 ## Tests and their limits
@@ -43,11 +57,11 @@ The limits, hold times and expectations come from the `medium-stp-off-*` cases o
 | Test | Limits and where they come from |
 | --- | --- |
 | [Baseline](tests/baseline.yaml) | 4 s with no lost ping on any stream, from `medium-stp-off-baseline`. Each flooded probe from host2 reaches host1 once and never returns to host2, from the same case's single copy of each broadcast. The flood probe is the one of the Small secondary reboot. |
-| [Secondary reboot](tests/secondary-reboot.yaml) | Reboot switch2. Each stream may stop for 5 s, over a 16 s hold and a 3 s recovery, from `medium-stp-off-reboot-secondary`. 60 s for the new boot and healthy state, and the flood probe, as in the Small secondary reboot. |
-| [Primary reboot](tests/primary-reboot.yaml) | Reboot switch1, with the same limits from `medium-stp-off-reboot-primary`. 60 s for recovery, as in the Small primary reboot. |
+| [Secondary reboot](tests/secondary-reboot.yaml) | A 4 s Baseline with the path check, then reboot switch2. Each stream may stop for 5 s, over a 16 s hold and a 3 s recovery, from `medium-stp-off-reboot-secondary`. 60 s for the new boot and healthy state, and the flood probe, as in the Small secondary reboot. |
+| [Primary reboot](tests/primary-reboot.yaml) | A 4 s Baseline with the path check, then reboot switch1, with the same limits from `medium-stp-off-reboot-primary`. 60 s for recovery, as in the Small primary reboot. |
 | [Secondary power loss](tests/secondary-power-loss.yaml) | Switch2 off for 20 s, then on. Each stream may stop for 5 s, with a 16 s hold and a 3 s recovery, from `medium-stp-off-power-loss-secondary`. 180 s for the cold boot and healthy state, as in the Small power-loss tests. |
 | [Primary power loss](tests/primary-power-loss.yaml) | Switch1 off for 20 s, with the same limits from `medium-stp-off-power-loss-primary`. |
-| [Access uplink cable loss and return](tests/access-uplink-member-loss.yaml) | Disconnect the cable to switch1 for 8 s, then reconnect it and observe for 50 s. The Small cable-test limits allow each stream 1 s on disconnect and 4 s on return. Both RSTP variants run the same test. |
+| [Access uplink cable loss and return](tests/access-uplink-member-loss.yaml) | Disconnect the cable to switch1 for 8 s, then reconnect it and observe for 50 s. The Small cable-test limits allow each stream that crosses the cable 1 s on disconnect and 4 s on return; `via-switch2`, on the uplink to switch2, may lose no ping. Both RSTP variants run the same test. |
 
 ## Comparison with the earlier Medium suite
 
