@@ -1,0 +1,87 @@
+name: small-bonded-peer-link-production
+mgmt:
+  network: small-bonded-peer-link-production-mgmt
+  ipv4-subnet: 172.30.122.0/24
+topology:
+  kinds:
+    mikrotik_chr:
+      # tests/shared/start.sh exports the campaign image from tests/shared/chr-image.
+      image: ${CHR_IMAGE}
+      startup-config: ../../small-mac-move/lab/switch.rsc
+      env:
+        BONDED_PEER_LINK: "yes"
+        # The peer bond of a production CRS326 pair: slow LACP, no lacp-strict, min-links=0.
+        PEER_BOND_LACP_RATE: 30secs
+        PEER_BOND_LACP_STRICT: "no"
+        PEER_BOND_MIN_LINKS: "0"
+        COLLECTOR: 172.30.122.10
+        SMALL_MAC_MOVE_AGE: ${SMALL_MAC_MOVE_AGE:=5m}
+        # The bridge mlag-lacp-fallback; yes is the RouterOS default, a run may set MLAG_LACP_FALLBACK=no.
+        MLAG_LACP_FALLBACK: ${MLAG_LACP_FALLBACK:=yes}
+  groups:
+    hosts:
+      kind: linux
+      image: mlag-host:local
+      binds:
+        - ../../small-mac-move/lab/host-setup.sh:/lab/host-setup.sh:ro
+      env:
+        SMALL_MAC_MOVE_AGE: ${SMALL_MAC_MOVE_AGE:=5m}
+      exec:
+        - sh /lab/host-setup.sh
+      stages:
+        create:
+          wait-for:
+            - node: switch1
+              stage: healthy
+            - node: switch2
+              stage: healthy
+  nodes:
+    syslog:
+      kind: linux
+      image: rsyslog/rsyslog@sha256:cac80b5513d78de76c301151e4d248547bcf2b5161d9c891a4b10c302f76dd56
+      user: "0"
+      # Privileged, rsyslogd would run under the host AppArmor profile of Ubuntu,
+      # which denies writing /logs and blocks removing the container.
+      privileged: false
+      mgmt-ipv4: 172.30.122.10
+      binds:
+        - ../../shared/rsyslog.conf:/etc/rsyslog.conf:ro
+        - __clabNodeDir__:/logs
+    switch1:
+      kind: mikrotik_chr
+    switch2:
+      kind: mikrotik_chr
+    host1:
+      group: hosts
+    host2:
+      group: hosts
+    mac-move-host:
+      group: hosts
+      env:
+        MAC_MOVE_INITIAL_MEMBER: eth2
+  links:
+    # Container ethN maps to RouterOS ether(N+1). The first port is management.
+    - endpoints:
+        - switch1:eth1
+        - switch2:eth1
+    - endpoints:
+        - switch1:eth5
+        - switch2:eth5
+    - endpoints:
+        - host1:eth1
+        - switch1:eth2
+    - endpoints:
+        - host1:eth2
+        - switch2:eth2
+    - endpoints:
+        - host2:eth1
+        - switch1:eth3
+    - endpoints:
+        - host2:eth2
+        - switch2:eth3
+    - endpoints:
+        - mac-move-host:eth1
+        - switch1:eth4
+    - endpoints:
+        - mac-move-host:eth2
+        - switch2:eth4

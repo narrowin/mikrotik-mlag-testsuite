@@ -1,6 +1,7 @@
 /interface bonding add name=host1 mode=802.3ad mlag-id=11 slaves=ether3 lacp-rate=1sec
 /interface bonding add name=host2 mode=802.3ad mlag-id=12 slaves=ether4 lacp-rate=1sec
-{{if eq .Env.BONDED_PEER_LINK "yes"}}/interface bonding add name=peer-bond mode=802.3ad slaves=ether2,ether6 lacp-rate=1sec lacp-strict=yes min-links=1
+# The bonded peer link lab keeps the defaults below; its production variant sets the three PEER_BOND_ values.
+{{if eq .Env.BONDED_PEER_LINK "yes"}}/interface bonding add name=peer-bond mode=802.3ad slaves=ether2,ether6 lacp-rate={{with .Env.PEER_BOND_LACP_RATE}}{{.}}{{else}}1sec{{end}} lacp-strict={{with .Env.PEER_BOND_LACP_STRICT}}{{.}}{{else}}yes{{end}} min-links={{with .Env.PEER_BOND_MIN_LINKS}}{{.}}{{else}}1{{end}}
 {{end}}
 # Lower MLAG priority elects switch1. Fixed bridge MACs let the gate verify the shared LACP system.
 {{ $peerPort := "ether2" }}{{if eq .Env.BONDED_PEER_LINK "yes"}}{{ $peerPort = "peer-bond" }}{{end}}/interface bridge add name=bridge vlan-filtering=yes protocol-mode=none mlag-peer-port={{$peerPort}} mlag-lacp-fallback={{.Env.MLAG_LACP_FALLBACK}} mlag-priority={{if eq .ShortName "switch1"}}10{{else}}20{{end}} auto-mac=no admin-mac=02:00:00:11:01:{{if eq .ShortName "switch1"}}01{{else}}02{{end}} ageing-time={{.Env.SMALL_MAC_MOVE_AGE}} frame-types=admit-only-vlan-tagged
