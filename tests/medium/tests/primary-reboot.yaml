@@ -1,7 +1,7 @@
 name: primary-reboot
 purpose: >-
   Reboot switch1 in its checked MLAG primary role and measure both directions between host1 and host2,
-  plus one stream that crosses only switch1 and one that goes around it, with their paths proven first.
+  plus one stream that crosses switch1 and one that crosses switch2 only, with their paths proven first.
 source: https://manual.mikrotik.com/docs/high-availability-solutions/multi-chassis-link-aggregation-group/
 lab: ../lab/lab.yaml
 # Sample MLAG state and the host bonds once a second, for MikroTik's questions in forum topic 274744 post #67; diagnostic only.
@@ -39,7 +39,7 @@ steps:
         replies: *switch2
     expected: >-
       Every ping arrives once before the reboot. host1's eth1 streams cross switch2 toward host2 and switch1 back,
-      and each via stream crosses only its named switch.
+      and each via stream crosses the cables of its named switch both ways.
   - name: Reboot switch1
     action:
       reboot: switch1
@@ -49,10 +49,13 @@ steps:
     hold_s: 16
     max_outage_s:
       host1-to-host2: &reboot-limit 5  # Local availability limit retained from the original tests, not a RouterOS maximum; see docs/adr/0003.
-      host2-to-host1: *reboot-limit
-      host1-via-switch1-to-host2: *reboot-limit  # This stream crosses only switch1; the same availability limit.
-      host1-via-switch2-to-host2: *reboot-limit  # This stream goes around switch1; the same availability limit, as MLAG and both MLAG bonds change state.
-    expected: The MLAG primary has a new boot, and the access switch uplink and the host2 bond return to service.
+      host2-to-host1: *reboot-limit  # Its requests cross one switch and its replies the other; the same availability limit.
+      host1-via-switch1-to-host2: *reboot-limit  # This stream crosses switch1 both ways; the same availability limit.
+      # The path check puts this stream on the access switch and host2 cables of switch2 both ways, so it does not cross switch1.
+      host1-via-switch2-to-host2: 0  # The stream does not cross the rebooting switch; MLAG must keep it delivering.
+    expected: >-
+      The MLAG primary has a new boot, the access switch uplink and the host2 bond return to service,
+      and the stream on switch2's cables keeps delivering.
   - name: Reboot recovery
     action:
       observe: true

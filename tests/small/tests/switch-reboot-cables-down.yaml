@@ -1,7 +1,7 @@
 name: switch-reboot-cables-down
 purpose: >-
-  Reboot switch1 in its current MLAG role as a switch on hardware does: its cables go down once it stops answering
-  and come back when it answers again. Measure one host stream through switch1 and two around it.
+  Reboot switch1 in its current MLAG role with its cables down from its first missed SSH greeting, right after
+  the reboot command returns, until the greeting returns. Measure one host stream through switch1 and two around it.
   Prove the stream paths first, verify that RouterOS restarted, then wait for MLAG and all host bonds to recover.
 lab: ../lab/lab.yaml
 # Sample MLAG state and the host bonds once a second, for MikroTik's questions in forum topic 274744 post #67; diagnostic only.
@@ -38,7 +38,9 @@ steps:
   - name: Reboot switch1 with its cables down
     action:
       reboot: switch1
-      # A CHR keeps carrier through /system reboot; a switch on hardware loses it after its shutdown and regains it at boot.
+      # A CHR keeps carrier through /system reboot. The SSH greeting stands in for its ports: the cables drop at
+      # the first missed greeting, while RouterOS still shuts down, and return with the greeting, not when RouterOS
+      # starts its ports.
       cables: down
     # Prior CHR trials recovered within 21 s. Allow a 30 s SSH login cooldown and one 5 s retry.
     recovery_deadline_s: 60
@@ -46,12 +48,12 @@ steps:
     hold_s: 5
     max_outage_s:
       # The stream crosses switch1. The limit of switch-reboot: one fast-LACP timeout plus one message interval.
-      # Carrier loss lets host1 and host3 drop their switch1 member at once; the ports-down CHR runs in
-      # MikroTik forum topic 274744 stopped 1.6 to 2.2 s through the MLAG primary, within this limit.
+      # switch1's MLAG role varies per deploy, so the limit does not depend on it.
       host1-to-host3: 4
-      # These streams go around switch1, but MLAG on switch2 changes state during the reboot; same limit.
-      host1-to-host2: 4
-      host2-to-host3: 4
+      # The path check puts these streams on the eth2 cables to switch2 at both hosts, so they do not cross switch1.
+      host1-to-host2: 0  # The stream does not cross the rebooting switch; MLAG must keep it delivering.
+      host2-to-host3: 0  # The stream does not cross the rebooting switch; MLAG must keep it delivering.
     expected: >-
-      switch1 has a new boot, every cable of switch1 is down from its shutdown until it answers again,
-      and the stream through it recovers through the surviving peer within the limit.
+      switch1 has a new boot, every cable of switch1 is down from its first missed SSH greeting until the greeting
+      returns, the stream through it recovers through the surviving peer within the limit, and the two streams
+      around it keep delivering.
