@@ -20,6 +20,26 @@ Run on 28 November 2026 with RouterOS 7.26beta7 in our CHR image `ghcr.io/narrow
 
 The [27 November RSTP agreement investigation](../medium-rstp-access-root/README.md#rstp-agreement-investigation-27-november-2026) also started a fresh Medium RSTP lab as a control. Its unchanged [baseline passed](runs/rstp-agreement-control-20261127/baseline/report.md), using RouterOS 7.26beta7 and pinned Networka `03f61c3`; the saved result and report replayed byte for byte. The other tests listed above were not repeated as part of this control.
 
+## RouterOS 7.26beta8 and 7.26rc1 reboots
+
+On 8 December 2026 the two reboot tests ran three times on each of RouterOS 7.26beta8 and 7.26rc1, with the default bridge setting `mlag-lacp-fallback=yes`. The runs check whether the outages at a reboot of an MLAG peer, measured on 7.26beta7 above, are still there. Each run started a fresh lab from the official `mikrotik/chr` image on a GitHub-hosted runner, at commit `d8acb63` of this repository, and rebooted the MLAG primary (switch1) and the MLAG secondary (switch2) once each, while one ping every 100 ms ran in each direction between host1 and host2. The limit is 5 s of outage per reboot.
+
+| RouterOS | Reboots of each MLAG peer | Longest outage per MLAG primary reboot, smallest to largest | Longest outage per MLAG secondary reboot, smallest to largest |
+| --- | --- | --- | --- |
+| 7.26beta8 | 3 | 8.01 to 11.34 s | 2.29 to 3.12 s |
+| 7.26rc1 | 3 | 7.28 to 14.90 s | 5.92 to 6.45 s at the reboot; one run then had a second outage of at least 22.36 s |
+
+All six MLAG primary reboots stopped traffic for longer than the 5 s limit. The MLAG secondary reboots stayed under the limit on 7.26beta8 and went over it in all three runs on 7.26rc1. In run 48104640848 traffic stopped for 6.45 s at the MLAG secondary reboot and came back. It stopped again when switch2 rejoined the MLAG pair, at the moment both MLAG peers logged their peer port `ether2` as forwarding, and stayed down for at least 22.36 s, until the test ended, although the checks of the MLAG, RSTP and bond state after the reboot all passed.
+
+A report gives an outage as a range about 0.2 s wide; the numbers here are the upper end of that range, for the direction with the longer outage. The run pages of the two runs marked second attempt show two attempts; the first stopped while the runner was being prepared, before any test.
+
+- 7.26beta8, [run 48104383510](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48104383510): [primary-reboot](runs/gh-48104383510-726beta8/primary-reboot/report.md) 8.01 s, [secondary-reboot](runs/gh-48104383510-726beta8/secondary-reboot/report.md) 2.29 s
+- 7.26beta8, [run 48104578344](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48104578344): [primary-reboot](runs/gh-48104578344-726beta8/primary-reboot/report.md) 9.46 s, [secondary-reboot](runs/gh-48104578344-726beta8/secondary-reboot/report.md) 3.12 s
+- 7.26beta8, [run 48104766736](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48104766736) (second attempt): [primary-reboot](runs/gh-48104766736-726beta8/primary-reboot/report.md) 11.34 s, [secondary-reboot](runs/gh-48104766736-726beta8/secondary-reboot/report.md) 2.70 s
+- 7.26rc1, [run 48104446778](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48104446778): [primary-reboot](runs/gh-48104446778-726rc1/primary-reboot/report.md) 7.28 s, [secondary-reboot](runs/gh-48104446778-726rc1/secondary-reboot/report.md) 6.35 s
+- 7.26rc1, [run 48104640848](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48104640848): [primary-reboot](runs/gh-48104640848-726rc1/primary-reboot/report.md) 7.59 s, [secondary-reboot](runs/gh-48104640848-726rc1/secondary-reboot/report.md) 6.45 s, then at least 22.36 s
+- 7.26rc1, [run 48104823580](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48104823580) (second attempt): [primary-reboot](runs/gh-48104823580-726rc1/primary-reboot/report.md) 14.90 s, [secondary-reboot](runs/gh-48104823580-726rc1/secondary-reboot/report.md) 5.92 s
+
 ## Commands
 
 Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.md#run-a-lab), with these values.
