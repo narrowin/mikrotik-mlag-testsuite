@@ -56,7 +56,7 @@ On 7.26rc1 the secondary reboot got worse; one run lost traffic for the rest of 
 | `yes` (5 runs) | 5 of 5 | 2 of 5, longest gap 0.31–0.52 s |
 | `no` (5 runs) | 0 of 5 | 0 of 5 |
 
-So the system ID change with `yes` is the one difference we see between the runs that lost and the clean ones. It is not enough on its own: 3 of the `yes` runs changed the ID and lost nothing. The bond samples are 1 s apart, so they cannot show whether the change came before the loss. The two `yes` runs that lost used a newer Networka than the three that did not; the five `no` runs used that same newer Networka.
+The system ID change came in every run that lost and in none of the `no` runs. It is not enough on its own: 3 of the `yes` runs changed the ID and lost nothing. The bond samples are 1 s apart, so they cannot show whether the change came before the loss. The two `yes` runs that lost used a newer Networka than the three that did not; the five `no` runs used that same newer Networka.
 
 **Hardware:** not tested. Configs: [Medium](https://github.com/narrowin/mikrotik-mlag-testsuite/tree/main/tests/medium) · [Medium RSTP](https://github.com/narrowin/mikrotik-mlag-testsuite/tree/main/tests/medium-rstp) · [Two-pair](https://github.com/narrowin/mikrotik-mlag-testsuite/tree/main/tests/two-pair)
 
