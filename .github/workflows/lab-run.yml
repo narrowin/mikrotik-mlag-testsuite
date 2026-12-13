@@ -257,13 +257,17 @@ jobs:
             sudo env -u SSH_AUTH_SOCK "PATH=$PATH" "CHR_IMAGE=$CHR_IMAGE" "CHR_VERSION=$CHR_VERSION" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" \
               .venv/bin/nw test run "$test" --lab "$LAB/lab/clab-$name" --config "$config" --save "$RUN_DIR" \
               && run=0 || run=$?
-            if [[ "$trace_reboot" == true ]]; then trace_finish "$RUN_DIR/$t"; fi
+            if [[ "$trace_reboot" == true ]]; then
+              trace_stop
+              trap - EXIT
+            fi
             if sudo test -f "$RUN_DIR/$t/result.json"; then
               sudo env "PATH=$PATH" .venv/bin/nw test replay "$RUN_DIR/$t" && replay=0 || replay=$?
             else
               replay=none
             fi
             printf '%s\t%s\t%s\n' "$t" "$run" "$replay" >> "$RUN_DIR/exit-codes.tsv"
+            if [[ "$trace_reboot" == true ]]; then trace_finish "$RUN_DIR/$t"; fi
           }
           selected() { [ -z "$INPUT_TESTS" ] || case " $INPUT_TESTS " in *" $1 "*) true ;; *) false ;; esac; }
           for test in "$LAB"/tests/*.yaml; do

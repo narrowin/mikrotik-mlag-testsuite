@@ -49,8 +49,6 @@ trace_stop() {
 trace_finish() {
     local switch
     set -o pipefail
-    trace_stop
-    trap - EXIT
     printf 'switch\tepoch_s\tifindex\tpacket_type\tvlan\tip_src\tip_dst\ticmp_type\ticmp_id\ticmp_seq\tlacp_actor_priority\tlacp_actor_id\tlacp_actor_state\tlacp_partner_id\tlacp_partner_state\tether_type\n' \
         > "$trace_output/wire.tsv"
     for switch in "${trace_switches[@]}"; do
@@ -65,7 +63,7 @@ trace_finish() {
                 -e vlan.id -e ip.src -e ip.dst -e icmp.type -e icmp.ident -e icmp.seq \
                 -e lacp.actor.sys_priority -e lacp.actor.sysid -e lacp.actor.state \
                 -e lacp.partner.sysid -e lacp.partner.state -e sll.etype |
-            awk -v switch="$switch" '{ print switch "\t" $0 }' >> "$trace_output/wire.tsv"
+            awk -v node="$switch" '{ print node "\t" $0 }' >> "$trace_output/wire.tsv"
     done
     # The decoded event file belongs to the runner user.
     # shellcheck disable=SC2024
