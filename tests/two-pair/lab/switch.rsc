@@ -12,7 +12,7 @@
 /interface bridge add name=bridge vlan-filtering=yes protocol-mode={{.Env.STP_MODE}}{{if ne .Env.STP_MODE "none"}} priority={{if eq .ShortName "switch-a1" "switch-a2"}}0x2000{{else}}0x4000{{end}}{{end}} mlag-peer-port=ether2{{if eq .Env.MLAG_LACP_FALLBACK "no"}} mlag-lacp-fallback=no{{end}} mlag-priority={{if eq .ShortName "switch-a1" "switch-b1"}}10{{else}}20{{end}} auto-mac=no admin-mac=02:00:00:21:00:{{if eq .ShortName "switch-a1"}}11{{else if eq .ShortName "switch-a2"}}14{{else if eq .ShortName "switch-b1"}}12{{else}}13{{end}} frame-types=admit-only-vlan-tagged
 # MLAG carries VLAN 110 tagged on the peer link. VLAN 110 matches the host subnet 10.110.0.0/24.
 /interface bridge port add bridge=bridge interface=ether2 frame-types=admit-only-vlan-tagged
-/interface bridge port add bridge=bridge interface=inter-pair pvid=110
+/interface bridge port add bridge=bridge interface=inter-pair pvid=110{{if eq .ShortName "switch-b1" "switch-b2"}} path-cost=20000{{end}}
 /interface bridge port add bridge=bridge interface={{if eq .ShortName "switch-a1" "switch-a2"}}host2{{else}}host1{{end}} pvid=110 edge=yes
 /interface bridge vlan add bridge=bridge tagged=ether2 untagged=inter-pair,{{if eq .ShortName "switch-a1" "switch-a2"}}host2{{else}}host1{{end}} vlan-ids=110
 # Send the log to the collector from the management VRF via its management interface.
