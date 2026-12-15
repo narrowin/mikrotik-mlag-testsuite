@@ -86,8 +86,8 @@ rstp_trace_finish() (
         sudo cat "$rstp_trace_dir/$point.pcap" |
             tshark -n -r - -Y 'stp && eth.dst == 01:80:c2:00:00:00' -T fields \
                 -E occurrence=f "${columns[@]}" |
-            awk -v switch="${point%-*}" -v interface="${point##*-}" \
-                '{ print switch "\t" interface "\t" $0 }' >> "$rstp_trace_dir/bpdu.tsv"
+            awk -v node="${point%-*}" -v interface="${point##*-}" \
+                '{ print node "\t" interface "\t" $0 }' >> "$rstp_trace_dir/bpdu.tsv"
     done
 
     printf 'test\tepoch_ns\tevent\tstep\tpoint\tstate\n' > "$rstp_trace_dir/events.tsv"

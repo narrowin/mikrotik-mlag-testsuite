@@ -59,6 +59,7 @@ jobs:
       INPUT_VERSION: ${{ inputs.version }}
       INPUT_MLAG_LACP_FALLBACK: ${{ inputs.mlag-lacp-fallback }}
       INPUT_TESTS: ${{ inputs.tests }}
+      TRACE_RSTP: ${{ inputs.diagnose && inputs.lab == 'two-pair-rstp' && inputs.mlag-lacp-fallback != 'no' && (inputs.tests == '' || contains(format(' {0} ', inputs.tests), ' inter-pair-member-flap ')) }}
       RUN_DIR: test-results/lab-run
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -166,7 +167,7 @@ jobs:
 
       # Diagnostic only: text summaries go to the job log; no pcap leaves the runner (docs/adr/0012).
       - name: Diagnose the lab before the tests
-        if: inputs.diagnose
+        if: inputs.diagnose && env.TRACE_RSTP != 'true'
         continue-on-error: true
         run: |
           set +e
@@ -246,30 +247,59 @@ jobs:
           mkdir -p "$RUN_DIR"
           : > "$RUN_DIR/exit-codes.tsv"
           selected() { [ -z "$INPUT_TESTS" ] || case " $INPUT_TESTS " in *" $1 "*) true ;; *) false ;; esac; }
-          trace_rstp=false
-          if ${{ inputs.diagnose }} && [[ "$LAB_NAME" == two-pair-rstp && "$MLAG_LACP_FALLBACK" == yes ]] &&
-            selected inter-pair-member-flap; then
-            trace_rstp=true
+          if [[ "$TRACE_RSTP" == true ]]; then
             source .github/scripts/trace-two-pair-rstp.sh
             rstp_trace_start "$name"
           fi
+          capture_pair_b() {
+            local phase=$1 switch inventory="$PWD/$LAB/lab/clab-$name"
+            local commands='/interface/bridge/monitor bridge once; /interface/bridge/port/monitor [find where interface=inter-pair || interface=ether2] once'
+            for switch in switch-b1 switch-b2; do
+              (
+                local reply
+                printf '%s\t%s\t%s\n' "$phase" "$switch" "$(date +%s.%N)"
+                if reply=$(timeout 12s uv run --locked --no-sync nw --inventory "$inventory" --inventory-prefer "$inventory" \
+                  run "$switch" "$commands" --config "$config" --output-mode raw 2>/dev/null); then
+                  awk '
+                    /^[[:space:]]*(state|bridge-id|root-bridge-id|root-port|root-path-cost|interface|status|role|actual-path-cost|designated-bridge-id|designated-cost|designated-port-id|forwarding|learning):[[:space:]]+[A-Za-z0-9 .:-]+$/ {
+                      sub(/^[[:space:]]+/, "")
+                      print
+                      found = 1
+                    }
+                    END { if (!found) print "No monitor fields returned" }
+                  ' <<< "$reply"
+                else
+                  echo "Monitor command failed"
+                fi
+              ) > "$rstp_trace_dir/monitor-$phase-$switch.txt" &
+              monitor_jobs+=("$!")
+            done
+          }
           run_test() {
+            local job
+            local -a monitor_jobs=()
             test=$1
             t=$(basename "$test" .yaml)
             sudo env -u SSH_AUTH_SOCK "PATH=$PATH" "CHR_IMAGE=$CHR_IMAGE" "CHR_VERSION=$CHR_VERSION" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" \
               .venv/bin/nw test run "$test" --lab "$LAB/lab/clab-$name" --config "$config" --save "$RUN_DIR" \
               && run=0 || run=$?
+            if [[ "$TRACE_RSTP" == true && "$t" == inter-pair-member-flap ]]; then
+              capture_pair_b run-complete
+            fi
             if sudo test -f "$RUN_DIR/$t/result.json"; then
               sudo env "PATH=$PATH" .venv/bin/nw test replay "$RUN_DIR/$t" && replay=0 || replay=$?
             else
               replay=none
             fi
             printf '%s\t%s\t%s\n' "$t" "$run" "$replay" >> "$RUN_DIR/exit-codes.tsv"
-            if [[ "$trace_rstp" == true && "$t" == inter-pair-member-flap ]]; then
+            if [[ "$TRACE_RSTP" == true && "$t" == inter-pair-member-flap ]]; then
               # Observe late convergence after Networka has completed the test.
               sleep 25
               rstp_trace_stop
+              capture_pair_b observation-end
               rstp_trace_finish "$RUN_DIR" "$LAB/lab/clab-$name/syslog/switches.log" lab-artifact/rstp-trace
+              for job in "${monitor_jobs[@]}"; do wait "$job"; done
+              cp "$rstp_trace_dir/monitor-"*.txt lab-artifact/rstp-trace/
               rstp_trace_cleanup
               trap - EXIT
             fi
@@ -290,7 +320,7 @@ jobs:
 
       # Diagnostic only: the stream and capture logs of the first test, as text.
       - name: Diagnose the run evidence
-        if: always() && inputs.diagnose
+        if: always() && inputs.diagnose && env.TRACE_RSTP != 'true'
         continue-on-error: true
         run: |
           set +e
@@ -314,7 +344,7 @@ jobs:
 
       # Diagnostic only: AppArmor denials around the collector removal.
       - name: Diagnose the destroy
-        if: always() && inputs.diagnose
+        if: always() && inputs.diagnose && env.TRACE_RSTP != 'true'
         continue-on-error: true
         run: sudo dmesg | grep -E 'apparmor="DENIED"' | grep -vE 'operation="mknod"|profile="tshark"' | tail -30
 
