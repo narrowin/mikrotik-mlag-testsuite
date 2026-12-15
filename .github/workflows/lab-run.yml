@@ -245,6 +245,14 @@ jobs:
           fi
           mkdir -p "$RUN_DIR"
           : > "$RUN_DIR/exit-codes.tsv"
+          selected() { [ -z "$INPUT_TESTS" ] || case " $INPUT_TESTS " in *" $1 "*) true ;; *) false ;; esac; }
+          trace_rstp=false
+          if ${{ inputs.diagnose }} && [[ "$LAB_NAME" == two-pair-rstp && "$MLAG_LACP_FALLBACK" == yes ]] &&
+            selected inter-pair-member-flap; then
+            trace_rstp=true
+            source .github/scripts/trace-two-pair-rstp.sh
+            rstp_trace_start "$name"
+          fi
           run_test() {
             test=$1
             t=$(basename "$test" .yaml)
@@ -257,8 +265,15 @@ jobs:
               replay=none
             fi
             printf '%s\t%s\t%s\n' "$t" "$run" "$replay" >> "$RUN_DIR/exit-codes.tsv"
+            if [[ "$trace_rstp" == true && "$t" == inter-pair-member-flap ]]; then
+              # Observe late convergence after Networka has completed the test.
+              sleep 25
+              rstp_trace_stop
+              rstp_trace_finish "$RUN_DIR" "$LAB/lab/clab-$name/syslog/switches.log" lab-artifact/rstp-trace
+              rstp_trace_cleanup
+              trap - EXIT
+            fi
           }
-          selected() { [ -z "$INPUT_TESTS" ] || case " $INPUT_TESTS " in *" $1 "*) true ;; *) false ;; esac; }
           for test in "$LAB"/tests/*.yaml; do
             if [ "$LAB_NAME" = small-mac-move ] && [ "$(basename "$test")" = mac-age-relearn.yaml ]; then continue; fi
             selected "$(basename "$test" .yaml)" || continue
