@@ -12,11 +12,13 @@
   A fresh review of the corrected diff and the requested ToFaRev GLM 5.6
   review remain open. The requested model and provider access were
   unavailable during the review.
-- The pinned candidate reproduced all four saved verdicts from an exported
-  copy of the results commit. Standby B passed. Standby D and active A and C
-  failed. The private replay bundle contains the candidate wheel, locked
-  dependencies, captures, and worker records. Public upload was blocked
-  by automatic approval. [Results](REPORT.md)
+- The documented restore and replay commands passed from a fresh GitHub
+  checkout at `d1992306` with a new Python 3.15.2 environment. All checksums
+  matched. Networka reproduced all four saved reports and results byte
+  for byte. Standby B replayed PASS. Standby D and active A and C replayed
+  FAIL. Live four-hub qualification remains open. The private bundle
+  contains the candidate wheel, locked dependencies, captures, and worker
+  records. Public upload was blocked by automatic approval. [Results](REPORT.md)
 - At wrap-up, all seven routers in `vpn-two-customer-four-hub` were running
   and healthy. The remaining retries were cancelled and the routers' CPU
   shares returned to their original value.
