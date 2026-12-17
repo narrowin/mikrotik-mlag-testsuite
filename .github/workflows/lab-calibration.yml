@@ -1,60 +1,165 @@
-# Runs every test of one lab on a GitHub-hosted runner, to calibrate the runners
-# against the limits before release runs (docs/adr/0021). Started by hand. The optional
-# inputs compare another image, the bridge mlag-lacp-fallback or a few tests on the runners.
-name: Lab calibration
-run-name: Lab calibration ${{ inputs.lab }} ${{ inputs.image || 'campaign image' }} mlag-lacp-fallback=${{ inputs.mlag-lacp-fallback }}
+name: Matched RouterOS comparison
+run-name: Matched RouterOS 7.26rc1 vs 7.26rc2
 
 on:
   workflow_dispatch:
-    inputs:
-      lab:
-        description: Lab folder under tests/, for example small or large
-        required: true
-        type: string
-      image:
-        description: CHR image as mikrotik/chr:<version>@sha256:<digest>; empty runs the campaign version in tests/shared/chr-image
-        required: false
-        type: string
-        default: ""
-      version:
-        description: RouterOS version of the image; empty takes it from the image tag
-        required: false
-        type: string
-        default: ""
-      mlag-lacp-fallback:
-        description: Bridge mlag-lacp-fallback of the MLAG switches; yes is the RouterOS default
-        required: false
-        type: choice
-        options: ["yes", "no"]
-        default: "yes"
-      tests:
-        description: Space-separated test names of the lab, for example switch-reboot; empty runs every test
-        required: false
-        type: string
-        default: ""
-      diagnose:
-        description: Print packet-path, firewall, AppArmor and collector facts to the job log (text only, no captures uploaded)
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: matched-routeros-726rc1-726rc2
+
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: matrix
+        run: |
+          labs=$(sed -n 's/^ *- \([a-z0-9-]*\)$/\1/p' tests/releases/results.template.yaml | sort -u | jq -Rnc '[inputs]')
+          images=$(yq -o=json tests/releases.yaml | jq '[.[] | select(.version == "7.26rc1" or .version == "7.26rc2") | {version, image}]')
+          matrix=$(jq -cn --argjson labs "$labs" --argjson images "$images" '[ $images[] as $image | $labs[] | $image + {lab: .} ]')
+          test "$(jq 'length' <<<"$images")" -eq 2
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
   containerlab:
-    name: Containerlab
     uses: ./.github/workflows/containerlab-build.yml
 
-  calibrate:
-    name: Calibrate
-    needs: containerlab
+  lab:
+    name: ${{ matrix.version }} / ${{ matrix.lab }}
+    needs: [plan, containerlab]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     uses: ./.github/workflows/lab-run.yml
     with:
-      lab: ${{ inputs.lab }}
-      image: ${{ inputs.image }}
-      version: ${{ inputs.version }}
-      mlag-lacp-fallback: ${{ inputs.mlag-lacp-fallback }}
-      tests: ${{ inputs.tests }}
+      lab: ${{ matrix.lab }}
+      image: ${{ matrix.image }}
+      version: ${{ matrix.version }}
       containerlab-artifact: ${{ needs.containerlab.outputs.artifact }}
-      diagnose: ${{ inputs.diagnose }}
+      fail-on-error: false
+
+  report:
+    name: Post matched comparison
+    needs: [plan, lab]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.lab.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    env:
+      MATRIX: ${{ needs.plan.outputs.matrix }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: lab-*
+          path: artifacts
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Render the evidence from both builds
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+            --jq '.artifacts[] | {name, id}' | jq -s 'map({key: .name, value: .id}) | from_entries' > artifact-ids.json
+          uv run --no-project python - <<'PY' > comparison.md
+          import json
+          import os
+          import tomllib
+          from collections import Counter
+          from pathlib import Path
+
+          matrix = json.loads(os.environ["MATRIX"])
+          artifact_ids = json.loads(Path("artifact-ids.json").read_text())
+          run_url = os.environ["RUN_URL"]
+          lock = tomllib.loads(Path("uv.lock").read_text())
+          networka = next(package for package in lock["package"] if package["name"] == "networka")
+          revision = networka["source"]["git"].split("#")[-1]
+          before, after = "7.26rc1", "7.26rc2"
+          outcomes = {before: {}, after: {}}
+          evidence = {}
+          for entry in matrix:
+              version, lab = entry["version"], entry["lab"]
+              name = f"lab-{version}-{lab}"
+              directory = Path("artifacts") / name
+              evidence[version, lab] = f"{run_url}/artifacts/{artifact_ids[name]}"
+              for spec in sorted((Path("tests") / lab / "tests").glob("*.yaml")):
+                  path = directory / spec.stem / "result.json"
+                  result = json.loads(path.read_text())
+                  if result["verdict"] not in ("pass", "fail", "error"):
+                      raise ValueError(f"Unknown verdict in {path}")
+                  outcomes[version][(lab, spec.stem)] = result["verdict"]
+
+          if outcomes[before].keys() != outcomes[after].keys() or not outcomes[before]:
+              raise ValueError("The two versions did not produce the same set of test results")
+
+          print("## Matched release comparison · 7.26rc1 vs 7.26rc2")
+          print()
+          print(f"Both CHR builds ran once through the same tests on checkout `{os.environ['GITHUB_SHA'][:10]}`, "
+                f"using Networka {networka['version']} (`{revision[:12]}`) and one shared Containerlab build. "
+                f"[Workflow run and lab reports]({run_url}#artifacts).")
+          print()
+          print("| RouterOS | Labs | Tests | Passed | Failed | Not verified |")
+          print("| --- | ---: | ---: | ---: | ---: | ---: |")
+          for version, verdicts in outcomes.items():
+              counts = Counter(verdicts.values())
+              labs = len({lab for lab, _ in verdicts})
+              print(f"| {version} | {labs} | {len(verdicts)} | {counts['pass']} | "
+                    f"{counts['fail']} | {counts['error']} |")
+          transitions = Counter((outcomes[before][key], outcomes[after][key]) for key in outcomes[before])
+          print()
+          print(f"{transitions['fail', 'fail']} tests failed on both builds. "
+                "The changed verdicts below are observations from one run per image.")
+          print()
+          changes = sorted(key for key in outcomes[before] if outcomes[before][key] != outcomes[after][key])
+          if changes:
+              print("| Lab / test | 7.26rc1 | 7.26rc2 |")
+              print("| --- | --- | --- |")
+              for key in changes:
+                  lab, test = key
+                  old = outcomes[before][key].upper()
+                  new = outcomes[after][key].upper()
+                  print(f"| `{lab}/{test}` | [{old}]({evidence[before, lab]}) | [{new}]({evidence[after, lab]}) |")
+          else:
+              print("Every test had the same verdict on both builds.")
+          print()
+          print("Each result link downloads that lab's Networka reports and switch logs. ERROR means not verified.")
+          PY
+          cat comparison.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        if: vars.RELEASE_APP_ID != ''
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-issues: write
+      - name: Add the comparison to the RC2 release issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          GH_REPO: ${{ github.repository }}
+          MAINTAINER: ${{ vars.RELEASE_MAINTAINER || 'mischadiehm' }}
+        run: |
+          marker="<!-- matched-726rc1-726rc2:$GITHUB_RUN_ID -->"
+          gh api --paginate "repos/$GH_REPO/issues/4/comments" \
+            --jq '.[] | select(.user.type == "Bot") | .body' > prior-comments.txt
+          if grep -qxF "$marker" prior-comments.txt; then exit 0; fi
+          [[ "$MAINTAINER" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}$ ]]
+          {
+            printf '@%s the matched RC1 vs RC2 comparison is ready.\n\n' "$MAINTAINER"
+            cat comparison.md
+            printf '\n%s\n' "$marker"
+          } > comparison-comment.md
+          gh issue comment 4 --body-file comparison-comment.md
