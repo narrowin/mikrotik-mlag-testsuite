@@ -238,11 +238,14 @@ jobs:
           target_s=270
           while true; do
             uptime=$(curl --fail --silent --show-error --noproxy '*' --max-time 10 --user admin:admin "$switch_url" | jq -er '.uptime')
-            if ! [[ "$uptime" =~ ^([0-9]{2}):([0-5][0-9]):([0-5][0-9])$ ]]; then
+            if [[ "$uptime" =~ ^([0-9]{2}):([0-5][0-9]):([0-5][0-9])$ ]]; then
+              uptime_s=$(( 10#${BASH_REMATCH[1]} * 3600 + 10#${BASH_REMATCH[2]} * 60 + 10#${BASH_REMATCH[3]} ))
+            elif [[ -n "$uptime" && "$uptime" =~ ^(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?$ ]]; then
+              uptime_s=$(( 10#${BASH_REMATCH[2]:-0} * 3600 + 10#${BASH_REMATCH[4]:-0} * 60 + 10#${BASH_REMATCH[6]:-0} ))
+            else
               printf '::error::Unexpected switch-b1 uptime %s\n' "$uptime"
               exit 1
             fi
-            uptime_s=$(( 10#${BASH_REMATCH[1]} * 3600 + 10#${BASH_REMATCH[2]} * 60 + 10#${BASH_REMATCH[3]} ))
             if (( uptime_s >= target_s )); then
               printf 'switch-b1 uptime at test launch: %s s (%s)\n' "$uptime_s" "$uptime" | tee lab-artifact/uptime-before-test.txt
               break
