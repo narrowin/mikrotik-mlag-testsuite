@@ -3,7 +3,7 @@
 # Every finished test goes to tests/releases/<version>/ on main with its verdict, ERROR
 # included, and tests/releases/README.md lists it; a broken run (missing result or lost
 # switch log) publishes nothing. Either way the issue "RouterOS <version> release run"
-# gets the per-lab results and every ERROR.
+# gets the evidence report and a maintainer notification.
 name: Release run
 run-name: Release run ${{ inputs.version }}
 
@@ -164,10 +164,13 @@ jobs:
 
       # git push uses the app token that checkout stores.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        if: ${{ !cancelled() }}
         with:
           token: ${{ steps.app-token.outputs.token || github.token }}
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         with:
           pattern: lab-*
           path: artifacts
@@ -177,9 +180,12 @@ jobs:
       # failed before producing it) or lost its switch log (docs/adr/0013, docs/adr/0021).
       - name: Judge and copy the results
         id: judge
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           complete=true
+          passed=0; failed=0; unverified=0
           : > labs.md
+          : > failures.md
           : > errors.md
           : > broken.md
           for lab in $(echo "$LABS" | jq -r '.[]'); do
@@ -192,10 +198,18 @@ jobs:
               verdict=$(jq -r '.verdict' "$result")
               case "$verdict" in
                 pass) pass=$((pass + 1)) ;;
-                fail) fail=$((fail + 1)) ;;
+                fail)
+                  fail=$((fail + 1))
+                  evidence=report.md
+                  if [ ! -f "$art/$t/$evidence" ]; then evidence=result.json; fi
+                  reason=$(jq -r '(.reasons[0] // "See the saved result.") | gsub("[\r\n]"; " ") | .[:280]' "$result")
+                  printf -- '- [%s](@LINK@/%s/%s) · %s\n' "$lab/$t" "$lab/$t" "$evidence" "$reason" >> failures.md
+                  ;;
                 error)
                   error=$((error + 1))
-                  echo "- $lab/$t: $(jq -r '.reasons | join("; ")' "$result")" >> errors.md ;;
+                  reason=$(jq -r '(.reasons[0] // "See the saved result.") | gsub("[\r\n]"; " ") | .[:280]' "$result")
+                  printf -- '- [%s](@LINK@/%s/result.json) · %s\n' "$lab/$t" "$lab/$t" "$reason" >> errors.md
+                  ;;
                 *) echo "- $lab/$t: unknown verdict $verdict" >> broken.md; broken=true ;;
               esac
               if [ "$(jq -r '.switch_log.saved == false and .switch_log.started != false' "$result")" = true ]; then
@@ -216,18 +230,21 @@ jobs:
             else
               status=PASS
             fi
+            passed=$((passed + pass)); failed=$((failed + fail)); unverified=$((unverified + error))
             echo "| [$lab](@LINK@/$lab) | $status | $pass of $total | $fail | $error |" >> labs.md
           done
           jq -r 'to_entries[] | "| \(.key) | skipped: needs RouterOS \(.value) | - | - | - |"' <<< "$SKIPPED" >> labs.md
           echo "complete=$complete" >> "$GITHUB_OUTPUT"
           if [ -s errors.md ]; then echo "errors=true" >> "$GITHUB_OUTPUT"; else echo "errors=false" >> "$GITHUB_OUTPUT"; fi
-          cat labs.md errors.md broken.md
+          echo "totals=$passed passed, $failed failed, $unverified not verified" >> "$GITHUB_OUTPUT"
+          cat labs.md failures.md errors.md broken.md
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: steps.judge.outputs.complete == 'true'
 
       - name: Write the release results
         if: steps.judge.outputs.complete == 'true'
+        shell: bash
         run: |
           uv sync --locked
           # Fetch PyYAML for the release index now, so the push attempts below need no download.
@@ -247,9 +264,18 @@ jobs:
             "These results are kept apart from the main results table, which runs the campaign version." "" \
             "<!-- results:start -->" "<!-- results:end -->" > "$DEST/README.md"
           CHR_VERSION=$VERSION uv run --locked nw test summary "$DEST/results.yaml"
+          # The CHR digest is the variable under test. Paths below describe the setup shared by both runs.
+          setup=$(git ls-files --stage -z -- uv.lock pyproject.toml .python-version \
+            .github/workflows/release-run.yml .github/workflows/lab-run.yml \
+            .github/workflows/containerlab-build.yml .github/scripts/retry.sh \
+            tests/shared tests/releases/needs.yaml tests/releases/results.template.yaml \
+            ':(glob)tests/*/lab/**' ':(glob)tests/*/tests/**' \
+            ':(exclude)tests/shared/chr-image' ':(exclude)tests/vrrp' | sha256sum | cut -d ' ' -f 1)
           # Versions are quoted so 7.30 stays a string. The push step appends the entry to the current main.
           printf '%s\n' "- version: \"$VERSION\"" "  channel: $CHANNEL" "  image: $IMAGE" \
-            "  status: tested" "  date: $date" > "$RUNNER_TEMP/entry.yaml"
+              "  status: tested" "  date: $date" "  setup: \"sha256:$setup\"" > "$RUNNER_TEMP/entry.yaml"
+          # Preserve the renderer from this run's checkout across publish retries.
+          cp .github/scripts/release-compare.py "$RUNNER_TEMP/release-compare.py"
 
       # Each attempt starts from the current main, so another release run that published
       # in the meantime cannot leave a conflict behind.
@@ -257,7 +283,8 @@ jobs:
       # markdownlint check; release-run.yml starts only by workflow_dispatch, so no loop.
       - name: Push the release results to main
         id: push
-        if: steps.judge.outputs.complete == 'true' && steps.app.outputs.configured == 'true'
+        if: steps.judge.outputs.complete == 'true' && steps.app-token.outcome == 'success'
+        shell: bash
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
@@ -292,6 +319,9 @@ jobs:
               mkdir -p "$DEST"
               cp -R "$RUNNER_TEMP/dest/." "$DEST/"
               cat "$RUNNER_TEMP/entry.yaml" >> tests/releases.yaml
+              if ! yq -o=json tests/releases.yaml | uv run --no-project python "$RUNNER_TEMP/release-compare.py" > "$RUNNER_TEMP/comparison.md"; then
+                printf '%s\n' '## Comparison' '' 'The comparison could not be generated. See the publish logs.' > "$RUNNER_TEMP/comparison.md"
+              fi
               # The index and the root README link to the newest release follow releases.yaml.
               uv run --no-project --with "$PYYAML" python .github/scripts/release-index.py
               git add "$DEST" tests/releases.yaml tests/releases/README.md README.md
@@ -303,49 +333,68 @@ jobs:
           exit 1
 
       - name: Open or update the release issue
-        if: always() && steps.judge.outcome == 'success'
+        if: ${{ !cancelled() }}
+        shell: bash
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          GH_REPO: ${{ github.repository }}
+          MAINTAINER: ${{ vars.RELEASE_MAINTAINER || 'mischadiehm' }}
           COMPLETE: ${{ steps.judge.outputs.complete }}
           CONFIGURED: ${{ steps.app.outputs.configured }}
           PUSHED: ${{ steps.push.outcome == 'success' }}
           ERRORS: ${{ steps.judge.outputs.errors }}
+          TOTALS: ${{ steps.judge.outputs.totals }}
         run: |
           title="RouterOS $VERSION release run"
-          # Unpublished labs have no page on main; their reports are in the run's artifacts.
-          labs=$(sed 's|\[\([a-z0-9-]*\)\](@LINK@/[a-z0-9-]*)|\1|' labs.md)
+          # An unpublished run still has a workflow link for any available artifacts.
+          reports="$RUN_URL#artifacts"
+          labs="$reports"
           if [ "$PUSHED" = true ]; then
-            link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/main/$DEST"
-            labs=$(sed "s|@LINK@|$link|" labs.md)
-            outcome="Every test finished with a verdict. The results are on main in [$DEST]($link/README.md)."
+            reports="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/$DEST"
+            labs="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/main/$DEST"
+            outcome="[Published release results]($reports/README.md)."
+            notification=ready
           elif [ "$COMPLETE" = true ] && [ "$CONFIGURED" != true ]; then
             outcome="Every test finished with a verdict, but the results were not published: the release GitHub App is not configured (repository variable RELEASE_APP_ID is empty)."
           elif [ "$COMPLETE" = true ]; then
             outcome="Every test finished with a verdict, but publishing the results to main failed; see the workflow run."
           else
-            outcome="Not published: the run is broken. The reports are in the artifacts of the workflow run."
+            outcome="Publication is blocked because the run did not produce a complete set of results. See the workflow run for logs and available artifacts."
           fi
+          notification=${notification:-blocked}
+          render_links() {
+            if [ "$PUSHED" = true ]; then
+              sed "s|@LINK@|$2|g" "$1"
+            else
+              sed -E "s|\(@LINK@/[^)]*\)|($2)|g" "$1"
+            fi
+          }
           {
-            echo "Release run of RouterOS $VERSION from the $CHANNEL channel, image \`$IMAGE\`."
-            echo
-            echo "$outcome"
-            echo
-            echo "Workflow run: $RUN_URL"
-            echo
-            echo "| Lab | Result | Passed | Failed | Not verified |"
-            echo "| --- | --- | --- | --- | --- |"
-            echo "$labs"
+            printf '%s\n\n' "Release run of RouterOS $VERSION from the $CHANNEL channel, image \`$IMAGE\`." "$outcome" "[Workflow run]($RUN_URL)"
+            if [ -n "$TOTALS" ]; then printf '%s.\n\n' "$TOTALS"; fi
             if [ -s broken.md ]; then
-              echo
-              echo "Why the run is broken:"
-              echo
+              printf '## Blocked results\n\n'
               cat broken.md
+              echo
+            fi
+            if [ "$PUSHED" = true ] && [ -s "$RUNNER_TEMP/comparison.md" ]; then
+              cat "$RUNNER_TEMP/comparison.md"
+              echo
+            fi
+            if [ -s failures.md ]; then
+              printf '## Failed tests\n\n'
+              render_links failures.md "$reports"
+              echo
             fi
             if [ -s errors.md ]; then
+              printf '## Not verified\n\n'
+              render_links errors.md "$reports"
               echo
-              echo "Not verified, verdict ERROR, with the reason; the issue stays open while any test is ERROR:"
+            fi
+            if [ -s labs.md ]; then
+              printf '## Lab coverage\n\n%s\n%s\n' '| Lab | Result | Passed | Failed | Not verified |' '| --- | --- | --- | --- | --- |'
+              render_links labs.md "$labs"
               echo
-              cat errors.md
             fi
           } > issue.md
           number=$(gh issue list --state all --search "\"$title\" in:title" --json number,title \
@@ -354,10 +403,24 @@ jobs:
             number=$(gh issue create --title "$title" --body-file issue.md | sed 's|.*/||')
           else
             gh issue edit "$number" --body-file issue.md
-            gh issue comment "$number" --body "Updated from $RUN_URL."
+          fi
+          marker="<!-- release-report:$notification -->"
+          gh api --paginate "repos/$GH_REPO/issues/$number/comments" \
+            --jq '.[] | select(.user.type == "Bot") | .body' > "$RUNNER_TEMP/release-comments.txt"
+          if ! grep -qxF "$marker" "$RUNNER_TEMP/release-comments.txt"; then
+            if [[ ! "$MAINTAINER" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}$ ]]; then
+              echo "::error::RELEASE_MAINTAINER must be a GitHub username without @"
+              exit 1
+            fi
+            {
+              printf '@%s RouterOS %s (%s) release report is %s.\n\n' "$MAINTAINER" "$VERSION" "$CHANNEL" "$notification"
+              if [ -n "$TOTALS" ]; then printf '%s.\n\n' "$TOTALS"; fi
+              printf '[Workflow run](%s)\n\n%s\n' "$RUN_URL" "$marker"
+            } > "$RUNNER_TEMP/release-notification.md"
+            gh issue comment "$number" --body-file "$RUNNER_TEMP/release-notification.md"
           fi
           if [ "$PUSHED" = true ] && [ "$ERRORS" = false ]; then
-            gh issue close "$number" --comment "Results published to main; every test is PASS or FAIL."
+            gh issue close "$number"
           else
             gh issue reopen "$number" 2>/dev/null || true
           fi
