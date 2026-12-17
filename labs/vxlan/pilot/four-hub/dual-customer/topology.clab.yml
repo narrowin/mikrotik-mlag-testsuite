@@ -1,0 +1,142 @@
+name: vpn-two-customer-four-hub
+mgmt:
+  network: vpn-two-customer-four-hub-mgmt
+  ipv4-subnet: 172.31.246.0/24
+  external-access: false
+topology:
+  kinds:
+    mikrotik_chr:
+      image: mikrotik/chr:7.25.3@sha256:323d433d275d07993accc319e3fd66eda1143218d761c481cd5d8585d9e31082
+      memory: 1Gb
+    linux:
+      image: alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+      cmd: sleep infinity
+  nodes:
+    ingress:
+      kind: mikrotik_chr
+      startup-config: .generated/ingress.rsc
+      cpu-set: "${FOUR_HUB_INGRESS_CPUS:-4-5}"
+    hub-a:
+      kind: mikrotik_chr
+      startup-config: .generated/hub-a.rsc
+      cpu-set: "${FOUR_HUB_HUB_A_CPUS:-6-7}"
+    hub-b:
+      kind: mikrotik_chr
+      startup-config: .generated/hub-b.rsc
+      cpu-set: "${FOUR_HUB_HUB_B_CPUS:-10-11}"
+    hub-c:
+      kind: mikrotik_chr
+      startup-config: .generated/hub-c.rsc
+      cpu-set: "${FOUR_HUB_HUB_C_CPUS:-8-9}"
+    hub-d:
+      kind: mikrotik_chr
+      startup-config: .generated/hub-d.rsc
+      cpu-set: "${FOUR_HUB_HUB_D_CPUS:-12-13}"
+    site-1:
+      kind: mikrotik_chr
+      startup-config: .generated/site-1.rsc
+      cpu-set: "${FOUR_HUB_SITE_1_CPUS:-0-1}"
+    site-2:
+      kind: mikrotik_chr
+      startup-config: .generated/site-2.rsc
+      cpu-set: "${FOUR_HUB_SITE_2_CPUS:-2-3}"
+    wan:
+      kind: linux
+      sysctls:
+        net.ipv4.ip_forward: 1
+      exec:
+      - ip link set eth1 up
+      - ip addr add 192.0.2.1/30 dev eth1
+      - ip link set eth2 up
+      - ip addr add 192.0.2.5/30 dev eth2
+      - ip link set eth3 up
+      - ip addr add 192.0.2.9/30 dev eth3
+      - ip link set eth4 up
+      - ip addr add 192.0.2.13/30 dev eth4
+      - ip link set eth5 up
+      - ip addr add 192.0.2.17/30 dev eth5
+      - ip link set eth6 up
+      - ip addr add 192.0.2.21/30 dev eth6
+    acme-client:
+      kind: linux
+      exec:
+      - ip link set eth1 up mtu 1370
+      - ip addr add 10.10.1.10/24 dev eth1
+      - ip route add 192.168.50.0/24 via 10.10.1.1
+      - ip route add 192.168.51.0/24 via 10.10.1.1
+      - ip route add 10.20.60.0/24 via 10.10.1.1
+    s1-acme-meter:
+      kind: linux
+      exec:
+      - ip link set eth1 up mtu 1370
+      - ip addr add 192.168.50.10/24 dev eth1
+      - ip route add 10.10.1.0/24 via 192.168.50.1
+    s2-acme-heating:
+      kind: linux
+      exec:
+      - ip link set eth1 up mtu 1370
+      - ip addr add 10.20.60.10/24 dev eth1
+      - ip route add 10.10.1.0/24 via 10.20.60.1
+      - ip route add 192.168.50.0/24 via 10.20.60.1
+    access:
+      kind: linux
+      exec:
+      - ip link set eth1 up
+      - ip link add link eth1 name eth1.110 type vlan id 110
+      - ip link add br-acme type bridge
+      - ip link set eth1.110 master br-acme
+      - ip link set eth2 master br-acme
+      - ip link set eth1.110 up
+      - ip link set eth2 up
+      - ip link set br-acme up
+      - ip link add link eth1 name eth1.120 type vlan id 120
+      - ip link add br-northstar type bridge
+      - ip link set eth1.120 master br-northstar
+      - ip link set eth3 master br-northstar
+      - ip link set eth1.120 up
+      - ip link set eth3 up
+      - ip link set br-northstar up
+    s2-acme-meter:
+      kind: linux
+      exec:
+      - ip link set eth1 up mtu 1370
+      - ip addr add 192.168.51.10/24 dev eth1
+      - ip route add 10.10.1.0/24 via 192.168.51.1
+    northstar-client:
+      kind: linux
+      exec:
+      - ip link set eth1 up mtu 1370
+      - ip addr add 10.10.1.10/24 dev eth1
+      - ip route add 192.168.50.0/24 via 10.10.1.1
+      - ip route add 192.168.51.0/24 via 10.10.1.1
+    s1-northstar-meter:
+      kind: linux
+      exec:
+      - ip link set eth1 up mtu 1370
+      - ip addr add 192.168.50.10/24 dev eth1
+      - ip route add 10.10.1.0/24 via 192.168.50.1
+    s2-northstar-meter:
+      kind: linux
+      exec:
+      - ip link set eth1 up mtu 1370
+      - ip addr add 192.168.51.10/24 dev eth1
+      - ip route add 10.10.1.0/24 via 192.168.51.1
+  links:
+  - endpoints: ['access:eth1', 'ingress:eth1']
+  - endpoints: ['ingress:eth2', 'hub-a:eth1']
+  - endpoints: ['hub-a:eth2', 'wan:eth1']
+  - endpoints: ['ingress:eth3', 'hub-b:eth1']
+  - endpoints: ['hub-b:eth2', 'wan:eth2']
+  - endpoints: ['ingress:eth4', 'hub-c:eth1']
+  - endpoints: ['hub-c:eth2', 'wan:eth3']
+  - endpoints: ['ingress:eth5', 'hub-d:eth1']
+  - endpoints: ['hub-d:eth2', 'wan:eth4']
+  - endpoints: ['wan:eth5', 'site-1:eth1']
+  - endpoints: ['site-1:eth2', 's1-acme-meter:eth1']
+  - endpoints: ['wan:eth6', 'site-2:eth1']
+  - endpoints: ['site-2:eth2', 's2-acme-heating:eth1']
+  - endpoints: ['acme-client:eth1', 'access:eth2']
+  - endpoints: ['northstar-client:eth1', 'access:eth3']
+  - endpoints: ['site-1:eth3', 's1-northstar-meter:eth1']
+  - endpoints: ['site-2:eth3', 's2-northstar-meter:eth1']
+  - endpoints: ['site-2:eth4', 's2-acme-meter:eth1']

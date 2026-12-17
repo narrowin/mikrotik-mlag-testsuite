@@ -1,0 +1,57 @@
+name: hub-c-active-loss
+purpose: Prove both customers remain isolated and the other pair stays on its preferred hub during the Hub C fault.
+lab: ../lab.yaml
+steps:
+- name: Prove both preferred paths
+  action: {observe: true}
+  hold_s: 4
+  max_outage_s: {s1-acme-from-central: 0, s1-acme-from-meter: 0, s1-northstar-from-central: 0, s1-northstar-from-meter: 0, s2-acme-from-central: 0, s2-acme-from-meter: 0, s2-northstar-from-central: 0, s2-northstar-from-meter: 0}
+  expected: Both customers at Site 1 use Hub A and both at Site 2 use Hub C.
+  path:
+    s1-acme-from-central: {requests: ['ingress:eth2'], replies: ['ingress:eth2'], locate: ['ingress:eth3', 'ingress:eth4', 'ingress:eth5']}
+    s1-acme-from-meter: {requests: ['ingress:eth2'], replies: ['ingress:eth2'], locate: ['ingress:eth3', 'ingress:eth4', 'ingress:eth5']}
+    s1-northstar-from-central: {requests: ['ingress:eth2'], replies: ['ingress:eth2'], locate: ['ingress:eth3', 'ingress:eth4', 'ingress:eth5']}
+    s1-northstar-from-meter: {requests: ['ingress:eth2'], replies: ['ingress:eth2'], locate: ['ingress:eth3', 'ingress:eth4', 'ingress:eth5']}
+    s2-acme-from-central: {requests: ['ingress:eth4'], replies: ['ingress:eth4'], locate: ['ingress:eth2', 'ingress:eth3', 'ingress:eth5']}
+    s2-acme-from-meter: {requests: ['ingress:eth4'], replies: ['ingress:eth4'], locate: ['ingress:eth2', 'ingress:eth3', 'ingress:eth5']}
+    s2-northstar-from-central: {requests: ['ingress:eth4'], replies: ['ingress:eth4'], locate: ['ingress:eth2', 'ingress:eth3', 'ingress:eth5']}
+    s2-northstar-from-meter: {requests: ['ingress:eth4'], replies: ['ingress:eth4'], locate: ['ingress:eth2', 'ingress:eth3', 'ingress:eth5']}
+- name: Power off Hub C
+  action: {power_off: hub-c}
+  hold_s: 8
+  max_outage_s: {s1-acme-from-central: 0, s1-acme-from-meter: 0, s1-northstar-from-central: 0, s1-northstar-from-meter: 0, s2-acme-from-central: 0.99, s2-acme-from-meter: 0.99, s2-northstar-from-central: 0.99, s2-northstar-from-meter: 0.99}
+  expected: Recover the affected site on its standby hub.
+- name: Prove both paths with the hub off
+  action: {observe: true}
+  hold_s: 4
+  max_outage_s: {s1-acme-from-central: 0, s1-acme-from-meter: 0, s1-northstar-from-central: 0, s1-northstar-from-meter: 0, s2-acme-from-central: 0, s2-acme-from-meter: 0, s2-northstar-from-central: 0, s2-northstar-from-meter: 0}
+  expected: Both customers at Site 1 use Hub A and both at Site 2 use Hub D.
+  path:
+    s1-acme-from-central: {requests: ['ingress:eth2'], replies: ['ingress:eth2'], locate: ['ingress:eth3', 'ingress:eth4', 'ingress:eth5']}
+    s1-acme-from-meter: {requests: ['ingress:eth2'], replies: ['ingress:eth2'], locate: ['ingress:eth3', 'ingress:eth4', 'ingress:eth5']}
+    s1-northstar-from-central: {requests: ['ingress:eth2'], replies: ['ingress:eth2'], locate: ['ingress:eth3', 'ingress:eth4', 'ingress:eth5']}
+    s1-northstar-from-meter: {requests: ['ingress:eth2'], replies: ['ingress:eth2'], locate: ['ingress:eth3', 'ingress:eth4', 'ingress:eth5']}
+    s2-acme-from-central: {requests: ['ingress:eth5'], replies: ['ingress:eth5'], locate: ['ingress:eth2', 'ingress:eth3', 'ingress:eth4']}
+    s2-acme-from-meter: {requests: ['ingress:eth5'], replies: ['ingress:eth5'], locate: ['ingress:eth2', 'ingress:eth3', 'ingress:eth4']}
+    s2-northstar-from-central: {requests: ['ingress:eth5'], replies: ['ingress:eth5'], locate: ['ingress:eth2', 'ingress:eth3', 'ingress:eth4']}
+    s2-northstar-from-meter: {requests: ['ingress:eth5'], replies: ['ingress:eth5'], locate: ['ingress:eth2', 'ingress:eth3', 'ingress:eth4']}
+- name: Restore power to Hub C
+  action: {power_on: hub-c}
+  hold_s: 10
+  recovery_deadline_s: 240
+  max_outage_s: {s1-acme-from-central: 0, s1-acme-from-meter: 0, s1-northstar-from-central: 0, s1-northstar-from-meter: 0, s2-acme-from-central: 0.99, s2-acme-from-meter: 0.99, s2-northstar-from-central: 0.99, s2-northstar-from-meter: 0.99}
+  expected: The other pair stays on its preferred hub while the restarted hub returns.
+- name: Prove both preferred paths after recovery
+  action: {observe: true}
+  hold_s: 4
+  max_outage_s: {s1-acme-from-central: 0, s1-acme-from-meter: 0, s1-northstar-from-central: 0, s1-northstar-from-meter: 0, s2-acme-from-central: 0, s2-acme-from-meter: 0, s2-northstar-from-central: 0, s2-northstar-from-meter: 0}
+  expected: Both customers at Site 1 use Hub A and both at Site 2 use Hub C.
+  path:
+    s1-acme-from-central: {requests: ['ingress:eth2'], replies: ['ingress:eth2'], locate: ['ingress:eth3', 'ingress:eth4', 'ingress:eth5']}
+    s1-acme-from-meter: {requests: ['ingress:eth2'], replies: ['ingress:eth2'], locate: ['ingress:eth3', 'ingress:eth4', 'ingress:eth5']}
+    s1-northstar-from-central: {requests: ['ingress:eth2'], replies: ['ingress:eth2'], locate: ['ingress:eth3', 'ingress:eth4', 'ingress:eth5']}
+    s1-northstar-from-meter: {requests: ['ingress:eth2'], replies: ['ingress:eth2'], locate: ['ingress:eth3', 'ingress:eth4', 'ingress:eth5']}
+    s2-acme-from-central: {requests: ['ingress:eth4'], replies: ['ingress:eth4'], locate: ['ingress:eth2', 'ingress:eth3', 'ingress:eth5']}
+    s2-acme-from-meter: {requests: ['ingress:eth4'], replies: ['ingress:eth4'], locate: ['ingress:eth2', 'ingress:eth3', 'ingress:eth5']}
+    s2-northstar-from-central: {requests: ['ingress:eth4'], replies: ['ingress:eth4'], locate: ['ingress:eth2', 'ingress:eth3', 'ingress:eth5']}
+    s2-northstar-from-meter: {requests: ['ingress:eth4'], replies: ['ingress:eth4'], locate: ['ingress:eth2', 'ingress:eth3', 'ingress:eth5']}
