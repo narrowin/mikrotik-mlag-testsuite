@@ -228,6 +228,33 @@ jobs:
           sudo rm -rf "$tmp"
           exit 0
 
+      - name: Wait for switch-b1 to reach 270 seconds of uptime
+        if: inputs.lab == 'two-pair-rstp-strict-min-links-1' && inputs.tests == 'power-loss-b-primary'
+        timeout-minutes: 6
+        run: |
+          name=$(sed -n 's/^name: *//p' "$LAB/lab/topology.clab.yml")
+          inventory="$LAB/lab/clab-$name/nornir-simple-inventory.yml"
+          config=tests/two-pair/lab/devices.yml
+          target_ns=270000000000
+          while true; do
+            reply=$(timeout 30 env -u SSH_AUTH_SOCK uv run --no-sync nw --inventory "$inventory" \
+              run --config "$config" --output-mode raw switch-b1 ':put [:tonsec [/system/resource/get uptime]]')
+            uptime_ns=$(awk '/^[[:space:]]*[0-9]+[[:space:]]*$/ { print $1 }' <<< "$reply")
+            if ! [[ "$uptime_ns" =~ ^[1-9][0-9]{0,14}$ ]]; then
+              echo "::error::Could not read switch-b1 uptime in nanoseconds"
+              printf '%s\n' "$reply"
+              exit 1
+            fi
+            if (( uptime_ns >= target_ns )); then
+              printf 'switch-b1 uptime at test launch: %s ns\n' "$uptime_ns" | tee lab-artifact/uptime-before-test.txt
+              break
+            fi
+            remaining_s=$(( (target_ns - uptime_ns + 999999999) / 1000000000 ))
+            printf 'switch-b1 uptime: %s ns. Waiting %s seconds.\n' "$uptime_ns" "$remaining_s"
+            sleep "$remaining_s"
+          done
+
+      # Every test, or every test named in the tests input, runs once, in file order, on this one deploy;
       # Every test, or every test named in the tests input, runs once, in file order, on this one deploy;
       # a FAIL or ERROR does not stop the others.
       # MAC ageing in the MAC-move lab needs the age profile, so it runs last on a second deploy.
