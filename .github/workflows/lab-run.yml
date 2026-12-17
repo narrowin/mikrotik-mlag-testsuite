@@ -228,6 +228,33 @@ jobs:
           sudo rm -rf "$tmp"
           exit 0
 
+      - name: Capture the four cables on the surviving endpoints
+        if: inputs.lab == 'two-pair-rstp-strict-min-links-1' && inputs.tests == 'power-loss-b-primary' && inputs.version == '7.26rc2'
+        shell: bash
+        run: |
+          name=$(sed -n 's/^name: *//p' "$LAB/lab/topology.clab.yml")
+          spool="$RUNNER_TEMP/power-return-captures"
+          mkdir -p "$spool"
+          for point in switch-a1:eth2 switch-a2:eth2 host1:eth1 host1:eth2; do
+            node=${point%:*}
+            iface=${point#*:}
+            file="$spool/$node-$iface"
+            pid=$(docker inspect --format '{{.State.Pid}}' "clab-$name-$node")
+            sudo sh -c 'echo "$$" > "$1.pid"; exec nsenter -t "$2" -n tcpdump -n -U -s 128 -i "$3" -w "$1.pcap" "icmp and host 10.110.0.11 and host 10.110.0.12"' \
+              sh "$file" "$pid" "$iface" > "$file.log" 2>&1 &
+          done
+          for point in switch-a1-eth2 switch-a2-eth2 host1-eth1 host1-eth2; do
+            log="$spool/$point.log"
+            for _ in {1..30}; do
+              if grep -q 'listening on' "$log"; then break; fi
+              sleep 0.2
+            done
+            if ! grep -q 'listening on' "$log"; then
+              cat "$log"
+              exit 1
+            fi
+          done
+
       - name: Wait for switch-b1 to reach 270 seconds of uptime
         if: inputs.lab == 'two-pair-rstp-strict-min-links-1' && inputs.tests == 'power-loss-b-primary'
         timeout-minutes: 6
@@ -299,6 +326,44 @@ jobs:
             run_test "$LAB/tests/mac-age-relearn.yaml"
           fi
           cat "$RUN_DIR/exit-codes.tsv"
+
+      - name: Save packet headers and capture statistics
+        if: always() && inputs.lab == 'two-pair-rstp-strict-min-links-1' && inputs.tests == 'power-loss-b-primary' && inputs.version == '7.26rc2'
+        shell: bash
+        run: |
+          spool="$RUNNER_TEMP/power-return-captures"
+          output=lab-artifact/cable-packets
+          mkdir -p "$output"
+          bad=0
+          for point in switch-a1-eth2 switch-a2-eth2 host1-eth1 host1-eth2; do
+            file="$spool/$point"
+            if [[ ! -s "$file.pid" ]]; then
+              bad=1
+              continue
+            fi
+            sudo kill -INT "$(cat "$file.pid")" || true
+          done
+          for point in switch-a1-eth2 switch-a2-eth2 host1-eth1 host1-eth2; do
+            file="$spool/$point"
+            if [[ ! -f "$file.log" ]]; then
+              bad=1
+              continue
+            fi
+            for _ in {1..30}; do
+              if grep -q 'packets dropped by kernel' "$file.log"; then break; fi
+              sleep 0.2
+            done
+            cp "$file.log" "$output/$point.log"
+            if ! grep -qx '0 packets dropped by kernel' "$file.log"; then
+              bad=1
+              continue
+            fi
+            sudo tshark -n -r "$file.pcap" -Y 'icmp.type == 8 || icmp.type == 0' -T fields -E header=y \
+              -e frame.time_epoch -e eth.src -e eth.dst -e ip.src -e ip.dst -e icmp.type -e icmp.ident -e icmp.seq \
+              > "$output/$point.tsv"
+            if [[ $(wc -l < "$output/$point.tsv") -le 1 ]]; then bad=1; fi
+          done
+          exit "$bad"
 
       # Diagnostic only: the stream and capture logs of the first test, as text.
       - name: Diagnose the run evidence
