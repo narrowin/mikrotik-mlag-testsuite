@@ -14,15 +14,28 @@
   unavailable during the review.
 - The pinned candidate reproduced all four saved verdicts from an exported
   copy of the results commit. Standby B passed. Standby D and active A and C
-  failed. The original lab checkout holds the full replay bundle at
-  `.generated/publication/four-hub-replay-bundle.tar` inside this lab
-  directory. It contains the candidate wheel, locked dependencies,
-  captures, and worker records. Public upload of the raw bundle was
-  blocked by automatic approval.
-  [Results and replay instructions](REPORT.md)
+  failed. The private replay bundle contains the candidate wheel, locked
+  dependencies, captures, and worker records. Public upload was blocked
+  by automatic approval. [Results](REPORT.md)
 - At wrap-up, all seven routers in `vpn-two-customer-four-hub` were running
   and healthy. The remaining retries were cancelled and the routers' CPU
   shares returned to their original value.
+
+## Restore the replay evidence
+
+The Mac that ran the lab holds a private copy under Documents, outside
+the Git checkout. From this lab directory in a clean checkout on that
+Mac, verify and extract it.
+
+```sh
+bundle="$HOME/Documents/Networka Replay Evidence/2026-12-17-acme-northstar-four-hub/four-hub-replay-bundle.tar"
+sha256=ccc7832b36fe4011b53b47ceb951c4a82bf94b0d7bc46b5477abf40603247f3c
+printf '%s  %s\n' "$sha256" "$bundle" | shasum -a 256 -c - &&
+  tar -xf "$bundle"
+```
+
+The extraction restores the `evidence/` directory. Continue with the
+[replay commands](REPORT.md#replay-from-a-clean-checkout).
 
 ## Resume here
 
