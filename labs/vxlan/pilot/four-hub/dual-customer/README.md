@@ -45,18 +45,19 @@ the resource script to override the default of 8192 shares.
 
 ## Run Networka fault tests
 
-Use the pinned Networka wheel and locked dependencies from the
-[replay instructions](REPORT.md#replay-from-a-clean-checkout). Save live
+New runs need Networka from its `main` branch at `245c0a6` or later. The
+pinned wheel of the [replay instructions](REPORT.md#replay-from-a-clean-checkout)
+replays the saved runs and cannot load these lab and test files. Save live
 captures and worker records to a Linux-native filesystem on the lab machine.
 
 Run the four cases in [tests/](tests/). The two standby restart cases
 require zero ICMP and UDP loss from either site throughout the restart.
 The active-loss cases require the affected site to use its standby hub
 while the other site continues to use its preferred hub with zero loss.
-For active loss on Site 1, set `SITE1_TCP_GAP=1` and `SITE1_UDP_LOSS=20`.
-For active loss on Site 2, use the corresponding `SITE2` variables. The
-defaults enforce a 250 ms TCP receive-gap limit and zero UDP loss per
-direction. Give each run a fresh `METER_PORT` and output directory.
+Each step gives every transport stream one limit under `max_outage_s`. When
+an active hub loses or regains power, the affected site may have an outage
+of 0.99 s for ping and UDP and 1.5 s for TCP. Every other limit is 0. The
+1.5 s is provisional. Give each run a fresh `METER_PORT` and output directory.
 
 The tests open a TCP connection from each meter to its own central client.
 The original socket must survive and deliver every numbered record in
@@ -64,14 +65,15 @@ order. UDP flows continuously in both directions. The two tenants use
 identical TCP and UDP tuples per site, with distinct application identities
 in the saved evidence. Path checks use the four captured ingress links.
 
-For example, with the pinned environment installed at `$nw_env`, run the
+For example, with that Networka build installed at `$nw_env`, run the
 standby Hub B case from this directory on the Linux lab machine.
 
 ```sh
 out=$(mktemp -d /var/tmp/four-hub-networka.XXXXXX)
 uv_bin=$(command -v uv)
 sudo env "PATH=$PATH:/usr/sbin:/sbin" METER_PORT=43080 \
-  nice -n -8 "$uv_bin" run --no-project --python "$nw_env/bin/python" nw test run \
+  nice -n -8 "$uv_bin" run --no-project --python "$nw_env/bin/python" nw \
+  --inventory-prefer config test run \
   tests/hub-b-standby-restart.yaml --config devices.yml \
   --lab clab-vpn-two-customer-four-hub --save "$out"
 ```

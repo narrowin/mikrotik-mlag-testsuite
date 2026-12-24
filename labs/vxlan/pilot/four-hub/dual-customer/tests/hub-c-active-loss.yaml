@@ -1,11 +1,13 @@
 name: hub-c-active-loss
 purpose: Prove both customers remain isolated and the other pair stays on its preferred hub during the Hub C fault.
 lab: ../lab.yaml
+# A TCP transport stream gets 1.5 s where the pings get 0.99 s: TCP delivers again at its first
+# retransmission after the path returns. The 1.5 s is not yet confirmed by the operator.
 steps:
 - name: Prove both preferred paths
   action: {observe: true}
   hold_s: 4
-  max_outage_s: {s1-acme-from-central: 0, s1-acme-from-meter: 0, s1-northstar-from-central: 0, s1-northstar-from-meter: 0, s2-acme-from-central: 0, s2-acme-from-meter: 0, s2-northstar-from-central: 0, s2-northstar-from-meter: 0}
+  max_outage_s: {s1-acme-from-central: 0, s1-acme-from-meter: 0, s1-northstar-from-central: 0, s1-northstar-from-meter: 0, s2-acme-from-central: 0, s2-acme-from-meter: 0, s2-northstar-from-central: 0, s2-northstar-from-meter: 0, s1-acme-tcp: 0, s1-acme-udp: 0, s1-northstar-tcp: 0, s1-northstar-udp: 0, s2-acme-tcp: 0, s2-acme-udp: 0, s2-northstar-tcp: 0, s2-northstar-udp: 0}
   expected: Both customers at Site 1 use Hub A and both at Site 2 use Hub C.
   path:
     s1-acme-from-central: {requests: ['ingress:eth2'], replies: ['ingress:eth2'], locate: ['ingress:eth3', 'ingress:eth4', 'ingress:eth5']}
@@ -19,12 +21,12 @@ steps:
 - name: Power off Hub C
   action: {power_off: hub-c}
   hold_s: 8
-  max_outage_s: {s1-acme-from-central: 0, s1-acme-from-meter: 0, s1-northstar-from-central: 0, s1-northstar-from-meter: 0, s2-acme-from-central: 0.99, s2-acme-from-meter: 0.99, s2-northstar-from-central: 0.99, s2-northstar-from-meter: 0.99}
+  max_outage_s: {s1-acme-from-central: 0, s1-acme-from-meter: 0, s1-northstar-from-central: 0, s1-northstar-from-meter: 0, s2-acme-from-central: 0.99, s2-acme-from-meter: 0.99, s2-northstar-from-central: 0.99, s2-northstar-from-meter: 0.99, s1-acme-tcp: 0, s1-acme-udp: 0, s1-northstar-tcp: 0, s1-northstar-udp: 0, s2-acme-tcp: 1.5, s2-acme-udp: 0.99, s2-northstar-tcp: 1.5, s2-northstar-udp: 0.99}
   expected: Recover the affected site on its standby hub.
 - name: Prove both paths with the hub off
   action: {observe: true}
   hold_s: 4
-  max_outage_s: {s1-acme-from-central: 0, s1-acme-from-meter: 0, s1-northstar-from-central: 0, s1-northstar-from-meter: 0, s2-acme-from-central: 0, s2-acme-from-meter: 0, s2-northstar-from-central: 0, s2-northstar-from-meter: 0}
+  max_outage_s: {s1-acme-from-central: 0, s1-acme-from-meter: 0, s1-northstar-from-central: 0, s1-northstar-from-meter: 0, s2-acme-from-central: 0, s2-acme-from-meter: 0, s2-northstar-from-central: 0, s2-northstar-from-meter: 0, s1-acme-tcp: 0, s1-acme-udp: 0, s1-northstar-tcp: 0, s1-northstar-udp: 0, s2-acme-tcp: 0, s2-acme-udp: 0, s2-northstar-tcp: 0, s2-northstar-udp: 0}
   expected: Both customers at Site 1 use Hub A and both at Site 2 use Hub D.
   path:
     s1-acme-from-central: {requests: ['ingress:eth2'], replies: ['ingress:eth2'], locate: ['ingress:eth3', 'ingress:eth4', 'ingress:eth5']}
@@ -39,12 +41,12 @@ steps:
   action: {power_on: hub-c}
   hold_s: 10
   recovery_deadline_s: 240
-  max_outage_s: {s1-acme-from-central: 0, s1-acme-from-meter: 0, s1-northstar-from-central: 0, s1-northstar-from-meter: 0, s2-acme-from-central: 0.99, s2-acme-from-meter: 0.99, s2-northstar-from-central: 0.99, s2-northstar-from-meter: 0.99}
+  max_outage_s: {s1-acme-from-central: 0, s1-acme-from-meter: 0, s1-northstar-from-central: 0, s1-northstar-from-meter: 0, s2-acme-from-central: 0.99, s2-acme-from-meter: 0.99, s2-northstar-from-central: 0.99, s2-northstar-from-meter: 0.99, s1-acme-tcp: 0, s1-acme-udp: 0, s1-northstar-tcp: 0, s1-northstar-udp: 0, s2-acme-tcp: 1.5, s2-acme-udp: 0.99, s2-northstar-tcp: 1.5, s2-northstar-udp: 0.99}
   expected: The other pair stays on its preferred hub while the restarted hub returns.
 - name: Prove both preferred paths after recovery
   action: {observe: true}
   hold_s: 4
-  max_outage_s: {s1-acme-from-central: 0, s1-acme-from-meter: 0, s1-northstar-from-central: 0, s1-northstar-from-meter: 0, s2-acme-from-central: 0, s2-acme-from-meter: 0, s2-northstar-from-central: 0, s2-northstar-from-meter: 0}
+  max_outage_s: {s1-acme-from-central: 0, s1-acme-from-meter: 0, s1-northstar-from-central: 0, s1-northstar-from-meter: 0, s2-acme-from-central: 0, s2-acme-from-meter: 0, s2-northstar-from-central: 0, s2-northstar-from-meter: 0, s1-acme-tcp: 0, s1-acme-udp: 0, s1-northstar-tcp: 0, s1-northstar-udp: 0, s2-acme-tcp: 0, s2-acme-udp: 0, s2-northstar-tcp: 0, s2-northstar-udp: 0}
   expected: Both customers at Site 1 use Hub A and both at Site 2 use Hub C.
   path:
     s1-acme-from-central: {requests: ['ingress:eth2'], replies: ['ingress:eth2'], locate: ['ingress:eth3', 'ingress:eth4', 'ingress:eth5']}
