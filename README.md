@@ -1,18 +1,16 @@
 # MikroTik MLAG test suite
 
-This suite measures how long traffic stops when a switch or link fails in a MikroTik MLAG pair. With multi-chassis link aggregation (MLAG), a server or switch connects to two MikroTik switches over one bonded link and stays connected when one of them fails. The suite builds virtual MLAG networks and breaks them in one way at a time. A test reboots a switch, cuts its power, cuts a link or delays or drops traffic on a link. Packet captures then show how long traffic stopped. The main finding on RouterOS 7.26beta7 is that [an MLAG bond whose bond member has no LACP partner keeps forwarding](docs/findings/mlag-bond-without-lacp-partner-keeps-forwarding.md): frames loop back to their sender, and traffic between two MLAG pairs stops while one MLAG primary reboots. All measured RouterOS behaviour is in the [findings](docs/findings/README.md).
+This suite measures how long traffic stops when a switch or link fails in a MikroTik MLAG pair. With multi-chassis link aggregation (MLAG), a server or switch connects to two MikroTik switches over one bonded link and stays connected when one of them fails. The suite builds virtual MLAG networks and breaks them in one way at a time. A test reboots a switch, cuts its power, takes a cable down or delays or drops traffic on a cable. Packet captures then show how long traffic stopped. The main finding on RouterOS 7.26beta7 is that [an MLAG bond whose bond member has no LACP partner keeps forwarding](docs/findings/mlag-bond-without-lacp-partner-keeps-forwarding.md): frames loop back to their sender, and traffic between two MLAG pairs stops while one MLAG primary reboots. All measured RouterOS behaviour is in the [findings](docs/findings/README.md).
 
 The labs run RouterOS itself. MikroTik publishes the Cloud Hosted Router (CHR) as an official container image, [`mikrotik/chr`](https://hub.docker.com/r/mikrotik/chr) on Docker Hub, for amd64 and arm64. Each container runs the full CHR in a QEMU virtual machine, so the tests exercise RouterOS's own bridge, LACP and MLAG code. Switch-chip offload on CRS hardware is not covered. Every MLAG topology runs the campaign image that [`tests/shared/chr-image`](tests/shared/chr-image) pins by digest.
 
-[Containerlab](https://containerlab.dev) runs that image with its [`mikrotik_chr` kind](https://containerlab.dev/manual/kinds/mikrotik_chr/). Each lab is one folder under [`tests/`](docs/tests/README.md) with a Containerlab topology, one RouterOS startup config and one YAML file per test. [Networka](https://narrowin.github.io/networka/) runs the tests with `nw test run`. It sends numbered pings every 100 ms between the test hosts and compares each stop with the limit in the test file.
+[Containerlab](https://containerlab.dev) runs that image with its [`mikrotik_chr` kind](https://containerlab.dev/manual/kinds/mikrotik_chr/). Each lab is one folder under [`tests/`](docs/tests/README.md) with a Containerlab topology, one RouterOS startup config and one YAML file per test. [Networka](https://narrowin.github.io/networka/) runs the tests with `nw test run`. It sends numbered pings every 100 ms between the test hosts and compares each outage with the limit in the test file.
 
 The old `mlag-lab` suite was removed. Its code, and how `results/` was produced, are in git history at commit [`95c7482`](https://github.com/narrowin/mikrotik-mlag-testsuite/tree/95c7482).
 
 [Run a lab](#quick-start), [see the results](#results) or read the [documentation](docs/README.md).
 
 ## Results
-
-**7.26beta8 Medium lab.** With the access switch as RSTP root, `point-to-point=no` and `mlag-lacp-fallback=no`, the two primary reboots passed at 2.40 s and 2.81 s, down from 9.19 s in the earlier beta7 access-root timer run. Power cut, power return and member loss each stayed below 1 s. Member return still took 17.83 s, and forcing `edge=yes` on the access uplink blocked baseline forwarding. [Beta8 results and reports](tests/medium/runs/live-20261206-726beta8/README.md)
 
 <!-- results:start -->
 ![Worst outage per lab and spanning tree configuration, against its limit](docs/diagrams/results-worst-outage.svg)
@@ -54,9 +52,11 @@ The values are generated with `nw test summary tests/results.yaml` from the runs
 
 The table counts every verdict. The worst-outage columns and chart use measured bounds that Networka could judge. The linked reports include diagnostic ranges and recovery deadlines.
 
-A release run runs every MLAG lab once on a new RouterOS release from the stable, long-term or testing channel and publishes its results apart from this table, which runs the campaign version. [Release runs](tests/releases/README.md) lists every tested release with its counts; the newest is <!-- newest-release:start -->[RouterOS 7.25.3](tests/releases/7.25.3/README.md)<!-- newest-release:end -->.
+**7.26beta8 Medium lab.** With the access switch as RSTP root, `point-to-point=no` and `mlag-lacp-fallback=no`, the two primary reboots passed at 2.40 s and 2.81 s, down from 9.19 s in the earlier beta7 access-root timer run. Power cut, power return and member loss each stayed below 1 s. Member return still took 17.83 s, and forcing `edge=yes` on the access uplink blocked baseline forwarding. [Beta8 results and reports](tests/medium/runs/live-20261206-726beta8/README.md)
 
-The [Networka main power-loss check](tests/two-pair-strict-min-links-1/runs/live-20261206-networka-main/power-loss-a-primary/report.md) is a replay-verified repeat of one beta7 case using containerlab stop and start.
+A release run runs every MLAG lab that the release supports once on a new RouterOS release from the stable, long-term or testing channel and publishes its results apart from this table, which runs the campaign version. [Release runs](tests/releases/README.md) lists every tested release with its counts; the newest is <!-- newest-release:start -->[RouterOS 7.25.3](tests/releases/7.25.3/README.md)<!-- newest-release:end -->.
+
+The [Networka main power-loss check](tests/two-pair-strict-min-links-1/runs/live-20261206-networka-main/power-loss-a-primary/report.md) is a replay-verified repeat of one beta7 test using containerlab stop and start.
 
 [results/](results/README.md) is the frozen result of the old `mlag-lab` suite and is not regenerated.
 
@@ -66,13 +66,13 @@ Start with the [Small lab](tests/small/README.md): two CHRs as the MLAG pair, jo
 
 ### What you need
 
-- A Linux host with Docker, sudo, tcpdump, tshark, ping, nsenter and `tc` from iproute2. On a Mac with Apple Silicon, use a Linux VM such as one in [OrbStack](https://orbstack.dev/download).
+- A Linux host with Docker, sudo, tcpdump, tshark 4.4 or newer, ping, nsenter and `tc` from iproute2. `nw test run` and `nw test replay` stop at once with an older tshark. On a Mac with Apple Silicon, use a Linux VM such as one in [OrbStack](https://orbstack.dev/download).
 - [uv](https://docs.astral.sh/uv/) and [Git](https://git-scm.com/install/).
 - Containerlab built from upstream `main`, as described in [Containerlab version](#containerlab-version).
 
 ### Run a test
 
-Run from the repository root.
+Clone the repository, then start the lab from its root. Run every later command from there too.
 
 ```sh
 git clone https://github.com/narrowin/mikrotik-mlag-testsuite.git
@@ -96,7 +96,7 @@ lab_nw test run tests/small/tests/bond-member-loss.yaml --lab tests/small/lab/cl
 lab_nw test replay "$RUN/bond-member-loss"
 ```
 
-`nw test run` exits 0 on pass, 1 on fail and 2 when the result is not verified. `nw test replay` judges the saved evidence again and exits 2 when the result differs from the saved `result.json`. Each test writes `report.md`, `result.json`, the captures and the switch log `syslog.log` into a folder named after the test inside `$RUN`. The other Small tests are listed in the [Small lab README](tests/small/README.md#commands).
+`nw test run` exits 0 on pass, 1 on fail and 2 when the result is not verified. `nw test replay` judges the saved evidence again with the same exit codes, and exits 2 when it does not reproduce the saved `result.json` and `report.md`. This test passed in all five [28 November 2026 rounds](tests/small/README.md#live-runs). Each test writes `report.md`, `result.json`, the captures and the switch log `syslog.log` into a folder named after the test inside `$RUN`. The other Small tests are listed in the [Small lab README](tests/small/README.md#commands).
 
 Remove the lab when you are done.
 
@@ -113,7 +113,7 @@ go install github.com/srl-labs/containerlab@b58232c09cc1ff65f206fe1a1dab77059250
 sudo install "$(go env GOPATH)/bin/containerlab" /usr/local/bin/containerlab
 ```
 
-The MLAG topologies take the official [`mikrotik/chr`](https://hub.docker.com/r/mikrotik/chr) image as `${CHR_IMAGE}`; `tests/shared/start.sh` exports it from [`tests/shared/chr-image`](tests/shared/chr-image), which holds the tag and digest of the campaign version ([ADR 0020](docs/adr/0020-labs-run-on-upstream-containerlab-and-the-official-chr-image.md), [ADR 0021](docs/adr/0021-the-labs-run-one-campaign-build-and-every-tracked-release-gets-its-own-run.md)). A version change edits that line and the expected version in the lab files that check it. The standalone VRRP lab keeps its own pin.
+The MLAG topologies take the official [`mikrotik/chr`](https://hub.docker.com/r/mikrotik/chr) image as `${CHR_IMAGE}`; `tests/shared/start.sh` exports it from [`tests/shared/chr-image`](tests/shared/chr-image), which holds the tag and digest of the campaign version ([ADR 0020](docs/adr/0020-labs-run-on-upstream-containerlab-and-the-official-chr-image.md), [ADR 0021](docs/adr/0021-the-labs-run-one-campaign-build-and-every-tracked-release-gets-its-own-run.md)). A version change edits only that line; the lab files that check the version read it from `CHR_VERSION`. The standalone VRRP lab keeps its own pin.
 
 The suite pins Networka to its `main` branch, and `uv.lock` fixes the commit ([Networka ADR 0025](https://narrowin.github.io/networka/adr/0025-a-lab-repository-pins-networka-to-main-and-its-lock-file-fixes-the-commit/)); `uv lock --upgrade-package networka` moves it. The live runs of 28 November 2026 used Networka 0.5.2+chr.5, a source archive of Networka commit `8b504ba`, which is on `main`. The kind joins each data port to its QEMU tap through a bridge with MAC learning off that forwards LACP and LLDP, and it provisions the management address. The labs need no QEMU wrapper, bridge-learning step or custom CHR mounts. Historical results retain the image and client used for those runs; they are not reclassified as results of this stack.
 
@@ -127,6 +127,8 @@ If you use Codespaces, choose **Stop codespace** when you are done to stop compu
 
 ## Labs
 
+Every MLAG lab runs with spanning tree off unless its row says RSTP.
+
 | Lab | What it is |
 | --- | --- |
 | [Small](tests/small/README.md) | One MLAG pair and three Linux hosts bonded to both peers. |
@@ -135,10 +137,16 @@ If you use Codespaces, choose **Stop codespace** when you are done to stop compu
 | [Small with a bonded peer link, production settings](tests/small-bonded-peer-link-production/README.md) | The bonded peer link lab with the peer bond of a production CRS326 pair: `lacp-rate=30secs lacp-strict=no min-links=0`. |
 | [Small strict](tests/small-strict/README.md) | The Small lab with `lacp-strict=yes min-links=1` on the host bonds and coupled LACP control off on the hosts. |
 | [Small with the layer 3+4 hash](tests/small-l34/README.md) | The Small lab with bonds that hash on addresses and ports, and pings, UDP and TCP on every host cable. |
+| [Small RSTP](tests/small-rstp/README.md) | The Small lab with RSTP and the MLAG pair as root. |
 | [Medium](tests/medium/README.md) | One MLAG pair, an access switch with one LACP bond to both peers, and two hosts. |
+| [Medium RSTP](tests/medium-rstp/README.md) | The Medium lab with RSTP and the MLAG pair as root. |
+| [Medium RSTP with the access switch as root](tests/medium-rstp-access-root/README.md) | The Medium lab with RSTP and a switch outside the pair as root. |
 | [Two-pair](tests/two-pair/README.md) | Two MLAG pairs joined by one LACP bond. |
 | [Two-pair strict](tests/two-pair-strict/README.md) | The two-pair lab with `lacp-strict=yes` on the bond between the pairs. |
 | [Two-pair strict, min-links=1](tests/two-pair-strict-min-links-1/README.md) | The two-pair strict lab with a minimum of one active local inter-pair bond member. |
+| [Two-pair RSTP](tests/two-pair-rstp/README.md) | The two-pair lab with RSTP and pair A as root. |
+| [Two-pair RSTP strict](tests/two-pair-rstp-strict/README.md) | The two-pair RSTP lab with `lacp-strict=yes min-links=0` on the bond between the pairs. |
+| [Two-pair RSTP strict, min-links=1](tests/two-pair-rstp-strict-min-links-1/README.md) | The two-pair RSTP lab with `lacp-strict=yes min-links=1` on the bond between the pairs. |
 | [Large](tests/large/README.md) | Two sites, each with a core and a distribution MLAG pair, and a VRRP firewall at each site. |
 | [VRRP](tests/vrrp/README.md) | Two standalone VRRP routers, a LAN client and a WAN host on RouterOS 7.24.7 CHR. |
 

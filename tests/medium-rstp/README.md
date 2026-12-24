@@ -3,6 +3,7 @@
 This is the [Medium lab](../medium/README.md) with RSTP on every bridge and the MLAG pair as root bridge. [Medium RSTP with the access switch as root](../medium-rstp-access-root/README.md) is the same lab with a switch outside the pair as root. Switch1 and switch2 have priority `0x1000` and the access switch `0x8000`; host ports are edge ports, and the peer link and the uplinks are not.
 Both MLAG peers carry the same bridge priority and the same port STP settings, as the MikroTik MLAG manual requires. The switches also send the `stp` log topic to the collector.
 The lab has its own name, `medium-mlag-rstp`, and management subnet, `172.30.113.0/24`, so it can run next to the base lab.
+To run a test, go to [Commands](#commands). The sections before it record the measured runs.
 
 The folder holds only what differs: [topology.clab.yml](lab/topology.clab.yml), which sets `STP_MODE: rstp` and the collector address for the shared startup config, and [lab.yaml](lab/lab.yaml), which checks before and after every test RSTP on all three bridges, both peers as root bridge with root ID `0x1000.02:00:00:21:01:01` (switch1), the access switch on the same root through `uplink`, and every bridge port forwarding with the host ports as edge ports.
 Each test in `tests/` is a symbolic link to the base test of the same name, and Networka resolves its `lab: ../lab/lab.yaml` from the link's folder, so it runs with this lab's `lab.yaml`.
@@ -99,9 +100,9 @@ So the rejoin outage of hardware appears on CHR with the same STP log order, sho
 
 ## RouterOS 7.25.3 primary reboot with the ports dropped as on hardware
 
-RouterOS 7.25.3 (stable) lists spanning tree fixes, so the 7.26rc1 runs above were repeated on it with the same test, values and Networka 74c1bb9.
+RouterOS 7.25.3 (stable) lists spanning tree fixes, so the 7.26rc1 runs above were repeated on it with the same test, values and Networka `74c1bb9`.
 
-Three runs on 9 December 2026 on GitHub-hosted x86_64 runners, Lab calibration, artifact `lab-medium-rstp`, image `mikrotik/chr:7.25.3@sha256:323d433d275d07993accc319e3fd66eda1143218d761c481cd5d8585d9e31082`, lab commit ae699ab, with only [primary-reboot-cables-down](tests/primary-reboot-cables-down.yaml) and `mlag-lacp-fallback=no`: workflow runs [48381340001](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48381340001), [48381355942](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48381355942) and [48381372610](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48381372610). Run and replay exited 1 in each, as for a FAIL.
+Three runs on 9 December 2026 on GitHub-hosted x86_64 runners, Lab calibration, artifact `lab-medium-rstp`, image `mikrotik/chr:7.25.3@sha256:323d433d275d07993accc319e3fd66eda1143218d761c481cd5d8585d9e31082`, lab commit `ae699ab`, with only [primary-reboot-cables-down](tests/primary-reboot-cables-down.yaml) and `mlag-lacp-fallback=no`: workflow runs [48381340001](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48381340001), [48381355942](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48381355942) and [48381372610](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/48381372610). Run and replay exited 1 in each, as for a FAIL.
 
 Each table gives, per stream, the outage before switch1's reset, the outage that begins after the reset and the outage at the rejoin: lost pings, longest outage and where it begins on the report timeline.
 

@@ -1,8 +1,8 @@
 # VRRP lab
 
-Two RouterOS 7.24.7 CHR routers share a LAN with one client and reach a WAN host through separate cables. The client routes to the WAN host via the IPv4 VRRPv3 gateway. The routers advertise every second, use priorities 150 and 100 and preempt on return. Each router translates traffic to its own WAN address. VRRP runs on a one-port LAN bridge in each guest. On the arm64 CHR runner, the same VIP answered ARP when bound directly to the data NIC, but unicast pings only worked with the bridge.
+This lab measures how long a client loses its gateway and a WAN host when a VRRP router loses power or its WAN cable. Two RouterOS 7.24.7 CHR routers share a LAN with one client and reach a WAN host through separate cables. The client routes to the WAN host via the IPv4 VRRPv3 gateway. The routers advertise every second, use priorities 150 and 100 and preempt on return. Each router translates traffic to its own WAN address. VRRP runs on a one-port LAN bridge in each guest. On the arm64 CHR runner, the same VIP answered ARP when bound directly to the data NIC, but unicast pings only worked with the bridge.
 
-Networka sends a ping every 100 ms to the gateway and to the WAN host. The gateway stream is measured at the client. The routed stream is captured at both ends. The host and gateway roles can be reused in a later topology that connects the gateways through an MLAG pair.
+Networka sends a ping every 100 ms to the gateway and to the WAN host. The gateway stream is measured at the client. The routed stream is captured at both ends.
 
 | Test | Expected result |
 | --- | --- |
@@ -13,7 +13,7 @@ Networka sends a ping every 100 ms to the gateway and to the WAN host. The gatew
 
 ## Verified run
 
-On 6 December 2026 all four tests passed on the official RouterOS 7.24.7 CHR image on arm64 OrbStack with QEMU TCG, Containerlab `b58232c`, and Networka 0.5.2 at `25f9a188ce54`. Networka replay matched each saved report and result byte for byte.
+On 6 December 2026 all four tests passed on the official RouterOS 7.24.7 CHR image on arm64 OrbStack with QEMU TCG, containerlab `b58232c`, and Networka 0.5.2 at `25f9a188ce54`. Networka replay matched each saved report and result byte for byte.
 
 | Report | Observed traffic |
 | --- | --- |
@@ -24,14 +24,14 @@ On 6 December 2026 all four tests passed on the official RouterOS 7.24.7 CHR ima
 
 ## Run and replay
 
-Use Linux with Docker, sudo, uv, tcpdump, TShark 4.4 or newer, iputils ping, ip and nsenter. Use upstream Containerlab with native `mikrotik_chr` support. To install the revision used for the verified run, use Go 1.26:
+Use Linux with Docker, sudo, uv, tcpdump, TShark 4.4 or newer, iputils ping, ip and nsenter. Use upstream containerlab with native `mikrotik_chr` support. To install the revision used for the verified run, use Go 1.26:
 
 ```sh
 go install github.com/srl-labs/containerlab@b58232c09cc1ff65f206fe1a1dab770592503540
 sudo install "$(go env GOPATH)/bin/containerlab" /usr/local/bin/containerlab
 ```
 
-From the repository root on the lab machine, check that the `vrrp` lab name and its management subnet are free, then deploy and run:
+From the repository root on the lab machine, check with `sudo containerlab inspect --all` that no lab named `vrrp` is deployed and that its management subnet, `172.30.121.0/24`, is free. Then deploy, run, replay and remove the lab:
 
 ```sh
 uv run --locked nw test check tests/vrrp/tests/*.yaml --config tests/vrrp/lab/devices.yml

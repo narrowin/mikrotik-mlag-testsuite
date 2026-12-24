@@ -27,4 +27,4 @@ Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.
 LAB=tests/small-rstp NAME=small-mlag-rstp CONFIG=tests/small/lab/devices.yml
 ```
 
-The tests and their limits are the base lab's, unchanged: see [the Small README](../small/README.md).
+`TEST` is `bond-member-loss`, `cable-delay`, `cable-packet-loss` or `switch-reboot`. The tests and their limits are the base lab's, unchanged: see [the Small README](../small/README.md#commands). This lab has no `switch-reboot-cables-down`.

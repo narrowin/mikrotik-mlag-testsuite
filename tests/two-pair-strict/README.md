@@ -1,4 +1,4 @@
-# Medium lab with two MLAG pairs and lacp-strict
+# Two-pair MLAG lab with lacp-strict
 
 This is the [two-pair lab](../two-pair/README.md) with `lacp-strict=yes min-links=0` on the inter-pair bond of all four switches, set in the startup config.
 With `lacp-strict=yes` a bond member without an LACP partner stops carrying traffic even while its link keeps carrier.
@@ -59,8 +59,6 @@ Set `TWO_PAIR_HOST1_OCTET` at deployment. Use `11` for faults on switch-a1 and s
 sudo env TWO_PAIR_HOST1_OCTET=10 tests/shared/start.sh "$LAB"
 ```
 
-If the pinned Networka build requires host-key verification, copy the [shared inventory](../two-pair/lab/devices.yml) to the ignored run directory. Set `ssh_strict_host_key_checking: true` and point `ssh_known_hosts_file` at a file with the freshly deployed lab nodes' keys. Use the management addresses in `topology-data.json`, pass the copied inventory file to `--config`, and refresh the keys after redeploying. The historical inventory's `/dev/null` setting alone did not authenticate on this campaign's Networka pin.
-
-Capture on `eth2` in the container network namespaces at both ends of the selected inter-pair member and at one end of the other member. For CHR, container `eth2` is RouterOS `ether3`. First send test pings in both directions through the host bonds. Verify their requests and replies on both selected capture points before running the reboot. Keep the captures during the Networka run and use the ICMP IDs in its `stream_started` events to verify the same path in the three seconds before `reboot_start`. Match request and reply by identifier, sequence, endpoints and payload. Require no duplicates on the other member and no capture drops. A failed path check leaves the reboot unqualified for that path.
+Capture on `eth2` in the container network namespaces at both ends of the selected inter-pair bond member and at one end of the other member. For CHR, container `eth2` is RouterOS `ether3`. First send test pings in both directions through the host bonds. Verify their requests and replies on both selected capture points before running the reboot. Keep the captures during the Networka run and use the ICMP IDs in its `stream_started` events to verify the same path in the three seconds before `reboot_start`. Match request and reply by identifier, sequence, endpoints and payload. Require no duplicates on the other member and no capture drops. A failed path check leaves the reboot unqualified for that path.
 
 Networka judges the outage at the host endpoints and proves the reboot by uptime. The inter-pair captures give independent path evidence. Save them with the run and replay the Networka result as in [Run a lab](../../docs/tests/README.md#run-a-lab).

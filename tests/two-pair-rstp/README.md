@@ -1,14 +1,13 @@
-# Medium lab with two MLAG pairs and RSTP
+# Two-pair MLAG lab with RSTP
 
-The [power loss and RSTP comparison](../two-pair-strict/power-loss-rstp-comparison.md) uses this wiring and root placement with `lacp-strict=yes` and compares `min-links=0` with `min-links=1`.
-
-This is the [two-pair lab](../two-pair/README.md) with RSTP on every bridge and the MLAG pair as root bridge. Pair A has priority `0x2000` and is the root, pair B `0x4000`. The host ports stay edge ports, and the peer links and the inter-pair bond keep `edge=auto`, as in the old field setup.
+This is the [two-pair lab](../two-pair/README.md) with RSTP on every bridge and pair A as root bridge. Pair A has priority `0x2000` and pair B `0x4000`. The host ports stay edge ports, and the peer links and the inter-pair bond keep `edge=auto`, as in the old field setup.
 Both MLAG peers carry the same bridge priority and the same port STP settings, as the MikroTik MLAG manual requires. The switches also send the `stp` log topic to the collector.
 The lab has its own name, `two-pair-rstp`, and management subnet, `172.30.114.0/24`, so it can run next to the base lab.
 
 The folder holds only what differs: [topology.clab.yml](lab/topology.clab.yml), which sets `STP_MODE: rstp` and the collector address for the shared startup config, and [lab.yaml](lab/lab.yaml), which checks before and after every test RSTP on all four bridges, root ID `0x2000.02:00:00:21:00:11` (switch-a1) on all four, pair A as root bridge, pair B reaching it through `inter-pair`, and every bridge port forwarding with the host ports as edge ports.
 Each test in `tests/` is a symbolic link to the base test of the same name, and Networka resolves its `lab: ../lab/lab.yaml` from the link's folder, so it runs with this lab's `lab.yaml`.
 The startup config, host setup and inventory are the base lab's files in [tests/two-pair/lab](../two-pair/lab).
+The [power loss and RSTP comparison](../two-pair-strict/power-loss-rstp-comparison.md) uses this wiring and root placement with `lacp-strict=yes` and compares `min-links=0` with `min-links=1`.
 
 ## Live runs
 
@@ -29,4 +28,4 @@ Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.
 LAB=tests/two-pair-rstp NAME=two-pair-rstp CONFIG=tests/two-pair/lab/devices.yml
 ```
 
-The tests and their limits are the base lab's, unchanged: see [the two-pair README](../two-pair/README.md).
+The baseline, inter-pair member flap and reboot tests and their limits are the base lab's, unchanged: see [the two-pair README](../two-pair/README.md#tests-and-their-limits). This lab has no power loss tests; the [RSTP lab with lacp-strict](../two-pair-rstp-strict/README.md) has them.
