@@ -2,7 +2,7 @@
 
 This is the [two-pair strict lab](../two-pair-strict/README.md) with `min-links=1` on the inter-pair bond of all four switches. Both labs use the [campaign version](../shared/chr-image), spanning tree off, and `lacp-strict=yes`. The [lab file](lab/lab.yaml) checks the RouterOS version and both bond settings before each test, after reboot, and at the end.
 
-The four reboot tests are shared with the [two-pair lab](../two-pair/README.md#tests-and-their-limits). Use the [comparison procedure](../two-pair-strict/README.md#compare-min-links) to select and verify the traffic path.
+The four reboot tests and the four power loss tests are shared with the [two-pair lab](../two-pair/README.md#tests-and-their-limits). Use the [comparison procedure](../two-pair-strict/README.md#compare-min-links) to select and verify the traffic path.
 
 The [6 December comparison](../two-pair-strict/min-links-comparison.md#results) gives the measured outage and path evidence for every reboot.
 

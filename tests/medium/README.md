@@ -6,6 +6,7 @@ Switch1 is configured as MLAG primary (`mlag-priority=10`) and switch2 as MLAG s
 `host1` has one cable to the access switch. `host2` has an LACP bond with one bond member to each peer.
 Every bridge runs with spanning tree off, set in the startup config [switch.rsc](lab/switch.rsc).
 A collector node, `syslog`, receives the log of all three switches.
+To run a test, go to [Commands](#commands) and [Tests and their limits](#tests-and-their-limits). The sections before them record the measured runs.
 
 ## Live runs
 
@@ -353,6 +354,6 @@ Primary power loss in detail:
 
 - The phase limits differ. The old withdrawal phase ran from power off until the runner saw the new boot; the new power-lost step ends at power on. The `ext` run 02 `result.json` places its only stop, 3 failed probes at 0.207495–0.414987 s, in the withdrawal phase at 49.01 s, 19.7 s after power on and before the boot was observed at 50.76 s. That is the stop when switch1 rejoins as MLAG primary. The old index repeats the run 02 stop in its Primary back row, which its `result.json` does not.
 - The old QEMU wrapper cannot account for a difference. It put each veth and TAP on a private two-port bridge with learning off and LACP, LLDP and STP forwarding on, and it set 10 Gbit/s full duplex. A two-port bridge sends every frame to its only other port whether or not it learns, and native CHR links also forward LACP and LLDP at 10 Gbit/s full duplex.
-- One remaining difference is the order: Networka pauses the guest and then withdraws carrier, while the old runner withdrew carrier and then paused, both within 0.17 s.
+- One remaining difference is the order: Networka 0.5.2+chr.5 paused the guest and then withdrew carrier, while the old runner withdrew carrier and then paused, both within 0.17 s. Networka now stops and starts the switch with containerlab.
 
 The [Networka lab test guide](https://narrowin.github.io/networka/lab-tests/) explains the evidence and replay.

@@ -1,0 +1,48 @@
+name: baseline
+purpose: >-
+  Prove that ping, UDP and TCP cross both cables of every host bond in both directions.
+lab: ../lab/lab.yaml
+steps:
+  - name: Baseline
+    action: {observe: true}
+    hold_s: &observe-hold 5  # About 48 pings and 100 records per stream prove the paths before the first fault.
+    max_outage_s: &loss-free  # No fault is in effect, so no stream may stop.
+      host1-to-host2-via-switch2: 0
+      host2-to-host3-via-switch2: 0
+      host1-to-host2-via-switch1: 0
+      host2-to-host3-via-switch1: 0
+      host1-to-host3-via-switch2: 0
+      host1-to-host3-via-switch1: 0
+      host1-host2-udp-via-switch1: 0
+      host1-host2-tcp-via-switch1: 0
+      host1-host2-udp-via-switch2: 0
+      host1-host2-tcp-via-switch2: 0
+      host2-host3-udp-via-switch1: 0
+      host2-host3-tcp-via-switch1: 0
+      host2-host3-udp-via-switch2: 0
+      host2-host3-tcp-via-switch2: 0
+      host1-host3-udp-via-switch1: 0
+      host1-host3-tcp-via-switch1: 0
+      host1-host3-udp-via-switch2: 0
+      host1-host3-tcp-via-switch2: 0
+    # Each host cable eth1 goes to switch1 and eth2 to switch2, so these points prove the switch of each ping stream.
+    path: &paths
+      host1-to-host2-via-switch2:
+        requests: [host1:eth2, host2:eth2]
+        replies: [host2:eth2, host1:eth2]
+      host2-to-host3-via-switch2:
+        requests: [host2:eth2, host3:eth2]
+        replies: [host3:eth2, host2:eth2]
+      host1-to-host2-via-switch1:
+        requests: [host1:eth1, host2:eth1]
+        replies: [host2:eth1, host1:eth1]
+      host2-to-host3-via-switch1:
+        requests: [host2:eth1, host3:eth1]
+        replies: [host3:eth1, host2:eth1]
+      host1-to-host3-via-switch2:
+        requests: [host1:eth2, host3:eth2]
+        replies: [host3:eth2, host1:eth2]
+      host1-to-host3-via-switch1:
+        requests: [host1:eth1, host3:eth1]
+        replies: [host3:eth1, host1:eth1]
+    expected: Every ping, datagram and record arrives, and each ping stream crosses the cables of its named switch.

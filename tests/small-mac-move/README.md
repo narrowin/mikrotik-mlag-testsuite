@@ -1,6 +1,6 @@
 # Small MLAG with a MAC-move host
 
-Both switches run with spanning tree off. Switch1 is configured as MLAG primary and switch2 as secondary. Host1 and host2 have dual LACP links. The MAC-move host, `mac-move-host`, uses an active-backup bond with the same MAC on either link.
+This lab shows whether an MLAG pair keeps delivering when a host's MAC address moves from one switch to the other, and how it handles cable, peer link, reboot and power faults. Both switches run with spanning tree off. Switch1 is configured as MLAG primary and switch2 as MLAG secondary. `host1` and `host2` each have an LACP bond with one bond member on each switch. The MAC-move host, `mac-move-host`, uses an active-backup bond with the same MAC address on either bond member.
 
 ## Live runs
 
@@ -28,11 +28,16 @@ Run the lab as in [Run a lab](../../docs/tests/README.md#run-a-lab), with these 
 LAB=tests/small-mac-move NAME=small-mlag-mac-move CONFIG=tests/small-mac-move/lab/devices.yml
 ```
 
-Use the default profile for every test except MAC ageing. For `TEST=mac-age-relearn`, start the lab with the `age` argument, which starts both switches at ten seconds of ageing and pins the necessary host neighbours. Remove the lab with the same ageing value it was started with. Teardown discards the profile. The test itself clears both egress filters.
+Use the default profile for every test except MAC ageing. For `TEST=mac-age-relearn`, start the lab with the `age` argument, which starts both switches at ten seconds of ageing and pins the necessary host neighbours:
 
 ```sh
 sudo tests/shared/start.sh "$LAB" age
-sudo env SMALL_MAC_MOVE_AGE=10s "$CLAB" destroy -t "$LAB/lab/topology.clab.yml" --cleanup
+```
+
+Run and replay the test as in [Run a lab](../../docs/tests/README.md#run-a-lab). The test itself clears both egress filters. Then remove the lab with the ageing value it was started with, which discards the profile:
+
+```sh
+sudo env SMALL_MAC_MOVE_AGE=10s containerlab destroy -t "$LAB/lab/topology.clab.yml" --cleanup
 ```
 
 ## Tests

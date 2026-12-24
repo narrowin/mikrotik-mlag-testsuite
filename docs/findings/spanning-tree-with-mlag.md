@@ -12,7 +12,7 @@ This page records the measurements behind it.
 
 - The historical comparisons below are from the old suite on 24 and 25 November 2026, RouterOS 7.26beta7 CHR, one ping every 100 ms per stream. The current Networka investigation is linked under [Current labs](#current-labs).
 - Single-run outages come from `results/index/streams.tsv` at commit `95c7482`, named by campaign, suite and run under `results/`.
-- Counts of how often a fault showed come from [Faults across runs](../../results/README.md#faults-across-runs) and `results/index/faults.tsv` at the same commit.
+- Counts of how often a finding showed come from [Faults across runs](../../results/README.md#faults-across-runs) and `results/index/faults.tsv` at the same commit.
 - Verdicts per suite come from the generated [Medium lab](../../results/README.md#medium-lab) and [Small lab](../../results/README.md#small-lab) tables.
 - The old suite's limits were 3 s per step for a bond member down and back, 4 s for blocked LACPDUs and 3 s after they resume, 0 for a MAC move and 5 s per step for an MLAG peer reboot and a peer link loss.
 - Some verdicts differ from what the old plans said, because the old suite later added forwarding checks and judged the saved runs again.

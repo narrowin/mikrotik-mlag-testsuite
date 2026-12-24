@@ -10,4 +10,4 @@ NAME=two-pair-rstp-strict
 CONFIG=tests/two-pair/lab/devices.yml
 ```
 
-[Run a lab](../../docs/tests/README.md#run-a-lab)
+Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.md#run-a-lab). The tests and their limits are the [two-pair lab's](../two-pair/README.md#tests-and-their-limits). The [power loss and RSTP comparison](../two-pair-strict/power-loss-rstp-comparison.md) gives the measured outages of this lab.

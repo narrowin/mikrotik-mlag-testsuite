@@ -3,6 +3,7 @@
 The lab is two MikroTik CHR switches, `switch1` and `switch2`, joined by a peer link and running MLAG with spanning tree off.
 Three Linux hosts, `host1` to `host3`, each have one cable to each switch, bonded with LACP.
 A collector node, `syslog`, receives the log of both switches.
+To run a test, go to [Commands](#commands). The sections before it record the measured runs.
 
 ## Live runs
 
@@ -16,7 +17,7 @@ Run on 28 November 2026 with RouterOS 7.26beta7 in our CHR image `ghcr.io/narrow
 | switch-reboot | [PASS](runs/live-20261128-image-dbd8a548/switch-reboot/report.md) | [PASS](runs/live-20261128-image-dbd8a548-r2/switch-reboot/report.md) | [PASS](runs/live-20261128-image-dbd8a548-r3/switch-reboot/report.md) | [PASS](runs/live-20261128-image-dbd8a548-r4/switch-reboot/report.md) | [PASS](runs/live-20261128-image-dbd8a548-r5/switch-reboot/report.md) |
 
 bond-member-loss passed in all five rounds. On 27 November 2026 with the official `mikrotik/chr` image and Networka 0.5.2 it failed.
-cable-packet-loss is ERROR in all five rounds; each report gives its reasons. [Small strict](../small-strict/README.md) runs the same tests with `lacp-strict=yes min-links=1` on the host bonds and coupled LACP control off on the hosts.
+cable-packet-loss is ERROR in all five rounds; each report gives its reasons. [Small strict](../small-strict/README.md) runs the same four tests with `lacp-strict=yes min-links=1` on the host bonds and coupled LACP control off on the hosts.
 
 ## Stream paths
 
@@ -134,10 +135,14 @@ Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.
 LAB=tests/small NAME=small-mlag CONFIG=tests/small/lab/devices.yml
 ```
 
-The cable test is `TEST=bond-member-loss`, the reboot of switch1 in its current MLAG role is `TEST=switch-reboot`, and the same reboot with switch1's cables down is `TEST=switch-reboot-cables-down`. The three test files give the per-stream limits and their reasons. [Cable test](tests/bond-member-loss.yaml), [Reboot test](tests/switch-reboot.yaml), [Reboot test with the cables down](tests/switch-reboot-cables-down.yaml)
+Set `TEST` to one of these names. Each test file gives the per-stream limits and their reasons.
 
-## Additional Small tests
+| `TEST` | What it does |
+| --- | --- |
+| [bond-member-loss](tests/bond-member-loss.yaml) | Takes each cable of host1 down and brings it back. |
+| [switch-reboot](tests/switch-reboot.yaml) | Reboots switch1 in its current MLAG role, with its cables up. |
+| [switch-reboot-cables-down](tests/switch-reboot-cables-down.yaml) | Reboots switch1 with its cables following it as the ports of a switch on hardware do. |
+| [cable-delay](tests/cable-delay.yaml) | Delays the frames host1 sends to switch2 by 50 ms. |
+| [cable-packet-loss](tests/cable-packet-loss.yaml) | Drops every frame host1 sends to switch2 for 25 s while the cable keeps carrier. |
 
-Cable delay and sustained one-way loss use the same topology. The MAC-move lab adds a MAC-move host on an active-backup bond and runs eleven tests.
-
-[Cable delay](tests/cable-delay.yaml), [Sustained cable loss](tests/cable-packet-loss.yaml), [Small with a MAC-move host](../small-mac-move/README.md)
+[Small with a MAC-move host](../small-mac-move/README.md) replaces host3 with a MAC-move host on an active-backup bond and has eleven tests.

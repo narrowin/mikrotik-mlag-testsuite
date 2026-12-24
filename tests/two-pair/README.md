@@ -1,13 +1,14 @@
-# Medium lab with two MLAG pairs
+# Two-pair MLAG lab
 
 Four MikroTik CHR switches form two MLAG pairs. Pair A is `switch-a1` and `switch-a2`, pair B is `switch-b1` and `switch-b2`, and each pair has its own peer link (`ether2`).
 Switch-a1 and switch-b1 are configured as MLAG primary (`mlag-priority=10`), switch-a2 and switch-b2 as MLAG secondary (`mlag-priority=20`).
-One distributed LACP bond, `inter-pair`, joins the pairs: switch-a1 to switch-b1 and switch-a2 to switch-b2, each on `ether3` (mlag-id 11 on pair A, 21 on pair B).
+One inter-pair bond, `inter-pair`, joins the pairs: switch-a1 to switch-b1 and switch-a2 to switch-b2, each on `ether3` (mlag-id 11 on pair A, 21 on pair B).
 `host1` has an LACP bond to pair B and `host2` to pair A, so both host streams cross both pairs.
 Every bridge runs with spanning tree off and the inter-pair bond with `lacp-strict=no`, both set in the startup config [switch.rsc](lab/switch.rsc).
 The bridge settings, the host bond hash (`layer2+3`), the host MACs and addresses and the permanent neighbour entries follow the old two-pair suite, so both host streams use the cables to the MLAG primaries.
 A collector node, `syslog`, receives the log of all four switches.
-The [strict variant](../two-pair-strict/README.md) is the same lab with `lacp-strict=yes`.
+The [two-pair strict lab](../two-pair-strict/README.md) is the same lab with `lacp-strict=yes`.
+To run a test, go to [Commands](#commands) and [Tests and their limits](#tests-and-their-limits).
 
 ## Live runs
 
@@ -22,7 +23,7 @@ Run on 28 November 2026 with RouterOS 7.26beta7 in our CHR image `ghcr.io/narrow
 
 ## RouterOS 7.26beta8 and 7.26rc1 reboots
 
-On 8 December 2026 the four reboot tests ran three times for each combination of RouterOS 7.26beta8 or 7.26rc1 and the bridge setting `mlag-lacp-fallback=yes` (the RouterOS default) or `no`. The runs check whether the long outage at an MLAG primary reboot, measured on 7.26beta7 above, is still there and whether the setting changes it. Each run started a fresh lab from the official `mikrotik/chr` image on a GitHub-hosted runner, at commit `d8acb63` of this repository, and rebooted each of the four switches once, while one ping every 100 ms ran in each direction between the two hosts. The limit is 5 s of outage per reboot.
+On 8 December 2026 the four reboot tests ran three times for each combination of RouterOS 7.26beta8 or 7.26rc1 and the bridge setting `mlag-lacp-fallback=yes` (the default of both releases) or `no`. The runs check whether the long outage at an MLAG primary reboot, measured on 7.26beta7 above, is still there and whether the setting changes it. Each run started a fresh lab from the official `mikrotik/chr` image on a GitHub-hosted runner, at commit `d8acb63` of this repository, and rebooted each of the four switches once, while one ping every 100 ms ran in each direction between the two hosts. The limit is 5 s of outage per reboot.
 
 | RouterOS | `mlag-lacp-fallback` | MLAG primary reboots | Longest outage per reboot, smallest to largest | Lost pings per reboot, smallest to largest | MLAG secondary reboots | Longest outage per reboot |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -68,9 +69,9 @@ The limits, holds and expectations come from the old suite's case catalogue for 
 | Test | What it does | Limit per host stream | Source of limit and holds |
 | --- | --- | --- | --- |
 | [baseline](tests/baseline.yaml) | 4 s of traffic, then host bond and bridge port checks on all four switches | 0 s | `two-pair-stp-off-baseline`; hold from the [MAC-move lab baseline](../small-mac-move/tests/baseline.yaml) |
-| [reboot-a-primary](tests/reboot-a-primary.yaml), [reboot-a-secondary](tests/reboot-a-secondary.yaml), [reboot-b-primary](tests/reboot-b-primary.yaml), [reboot-b-secondary](tests/reboot-b-secondary.yaml) | Reboot one switch, wait up to 60 s for the lab state, hold 16 s, then 3 s recovery | 5 s | `two-pair-stp-off-reboot-*`; recovery wait from the [mobile Small primary reboot](../small-mac-move/tests/primary-reboot.yaml) |
-| [power-loss-a-primary](tests/power-loss-a-primary.yaml), [power-loss-a-secondary](tests/power-loss-a-secondary.yaml), [power-loss-b-primary](tests/power-loss-b-primary.yaml), [power-loss-b-secondary](tests/power-loss-b-secondary.yaml) | Withdraw the target peer's data cables and pause the guest for 20 s. Restore power and prove a fresh boot and recovered lab state. | 5 s on departure and return | [Reboot and power loss ADR](../../docs/adr/0015-reboot-and-power-loss-are-separate-tests-and-a-reboot-is-a-real-routeros-reboot.md) |
-| [inter-pair-member-flap](tests/inter-pair-member-flap.yaml) | Cable switch-a1 `ether3` to switch-b1 `ether3` down 8 s and back 8 s, then 3 s recovery, sampling the host entries of both hosts on all four switches | 3 s | `two-pair-stp-off-interpair-member-flap`; 0.35 s sampling from the [mobile Small member flap](../small-mac-move/tests/member-flap-repeat.yaml) |
+| [reboot-a-primary](tests/reboot-a-primary.yaml), [reboot-a-secondary](tests/reboot-a-secondary.yaml), [reboot-b-primary](tests/reboot-b-primary.yaml), [reboot-b-secondary](tests/reboot-b-secondary.yaml) | Reboot one switch, wait up to 60 s for the lab state, hold 16 s, then 3 s recovery | 5 s | `two-pair-stp-off-reboot-*`; recovery wait from the [MAC-move lab primary reboot](../small-mac-move/tests/primary-reboot.yaml) |
+| [power-loss-a-primary](tests/power-loss-a-primary.yaml), [power-loss-a-secondary](tests/power-loss-a-secondary.yaml), [power-loss-b-primary](tests/power-loss-b-primary.yaml), [power-loss-b-secondary](tests/power-loss-b-secondary.yaml) | Stop one switch with containerlab, so its neighbours lose carrier, and keep it off for 20 s. Start it again and prove a fresh boot and recovered lab state. | 5 s at power off and again at power on | [Reboot and power loss ADR](../../docs/adr/0015-reboot-and-power-loss-are-separate-tests-and-a-reboot-is-a-real-routeros-reboot.md) |
+| [inter-pair-member-flap](tests/inter-pair-member-flap.yaml) | Cable switch-a1 `ether3` to switch-b1 `ether3` down 8 s and back 8 s, then 3 s recovery, sampling the host entries of both hosts on all four switches | 3 s | `two-pair-stp-off-interpair-member-flap`; 0.35 s sampling from the [MAC-move lab member flap](../small-mac-move/tests/member-flap-repeat.yaml) |
 
 A reboot test judges the withdrawal and the return of the switch as one step, so its limit applies to the longest stop of either.
 
@@ -84,9 +85,9 @@ Old stops are the worst graded stream per phase. The old suite graded a reboot's
 | --- | --- | --- | --- |
 | baseline | d1, d2, t1 pass, no loss. g1 error: the bridge priority gate withheld the fault. | PASS, no loss | Same |
 | inter-pair-member-flap | f1 pass, down 0.212446 to 0.417557 s, back 0.104846 to 0.310466 s. d1 pass, down 0.102805 to 0.308185 s, back 0.104577 to 0.309174 s. d2 pass, down 0.316025 to 0.527068 s, back 0.206342 to 0.411297 s. | PASS. Down: host1 to host2 0 to 0.202643 s (1 lost), host2 to host1 0.103072 to 0.309124 s (2 lost). Back: host1 to host2 1.45541 to 1.66019 s (15 lost), host2 to host1 1.35402 to 1.56082 s (14 lost) | Same verdict; the stop at member down is within the old 0.1 to 0.5 s, and the stop at member back is longer than the old 0.1 to 0.4 s. See the flap section below. |
-| reboot-a-primary | faults.tsv: loss over the limit in Pair A primary down, 3 of 3 runs, 19.668 to 23.344 s | FAIL, 16.2435 to 16.4562 s | Same fault, below the old range. |
+| reboot-a-primary | faults.tsv: loss over the limit in Pair A primary down, 3 of 3 runs, 19.668 to 23.344 s | FAIL, 16.2435 to 16.4562 s | Same finding, below the old range. |
 | reboot-a-secondary | d1, d2 pass, no loss in either phase. t1 did not reach evaluation. | PASS, 0 lost | Same |
-| reboot-b-primary | faults.tsv: loss over the limit in Pair B primary down, 2 of 2 runs, 20.664 to 22.177 s | FAIL, 16.5525 to 16.8001 s | Same fault, below the old range. |
+| reboot-b-primary | faults.tsv: loss over the limit in Pair B primary down, 2 of 2 runs, 20.664 to 22.177 s | FAIL, 16.5525 to 16.8001 s | Same finding, below the old range. |
 | reboot-b-secondary | d1, d2 pass, no loss in either phase | PASS, 0 lost | Same |
 
 Primary reboots: the other pair keeps sending into the rebooting switch, as in the old suite. [Finding 2](../../docs/findings/mlag-bond-without-lacp-partner-keeps-forwarding.md#finding-2-two-mlag-pairs-keep-sending-into-a-rebooting-switch)

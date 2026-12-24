@@ -1,19 +1,19 @@
 # A silent bond member: RouterOS keeps sending to it
 
 When a host's bond member stops sending but its cable keeps carrier, the MLAG peer keeps sending traffic to that bond member.
-With every frame from `host1` on one cable lost, the current Small lab lost every ping from `host1` for the whole step and did not recover.
+With every frame from `host1` on one cable lost, the Small lab run of 27 November 2026 lost pings from `host1` to `host2` for at least 39 s and did not recover.
 The old suite traced the same behaviour frame by frame when the Linux side took a bond member down.
 Both match [Finding 1 and Finding 2](mlag-bond-without-lacp-partner-keeps-forwarding.md): an MLAG bond keeps forwarding into a bond member that has no LACP partner.
 
 ## 100 % packet loss on one cable
 
 - The Small lab test [cable-packet-loss](../../tests/small/tests/cable-packet-loss.yaml) drops every frame leaving `host1` on its cable to switch2, LACPDUs included, for 25 s. The cable keeps carrier.
-- Run `tests/small/runs/networka-0.5.2-20261127/cable-packet-loss`, spanning tree off: ERROR.
+- Run [`tests/small/runs/networka-0.5.2-20261127/cable-packet-loss`](../../tests/small/runs/networka-0.5.2-20261127/cable-packet-loss/report.md), spanning tree off: ERROR.
 - In that run the stream `host1` to `host2` lost 379 pings at one ping every 100 ms, an outage of at least 39.4227 s against 4 s.
 - The stream `host2` to `host3` lost no ping.
 - That saved report still names the hosts `client1` to `client3`, as the lab did before the hosts were renamed.
 - The run stopped because the lab did not recover within the deadline after the loss was cleared.
-- Run `tests/small-rstp/runs/networka-0.5.2-20261127/cable-packet-loss`, RSTP: ERROR, because the sender cadence was invalid in the loss step; its outage is diagnostic only.
+- Run [`tests/small-rstp/runs/networka-0.5.2-20261127/cable-packet-loss`](../../tests/small-rstp/runs/networka-0.5.2-20261127/cable-packet-loss/report.md), RSTP: ERROR, because the sender cadence was invalid in the loss step; its outage is diagnostic only.
 - The limit of 4 s is one fast LACP timeout of 3 s plus one LACPDU interval; the switch should have stopped using the bond member by then.
 - The behaviour was first seen while the packet loss action was built; that run was not saved, so its figures are not quoted.
 
