@@ -134,6 +134,7 @@ If you use Codespaces, choose **Stop codespace** when you are done to stop compu
 | [Small with a bonded peer link](tests/small-bonded-peer-link/README.md) | The Small lab with a MAC-move host and two LACP members on the peer link. |
 | [Small with a bonded peer link, production settings](tests/small-bonded-peer-link-production/README.md) | The bonded peer link lab with the peer bond of a production CRS326 pair: `lacp-rate=30secs lacp-strict=no min-links=0`. |
 | [Small strict](tests/small-strict/README.md) | The Small lab with `lacp-strict=yes min-links=1` on the host bonds and coupled LACP control off on the hosts. |
+| [Small with the layer 3+4 hash](tests/small-l34/README.md) | The Small lab with bonds that hash on addresses and ports, and pings, UDP and TCP on every host cable. |
 | [Medium](tests/medium/README.md) | One MLAG pair, an access switch with one LACP bond to both peers, and two hosts. |
 | [Two-pair](tests/two-pair/README.md) | Two MLAG pairs joined by one LACP bond. |
 | [Two-pair strict](tests/two-pair-strict/README.md) | The two-pair lab with `lacp-strict=yes` on the bond between the pairs. |

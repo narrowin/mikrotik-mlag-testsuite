@@ -1,6 +1,6 @@
 # Labs and tests under tests/
 
-Each lab is one folder under `tests/`: [Small](../../tests/small/README.md), [Small with a MAC-move host](../../tests/small-mac-move/README.md), [Medium](../../tests/medium/README.md), [Two-pair](../../tests/two-pair/README.md), [Two-pair strict](../../tests/two-pair-strict/README.md), [Small strict](../../tests/small-strict/README.md), [Small with a bonded peer link](../../tests/small-bonded-peer-link/README.md), [Small with a bonded peer link, production settings](../../tests/small-bonded-peer-link-production/README.md) and [Large](../../tests/large/README.md), each with spanning tree off. Three labs repeat a base lab with RSTP and the MLAG pair as root: [Small RSTP](../../tests/small-rstp/README.md), [Medium RSTP](../../tests/medium-rstp/README.md) and [Two-pair RSTP](../../tests/two-pair-rstp/README.md). [Medium RSTP with the access switch as root](../../tests/medium-rstp-access-root/README.md) repeats Medium with a switch outside the pair as root.
+Each lab is one folder under `tests/`: [Small](../../tests/small/README.md), [Small with a MAC-move host](../../tests/small-mac-move/README.md), [Medium](../../tests/medium/README.md), [Two-pair](../../tests/two-pair/README.md), [Two-pair strict](../../tests/two-pair-strict/README.md), [Small strict](../../tests/small-strict/README.md), [Small with the layer 3+4 hash](../../tests/small-l34/README.md), [Small with a bonded peer link](../../tests/small-bonded-peer-link/README.md), [Small with a bonded peer link, production settings](../../tests/small-bonded-peer-link-production/README.md) and [Large](../../tests/large/README.md), each with spanning tree off. Three labs repeat a base lab with RSTP and the MLAG pair as root: [Small RSTP](../../tests/small-rstp/README.md), [Medium RSTP](../../tests/medium-rstp/README.md) and [Two-pair RSTP](../../tests/two-pair-rstp/README.md). [Medium RSTP with the access switch as root](../../tests/medium-rstp-access-root/README.md) repeats Medium with a switch outside the pair as root.
 Networka runs the tests. This repository holds only the labs, the test files and their limits.
 
 The standalone [VRRP lab](../../tests/vrrp/README.md) uses RouterOS 7.24.7, separate startup configs for its two routers and packet and state checks without a syslog collector.
@@ -20,7 +20,7 @@ Numerical limits are local acceptance criteria with their reason beside them; a 
 | `tests/*.yaml` | One test each. The `lab` field names the lab file relative to the test file, for example `../lab/lab.yaml`. |
 
 Containerlab writes the running lab to `lab/clab-<name>/`, which the root `.gitignore` ignores.
-Two-pair strict, Small strict and the MAC-move lab use some files of another lab, as their READMEs say.
+Two-pair strict, Small strict, Small with the layer 3+4 hash and the MAC-move lab use some files of another lab, as their READMEs say.
 
 The labs share the [host Dockerfile](../../tests/shared/host.Dockerfile) and [start.sh](../../tests/shared/start.sh). The MLAG labs also use the [collector config](../../tests/shared/rsyslog.conf).
 `tests/shared/start.sh <lab-folder> [age]` builds the host image `mlag-host:local`, exports `CHR_IMAGE`, creates the collector folder and deploys the lab. When a switch's startup config fails to import, for example on a RouterOS release that lacks a setting, it stops the deploy and exits 1 with the switch's error line, because that switch never becomes healthy. It returns when containerlab has deployed the lab, while bonds and MLAG may still be forming. `nw test run` retries the lab's state checks for up to the lab file's `start_deadline_s`, and gives `error` if they do not pass. The deadline is 120 s: Networka reads the CHRs in parallel and answers the RouterOS licence question of a first login as soon as it is asked. Only the MAC-move lab takes the `age` profile.
@@ -47,7 +47,7 @@ The lab inventories explicitly disable strict SSH host-key checking for disposab
 export PATH=/var/tmp/pt1-tools:$PATH  # uv 0.13.10
 lab_nw() {
   sudo env -u SSH_AUTH_SOCK "PATH=/usr/sbin:/sbin:$PATH" "UV_PROJECT_ENVIRONMENT=/var/tmp/mlag-lab-venvs$PWD" \
-    "CHR_VERSION=$(tests/shared/chr-version)" uv run --locked nw "$@"
+    "CHR_VERSION=$(tests/shared/chr-version)" "MLAG_LACP_FALLBACK=${MLAG_LACP_FALLBACK:-yes}" uv run --locked nw "$@"
 }
 LAB=tests/small NAME=small-mlag CONFIG=tests/small/lab/devices.yml TEST=bond-member-loss
 sudo tests/shared/start.sh "$LAB"
@@ -75,7 +75,7 @@ uv run --locked nw test summary tests/results.yaml
 [lab-calibration.yml](../../.github/workflows/lab-calibration.yml) runs and replays every test of one lab on a GitHub-hosted runner through [lab-run.yml](../../.github/workflows/lab-run.yml), the same lab job as release runs. It is started by hand with the lab folder and these optional inputs:
 
 - `image` and `version` run another CHR image than the campaign version, as in a release run; empty `version` takes it from the image tag.
-- `mlag-lacp-fallback` sets the bridge `mlag-lacp-fallback` of the MLAG switches to `yes`, the RouterOS default, or `no`. Only the Small, Medium and Two-pair labs and the labs that share their startup configs read it; another lab stops with `no`.
+- `mlag-lacp-fallback` sets the bridge `mlag-lacp-fallback` of the MLAG switches to `yes`, the RouterOS default before 7.26rc4, or `no`. Only the Small, Medium and Two-pair labs, the labs that share their startup configs and Small with the layer 3+4 hash read it; another lab stops with `no`.
 - `tests` names the tests to run, separated by spaces and without `.yaml`; empty runs every test.
 
 The job summary names the image and the `mlag-lacp-fallback` value. Release runs keep the default `yes`.
@@ -144,7 +144,7 @@ A test is a list of steps. This step from [tests/medium/tests/primary-reboot.yam
 
 ## Add a lab
 
-1. Choose a new lab name and an unused management subnet `172.30.x.0/24`, with the collector at `.10`. The labs in use take 100 to 103 and 110 to 122.
+1. Choose a new lab name and an unused management subnet `172.30.x.0/24`, with the collector at `.10`. The labs in use take 100 to 103 and 110 to 123.
 2. Create the folder `tests/<lab>/` with the subfolders `lab/` and `tests/`.
 3. Write the startup config in `lab/` with `protocol-mode=none` on every bridge. Copy the remote logging and the `refresh-collector` scheduler from [tests/small/lab/switch.rsc](../../tests/small/lab/switch.rsc) and set the collector address.
 4. Write the topology, `devices.yml`, `host-setup.sh` and `lab.yaml` in `lab/`. The topology binds the collector config as `../../shared/rsyslog.conf`. In `lab.yaml`, check `stp_mode: none` on every bridge and MLAG connected on every peer. Check every host bond member, and set `start_deadline_s: 120` so a test waits for a freshly deployed lab.
