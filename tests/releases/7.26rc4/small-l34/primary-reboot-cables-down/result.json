@@ -1,0 +1,6005 @@
+{
+  "name": "primary-reboot-cables-down",
+  "purpose": "Reboot the MLAG primary switch1, its cables following it as the ports of a switch on hardware do, with ping, UDP and TCP on both cables of every host. Prove the stream paths first, verify that RouterOS restarted, then wait for MLAG and all host bonds to recover.",
+  "source": null,
+  "verdict": "fail",
+  "reasons": [
+    "Step Reboot switch1 with its cables down is fail.",
+    "Transport stream host1-host2-udp-via-switch2: forward, Reboot switch1 with its cables down: 18 datagrams lost at one every 50 ms, an outage of 0.5 to 0.6 s, and a 0 s limit allows no lost or late datagram; reverse, Reboot switch1 with its cables down: 18 datagrams lost at one every 50 ms, an outage of 0.5 to 0.6 s, and a 0 s limit allows no lost or late datagram.",
+    "Transport stream host1-host2-tcp-via-switch2: forward, Reboot switch1 with its cables down: 7 records late, an outage of 0.663 to 0.713 s, and a 0 s limit allows no lost or late record; reverse, Reboot switch1 with its cables down: 9 records late, an outage of 0.752 to 0.802 s, and a 0 s limit allows no lost or late record.",
+    "Transport stream host2-host3-udp-via-switch2: forward, Reboot switch1 with its cables down: 13 datagrams lost at one every 50 ms, an outage of 0.3 to 0.4 s, and a 0 s limit allows no lost or late datagram; reverse, Reboot switch1 with its cables down: 13 datagrams lost at one every 50 ms, an outage of 0.3 to 0.4 s, and a 0 s limit allows no lost or late datagram.",
+    "Transport stream host2-host3-tcp-via-switch2: forward, Reboot switch1 with its cables down: 9 records late, an outage of 0.752 to 0.802 s, and a 0 s limit allows no lost or late record; reverse, Reboot switch1 with its cables down: 7 records late, an outage of 0.664 to 0.714 s, and a 0 s limit allows no lost or late record.",
+    "Transport stream host1-host3-udp-via-switch2: forward, Reboot switch1 with its cables down: 19 datagrams lost at one every 50 ms, an outage of 0.55 to 0.65 s, and a 0 s limit allows no lost or late datagram; reverse, Reboot switch1 with its cables down: 18 datagrams lost at one every 50 ms, an outage of 0.5 to 0.6 s, and a 0 s limit allows no lost or late datagram.",
+    "Transport stream host1-host3-tcp-via-switch2: forward, Reboot switch1 with its cables down: 8 records late, an outage of 0.701 to 0.751 s, and a 0 s limit allows no lost or late record; reverse, Reboot switch1 with its cables down: 7 records late, an outage of 0.667 to 0.717 s, and a 0 s limit allows no lost or late record."
+  ],
+  "state": {
+    "before": {
+      "verdict": "pass",
+      "state_checks": [
+        {
+          "name": "Both switches run the RouterOS version under test.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc4",
+              "observed": "7.26rc4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc4",
+              "observed": "7.26rc4",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Switch1 is the connected MLAG primary and switch2 the connected MLAG secondary.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "primary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "primary"
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both switches run with spanning tree off.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "none",
+              "observed": "none",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "none",
+              "observed": "none",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both bridges have the mlag-lacp-fallback of the deploy.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Every host bond hashes on layer-3-and-4 on both switches.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "host1"
+                },
+                "name": "transmit-hash-policy"
+              },
+              "expected": "layer-3-and-4",
+              "observed": "layer-3-and-4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "host2"
+                },
+                "name": "transmit-hash-policy"
+              },
+              "expected": "layer-3-and-4",
+              "observed": "layer-3-and-4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "host3"
+                },
+                "name": "transmit-hash-policy"
+              },
+              "expected": "layer-3-and-4",
+              "observed": "layer-3-and-4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "host1"
+                },
+                "name": "transmit-hash-policy"
+              },
+              "expected": "layer-3-and-4",
+              "observed": "layer-3-and-4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "host2"
+                },
+                "name": "transmit-hash-policy"
+              },
+              "expected": "layer-3-and-4",
+              "observed": "layer-3-and-4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "host3"
+                },
+                "name": "transmit-hash-policy"
+              },
+              "expected": "layer-3-and-4",
+              "observed": "layer-3-and-4",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both cables of every host are eligible in its LACP bond.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "host1",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host1",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host3",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host3",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both cables of every host collect and distribute.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "host1",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host1",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host3",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host3",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        }
+      ]
+    },
+    "after": {
+      "verdict": "pass",
+      "state_checks": [
+        {
+          "name": "Both switches run the RouterOS version under test.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc4",
+              "observed": "7.26rc4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc4",
+              "observed": "7.26rc4",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Switch1 is the connected MLAG primary and switch2 the connected MLAG secondary.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "primary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "primary"
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both switches run with spanning tree off.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "none",
+              "observed": "none",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "none",
+              "observed": "none",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both bridges have the mlag-lacp-fallback of the deploy.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Every host bond hashes on layer-3-and-4 on both switches.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "host1"
+                },
+                "name": "transmit-hash-policy"
+              },
+              "expected": "layer-3-and-4",
+              "observed": "layer-3-and-4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "host2"
+                },
+                "name": "transmit-hash-policy"
+              },
+              "expected": "layer-3-and-4",
+              "observed": "layer-3-and-4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "host3"
+                },
+                "name": "transmit-hash-policy"
+              },
+              "expected": "layer-3-and-4",
+              "observed": "layer-3-and-4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "host1"
+                },
+                "name": "transmit-hash-policy"
+              },
+              "expected": "layer-3-and-4",
+              "observed": "layer-3-and-4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "host2"
+                },
+                "name": "transmit-hash-policy"
+              },
+              "expected": "layer-3-and-4",
+              "observed": "layer-3-and-4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bonding",
+                "where": {
+                  "name": "host3"
+                },
+                "name": "transmit-hash-policy"
+              },
+              "expected": "layer-3-and-4",
+              "observed": "layer-3-and-4",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both cables of every host are eligible in its LACP bond.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "host1",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host1",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host3",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host3",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both cables of every host collect and distribute.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "host1",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host1",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host3",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host3",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiet": {
+    "window": "quiet window",
+    "start_s": 0.0,
+    "end_s": 4.115869,
+    "verdict": "pass",
+    "streams": {
+      "host1-to-host2-via-switch2": {
+        "delivered": 39,
+        "min_delivered": 36,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host2-to-host3-via-switch2": {
+        "delivered": 39,
+        "min_delivered": 36,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host1-to-host2-via-switch1": {
+        "delivered": 39,
+        "min_delivered": 36,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host2-to-host3-via-switch1": {
+        "delivered": 39,
+        "min_delivered": 36,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host1-to-host3-via-switch2": {
+        "delivered": 39,
+        "min_delivered": 36,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host1-to-host3-via-switch1": {
+        "delivered": 39,
+        "min_delivered": 36,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "Baseline",
+      "expected": "Every ping, datagram and record arrives, and each ping stream crosses the cables of its named switch.",
+      "hold_s": 5.0,
+      "start_s": 4.115869,
+      "end_s": 9.116077,
+      "verdict": "pass",
+      "streams": {
+        "host1-to-host2-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 48,
+          "delivered": 48,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host2-to-host3-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 48,
+          "delivered": 48,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host1-to-host2-via-switch1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 48,
+          "delivered": 48,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host2-to-host3-via-switch1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 48,
+          "delivered": 48,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host1-to-host3-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 48,
+          "delivered": 48,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host1-to-host3-via-switch1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 48,
+          "delivered": 48,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "Reboot switch1 with its cables down",
+      "expected": "switch1 has a new boot, the streams on its cables recover through its peer within the limit, and the others keep delivering.",
+      "reboot": "switch1",
+      "cables": "down",
+      "hold_s": 12.0,
+      "start_s": 9.116077,
+      "end_s": 41.163876,
+      "verdict": "fail",
+      "streams": {
+        "host1-to-host2-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.416017,
+          "upper_s": 0.624006,
+          "lost": 9,
+          "summary": "9 pings lost in total at one ping every 100 ms, longest measured outage 0.416017 to 0.624006 s",
+          "duplicates": 0,
+          "sent": 308,
+          "delivered": 299,
+          "verdict": "fail",
+          "reason": "9 pings lost in total at one ping every 100 ms, longest measured outage 0.416017 to 0.624006 s, and a 0 s limit allows no lost or late ping"
+        },
+        "host2-to-host3-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.312016,
+          "upper_s": 0.520019,
+          "lost": 8,
+          "summary": "8 pings lost in total at one ping every 100 ms, longest measured outage 0.312016 to 0.520019 s",
+          "duplicates": 0,
+          "sent": 309,
+          "delivered": 301,
+          "verdict": "fail",
+          "reason": "8 pings lost in total at one ping every 100 ms, longest measured outage 0.312016 to 0.520019 s, and a 0 s limit allows no lost or late ping"
+        },
+        "host1-to-host2-via-switch1": {
+          "limit_s": 4.0,
+          "lower_s": 0.417001,
+          "upper_s": 0.624976,
+          "lost": 11,
+          "summary": "11 pings lost in total at one ping every 100 ms, longest measured outage 0.417001 to 0.624976 s",
+          "duplicates": 0,
+          "sent": 308,
+          "delivered": 297,
+          "verdict": "pass",
+          "reason": "11 pings lost in total at one ping every 100 ms, longest measured outage 0.417001 to 0.624976 s, within 4 s"
+        },
+        "host2-to-host3-via-switch1": {
+          "limit_s": 4.0,
+          "lower_s": 0.41219,
+          "upper_s": 0.623016,
+          "lost": 10,
+          "summary": "10 pings lost in total at one ping every 100 ms, longest measured outage 0.41219 to 0.623016 s",
+          "duplicates": 0,
+          "sent": 308,
+          "delivered": 298,
+          "verdict": "pass",
+          "reason": "10 pings lost in total at one ping every 100 ms, longest measured outage 0.41219 to 0.623016 s, within 4 s"
+        },
+        "host1-to-host3-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.416104,
+          "upper_s": 0.623025,
+          "lost": 9,
+          "summary": "9 pings lost in total at one ping every 100 ms, longest measured outage 0.416104 to 0.623025 s",
+          "duplicates": 0,
+          "sent": 308,
+          "delivered": 299,
+          "verdict": "fail",
+          "reason": "9 pings lost in total at one ping every 100 ms, longest measured outage 0.416104 to 0.623025 s, and a 0 s limit allows no lost or late ping"
+        },
+        "host1-to-host3-via-switch1": {
+          "limit_s": 4.0,
+          "lower_s": 0.520007,
+          "upper_s": 0.727992,
+          "lost": 12,
+          "summary": "12 pings lost in total at one ping every 100 ms, longest measured outage 0.520007 to 0.727992 s",
+          "duplicates": 0,
+          "sent": 308,
+          "delivered": 296,
+          "verdict": "pass",
+          "reason": "12 pings lost in total at one ping every 100 ms, longest measured outage 0.520007 to 0.727992 s, within 4 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "Reboot recovery",
+      "expected": "No outage. Every ping stream is on the cables of its named switch again.",
+      "hold_s": 5.0,
+      "start_s": 41.163876,
+      "end_s": 46.165047,
+      "verdict": "pass",
+      "streams": {
+        "host1-to-host2-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 49,
+          "delivered": 49,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host2-to-host3-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 48,
+          "delivered": 48,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host1-to-host2-via-switch1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 49,
+          "delivered": 49,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host2-to-host3-via-switch1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 48,
+          "delivered": 48,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host1-to-host3-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 48,
+          "delivered": 48,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host1-to-host3-via-switch1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 49,
+          "delivered": 49,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    }
+  ],
+  "log": [],
+  "switch_log": {
+    "file": "syslog/switches.log",
+    "saved": true,
+    "lines": {
+      "switch1": 11,
+      "switch2": 6
+    },
+    "markers": {
+      "switch1": {
+        "start": -2.992133,
+        "end": 49.459507
+      },
+      "switch2": {
+        "start": -2.962238,
+        "end": 49.489107
+      }
+    }
+  },
+  "validity": [
+    {
+      "check": "capture at host1:bond0 is complete and dropped no packet",
+      "ok": true
+    },
+    {
+      "check": "capture at host2:bond0 is complete and dropped no packet",
+      "ok": true
+    },
+    {
+      "check": "capture at host3:bond0 is complete and dropped no packet",
+      "ok": true
+    },
+    {
+      "check": "every stream and its captures stayed up",
+      "ok": true
+    },
+    {
+      "check": "every cable set down was set up again",
+      "ok": true
+    },
+    {
+      "check": "the wall clock and the monotonic clock of the lab host agree within 50 ms",
+      "ok": true
+    },
+    {
+      "check": "host1-to-host2-via-switch2 sent a ping at least every 450 ms",
+      "ok": true
+    },
+    {
+      "check": "host1-to-host2-via-switch2 shows the same replies at both capture points",
+      "ok": true
+    },
+    {
+      "check": "host2-to-host3-via-switch2 sent a ping at least every 450 ms",
+      "ok": true
+    },
+    {
+      "check": "host2-to-host3-via-switch2 shows the same replies at both capture points",
+      "ok": true
+    },
+    {
+      "check": "host1-to-host2-via-switch1 sent a ping at least every 450 ms",
+      "ok": true
+    },
+    {
+      "check": "host1-to-host2-via-switch1 shows the same replies at both capture points",
+      "ok": true
+    },
+    {
+      "check": "host2-to-host3-via-switch1 sent a ping at least every 450 ms",
+      "ok": true
+    },
+    {
+      "check": "host2-to-host3-via-switch1 shows the same replies at both capture points",
+      "ok": true
+    },
+    {
+      "check": "host1-to-host3-via-switch2 sent a ping at least every 450 ms",
+      "ok": true
+    },
+    {
+      "check": "host1-to-host3-via-switch2 shows the same replies at both capture points",
+      "ok": true
+    },
+    {
+      "check": "host1-to-host3-via-switch1 sent a ping at least every 450 ms",
+      "ok": true
+    },
+    {
+      "check": "host1-to-host3-via-switch1 shows the same replies at both capture points",
+      "ok": true
+    },
+    {
+      "check": "host1-to-host2-via-switch2 delivered 36 pings or more in the quiet window at one ping every 100 ms, none lost or duplicated",
+      "ok": true
+    },
+    {
+      "check": "host2-to-host3-via-switch2 delivered 36 pings or more in the quiet window at one ping every 100 ms, none lost or duplicated",
+      "ok": true
+    },
+    {
+      "check": "host1-to-host2-via-switch1 delivered 36 pings or more in the quiet window at one ping every 100 ms, none lost or duplicated",
+      "ok": true
+    },
+    {
+      "check": "host2-to-host3-via-switch1 delivered 36 pings or more in the quiet window at one ping every 100 ms, none lost or duplicated",
+      "ok": true
+    },
+    {
+      "check": "host1-to-host3-via-switch2 delivered 36 pings or more in the quiet window at one ping every 100 ms, none lost or duplicated",
+      "ok": true
+    },
+    {
+      "check": "host1-to-host3-via-switch1 delivered 36 pings or more in the quiet window at one ping every 100 ms, none lost or duplicated",
+      "ok": true
+    }
+  ],
+  "traffic": {
+    "start_ns": 1798173350149539000,
+    "end_ns": 1798173397209945640,
+    "interval_s": 0.1,
+    "streams": {
+      "host1-to-host2-via-switch2": {
+        "ident": 1,
+        "source": "host1:bond0",
+        "destination": "host2:bond0",
+        "sent": 452,
+        "delivered": 443,
+        "lost_seqs": [
+          93,
+          94,
+          95,
+          96,
+          236,
+          237,
+          238,
+          239,
+          240
+        ],
+        "duplicates": [],
+        "capture_mismatches": [],
+        "outages": [
+          {
+            "first_seq": 93,
+            "last_seq": 96,
+            "lost": 4,
+            "lower_s": 0.313006,
+            "upper_s": 0.519995,
+            "summary": "4 pings lost at one ping every 100 ms, traffic stopped for 0.313 to 0.52 s",
+            "begins_s": 9.551938,
+            "ends_s": 9.864944,
+            "windows": [
+              "Reboot switch1 with its cables down"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host1:eth1",
+                "requests": 2,
+                "replies": 0
+              },
+              {
+                "point": "host1:eth2",
+                "requests": 2,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "switch2:eth1",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          },
+          {
+            "first_seq": 236,
+            "last_seq": 240,
+            "lost": 5,
+            "lower_s": 0.416017,
+            "upper_s": 0.624006,
+            "summary": "5 pings lost at one ping every 100 ms, traffic stopped for 0.416 to 0.624 s",
+            "begins_s": 24.423923,
+            "ends_s": 24.83994,
+            "windows": [
+              "Reboot switch1 with its cables down"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host1:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host1:eth2",
+                "requests": 5,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "switch2:eth1",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          }
+        ],
+        "max_send_interval_s": 0.107737,
+        "send_gap_limit_s": 0.45,
+        "send_pauses": [],
+        "cadence_ok": true
+      },
+      "host2-to-host3-via-switch2": {
+        "ident": 2,
+        "source": "host2:bond0",
+        "destination": "host3:bond0",
+        "sent": 452,
+        "delivered": 444,
+        "lost_seqs": [
+          93,
+          94,
+          95,
+          95,
+          237,
+          238,
+          239,
+          240
+        ],
+        "duplicates": [],
+        "capture_mismatches": [],
+        "outages": [
+          {
+            "first_seq": 93,
+            "last_seq": 95,
+            "lost": 4,
+            "lower_s": 0.306892,
+            "upper_s": 0.513012,
+            "summary": "4 pings lost at one ping every 100 ms, traffic stopped for 0.307 to 0.513 s",
+            "begins_s": 9.552931,
+            "ends_s": 9.859823,
+            "windows": [
+              "Reboot switch1 with its cables down"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host1:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host1:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth1",
+                "requests": 2,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth2",
+                "requests": 1,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "switch2:eth1",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          },
+          {
+            "first_seq": 237,
+            "last_seq": 240,
+            "lost": 4,
+            "lower_s": 0.312016,
+            "upper_s": 0.520019,
+            "summary": "4 pings lost at one ping every 100 ms, traffic stopped for 0.312 to 0.52 s",
+            "begins_s": 24.623936,
+            "ends_s": 24.935952,
+            "windows": [
+              "Reboot switch1 with its cables down"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host1:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host1:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth2",
+                "requests": 4,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "switch2:eth1",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          }
+        ],
+        "max_send_interval_s": 0.106554,
+        "send_gap_limit_s": 0.45,
+        "send_pauses": [],
+        "cadence_ok": true
+      },
+      "host1-to-host2-via-switch1": {
+        "ident": 3,
+        "source": "host1:bond0",
+        "destination": "host2:bond0",
+        "sent": 452,
+        "delivered": 441,
+        "lost_seqs": [
+          92,
+          93,
+          94,
+          95,
+          96,
+          236,
+          237,
+          238,
+          239,
+          240,
+          258
+        ],
+        "duplicates": [],
+        "capture_mismatches": [],
+        "outages": [
+          {
+            "first_seq": 92,
+            "last_seq": 96,
+            "lost": 5,
+            "lower_s": 0.417001,
+            "upper_s": 0.623917,
+            "summary": "5 pings lost at one ping every 100 ms, traffic stopped for 0.417 to 0.624 s",
+            "begins_s": 9.455938,
+            "ends_s": 9.872939,
+            "windows": [
+              "Reboot switch1 with its cables down"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host1:eth1",
+                "requests": 3,
+                "replies": 0
+              },
+              {
+                "point": "host1:eth2",
+                "requests": 2,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "switch2:eth1",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          },
+          {
+            "first_seq": 236,
+            "last_seq": 240,
+            "lost": 5,
+            "lower_s": 0.416015,
+            "upper_s": 0.624976,
+            "summary": "5 pings lost at one ping every 100 ms, traffic stopped for 0.416 to 0.625 s",
+            "begins_s": 24.423931,
+            "ends_s": 24.839946,
+            "windows": [
+              "Reboot switch1 with its cables down"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host1:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host1:eth2",
+                "requests": 5,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "switch2:eth1",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          },
+          {
+            "first_seq": 258,
+            "last_seq": 258,
+            "lost": 1,
+            "lower_s": 0.0,
+            "upper_s": 0.208032,
+            "summary": "1 ping lost at one ping every 100 ms, traffic stopped for 0 to 0.208 s",
+            "begins_s": 26.711991,
+            "ends_s": 26.711991,
+            "windows": [
+              "Reboot switch1 with its cables down"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host1:eth1",
+                "requests": 1,
+                "replies": 0
+              },
+              {
+                "point": "host1:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "switch2:eth1",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          }
+        ],
+        "max_send_interval_s": 0.107867,
+        "send_gap_limit_s": 0.45,
+        "send_pauses": [],
+        "cadence_ok": true
+      },
+      "host2-to-host3-via-switch1": {
+        "ident": 4,
+        "source": "host2:bond0",
+        "destination": "host3:bond0",
+        "sent": 452,
+        "delivered": 442,
+        "lost_seqs": [
+          92,
+          93,
+          94,
+          95,
+          95,
+          237,
+          238,
+          239,
+          240,
+          257
+        ],
+        "duplicates": [],
+        "capture_mismatches": [],
+        "outages": [
+          {
+            "first_seq": 92,
+            "last_seq": 95,
+            "lost": 5,
+            "lower_s": 0.41219,
+            "upper_s": 0.623016,
+            "summary": "5 pings lost at one ping every 100 ms, traffic stopped for 0.412 to 0.623 s",
+            "begins_s": 9.455938,
+            "ends_s": 9.868128,
+            "windows": [
+              "Reboot switch1 with its cables down"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host1:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host1:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth1",
+                "requests": 3,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth2",
+                "requests": 1,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "switch2:eth1",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          },
+          {
+            "first_seq": 237,
+            "last_seq": 240,
+            "lost": 4,
+            "lower_s": 0.312016,
+            "upper_s": 0.520014,
+            "summary": "4 pings lost at one ping every 100 ms, traffic stopped for 0.312 to 0.52 s",
+            "begins_s": 24.639923,
+            "ends_s": 24.951939,
+            "windows": [
+              "Reboot switch1 with its cables down"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host1:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host1:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth2",
+                "requests": 4,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "switch2:eth1",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          },
+          {
+            "first_seq": 257,
+            "last_seq": 257,
+            "lost": 1,
+            "lower_s": 0.0,
+            "upper_s": 0.207989,
+            "summary": "1 ping lost at one ping every 100 ms, traffic stopped for 0 to 0.208 s",
+            "begins_s": 26.719917,
+            "ends_s": 26.719917,
+            "windows": [
+              "Reboot switch1 with its cables down"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host1:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host1:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth1",
+                "requests": 1,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "switch2:eth1",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          }
+        ],
+        "max_send_interval_s": 0.107832,
+        "send_gap_limit_s": 0.45,
+        "send_pauses": [],
+        "cadence_ok": true
+      },
+      "host1-to-host3-via-switch2": {
+        "ident": 5,
+        "source": "host1:bond0",
+        "destination": "host3:bond0",
+        "sent": 452,
+        "delivered": 443,
+        "lost_seqs": [
+          93,
+          94,
+          95,
+          96,
+          236,
+          237,
+          238,
+          239,
+          240
+        ],
+        "duplicates": [],
+        "capture_mismatches": [],
+        "outages": [
+          {
+            "first_seq": 93,
+            "last_seq": 96,
+            "lost": 4,
+            "lower_s": 0.311986,
+            "upper_s": 0.520016,
+            "summary": "4 pings lost at one ping every 100 ms, traffic stopped for 0.312 to 0.52 s",
+            "begins_s": 9.567953,
+            "ends_s": 9.879939,
+            "windows": [
+              "Reboot switch1 with its cables down"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host1:eth1",
+                "requests": 2,
+                "replies": 0
+              },
+              {
+                "point": "host1:eth2",
+                "requests": 2,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "switch2:eth1",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          },
+          {
+            "first_seq": 236,
+            "last_seq": 240,
+            "lost": 5,
+            "lower_s": 0.416104,
+            "upper_s": 0.623025,
+            "summary": "5 pings lost at one ping every 100 ms, traffic stopped for 0.416 to 0.623 s",
+            "begins_s": 24.439931,
+            "ends_s": 24.856035,
+            "windows": [
+              "Reboot switch1 with its cables down"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host1:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host1:eth2",
+                "requests": 5,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "switch2:eth1",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          }
+        ],
+        "max_send_interval_s": 0.107852,
+        "send_gap_limit_s": 0.45,
+        "send_pauses": [],
+        "cadence_ok": true
+      },
+      "host1-to-host3-via-switch1": {
+        "ident": 6,
+        "source": "host1:bond0",
+        "destination": "host3:bond0",
+        "sent": 452,
+        "delivered": 440,
+        "lost_seqs": [
+          92,
+          93,
+          94,
+          95,
+          96,
+          236,
+          237,
+          238,
+          239,
+          240,
+          241,
+          258
+        ],
+        "duplicates": [],
+        "capture_mismatches": [],
+        "outages": [
+          {
+            "first_seq": 92,
+            "last_seq": 96,
+            "lost": 5,
+            "lower_s": 0.416997,
+            "upper_s": 0.624007,
+            "summary": "5 pings lost at one ping every 100 ms, traffic stopped for 0.417 to 0.624 s",
+            "begins_s": 9.455942,
+            "ends_s": 9.872939,
+            "windows": [
+              "Reboot switch1 with its cables down"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host1:eth1",
+                "requests": 3,
+                "replies": 0
+              },
+              {
+                "point": "host1:eth2",
+                "requests": 2,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "switch2:eth1",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          },
+          {
+            "first_seq": 236,
+            "last_seq": 241,
+            "lost": 6,
+            "lower_s": 0.520007,
+            "upper_s": 0.727992,
+            "summary": "6 pings lost at one ping every 100 ms, traffic stopped for 0.52 to 0.728 s",
+            "begins_s": 24.423931,
+            "ends_s": 24.943938,
+            "windows": [
+              "Reboot switch1 with its cables down"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host1:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host1:eth2",
+                "requests": 6,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "switch2:eth1",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          },
+          {
+            "first_seq": 258,
+            "last_seq": 258,
+            "lost": 1,
+            "lower_s": 0.0,
+            "upper_s": 0.208011,
+            "summary": "1 ping lost at one ping every 100 ms, traffic stopped for 0 to 0.208 s",
+            "begins_s": 26.711932,
+            "ends_s": 26.711932,
+            "windows": [
+              "Reboot switch1 with its cables down"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host1:eth1",
+                "requests": 1,
+                "replies": 0
+              },
+              {
+                "point": "host1:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host2:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host3:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "switch2:eth1",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          }
+        ],
+        "max_send_interval_s": 0.108515,
+        "send_gap_limit_s": 0.45,
+        "send_pauses": [],
+        "cadence_ok": true
+      }
+    }
+  },
+  "reboots": {
+    "Reboot switch1 with its cables down": {
+      "switch": "switch1",
+      "verdict": "pass",
+      "limit_s": 120.0,
+      "before_uptime_s": 86.0,
+      "after_uptime_s": 9.0,
+      "elapsed_s": 12.307377209,
+      "cables": [
+        "switch1:eth1",
+        "switch1:eth2",
+        "switch1:eth3",
+        "switch1:eth4"
+      ],
+      "reset_s": 0.306042318,
+      "down_s": 0.451223145,
+      "up_s": 7.273002325,
+      "ports": [
+        {
+          "cable": "switch1:eth1",
+          "nic": "nic1",
+          "down_s": 0.451223145,
+          "started_s": 7.198714172,
+          "up_s": 7.264234892
+        },
+        {
+          "cable": "switch1:eth2",
+          "nic": "nic2",
+          "down_s": 0.442787753,
+          "started_s": 7.205343121,
+          "up_s": 7.270182549
+        },
+        {
+          "cable": "switch1:eth3",
+          "nic": "nic3",
+          "down_s": 0.441939289,
+          "started_s": 7.206983822,
+          "up_s": 7.264006154
+        },
+        {
+          "cable": "switch1:eth4",
+          "nic": "nic4",
+          "down_s": 0.447537081,
+          "started_s": 7.218006829,
+          "up_s": 7.273002325
+        }
+      ],
+      "recovered_s": 19.9015599,
+      "state": "pass"
+    }
+  },
+  "path": {
+    "Baseline": {
+      "verdict": "pass",
+      "streams": {
+        "host1-to-host2-via-switch2": {
+          "delivered": 48,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host1:eth2",
+              "seen": 48
+            },
+            {
+              "kind": "requests",
+              "point": "host2:eth2",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host2:eth2",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host1:eth2",
+              "seen": 48
+            }
+          ]
+        },
+        "host2-to-host3-via-switch2": {
+          "delivered": 48,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host2:eth2",
+              "seen": 48
+            },
+            {
+              "kind": "requests",
+              "point": "host3:eth2",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host3:eth2",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host2:eth2",
+              "seen": 48
+            }
+          ]
+        },
+        "host1-to-host2-via-switch1": {
+          "delivered": 48,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host1:eth1",
+              "seen": 48
+            },
+            {
+              "kind": "requests",
+              "point": "host2:eth1",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host2:eth1",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host1:eth1",
+              "seen": 48
+            }
+          ]
+        },
+        "host2-to-host3-via-switch1": {
+          "delivered": 48,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host2:eth1",
+              "seen": 48
+            },
+            {
+              "kind": "requests",
+              "point": "host3:eth1",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host3:eth1",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host2:eth1",
+              "seen": 48
+            }
+          ]
+        },
+        "host1-to-host3-via-switch2": {
+          "delivered": 48,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host1:eth2",
+              "seen": 48
+            },
+            {
+              "kind": "requests",
+              "point": "host3:eth2",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host3:eth2",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host1:eth2",
+              "seen": 48
+            }
+          ]
+        },
+        "host1-to-host3-via-switch1": {
+          "delivered": 48,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host1:eth1",
+              "seen": 48
+            },
+            {
+              "kind": "requests",
+              "point": "host3:eth1",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host3:eth1",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host1:eth1",
+              "seen": 48
+            }
+          ]
+        }
+      }
+    },
+    "Reboot recovery": {
+      "verdict": "pass",
+      "streams": {
+        "host1-to-host2-via-switch2": {
+          "delivered": 49,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host1:eth2",
+              "seen": 49
+            },
+            {
+              "kind": "requests",
+              "point": "host2:eth2",
+              "seen": 49
+            },
+            {
+              "kind": "replies",
+              "point": "host2:eth2",
+              "seen": 49
+            },
+            {
+              "kind": "replies",
+              "point": "host1:eth2",
+              "seen": 49
+            }
+          ]
+        },
+        "host2-to-host3-via-switch2": {
+          "delivered": 48,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host2:eth2",
+              "seen": 48
+            },
+            {
+              "kind": "requests",
+              "point": "host3:eth2",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host3:eth2",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host2:eth2",
+              "seen": 48
+            }
+          ]
+        },
+        "host1-to-host2-via-switch1": {
+          "delivered": 49,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host1:eth1",
+              "seen": 49
+            },
+            {
+              "kind": "requests",
+              "point": "host2:eth1",
+              "seen": 49
+            },
+            {
+              "kind": "replies",
+              "point": "host2:eth1",
+              "seen": 49
+            },
+            {
+              "kind": "replies",
+              "point": "host1:eth1",
+              "seen": 49
+            }
+          ]
+        },
+        "host2-to-host3-via-switch1": {
+          "delivered": 48,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host2:eth1",
+              "seen": 48
+            },
+            {
+              "kind": "requests",
+              "point": "host3:eth1",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host3:eth1",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host2:eth1",
+              "seen": 48
+            }
+          ]
+        },
+        "host1-to-host3-via-switch2": {
+          "delivered": 48,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host1:eth2",
+              "seen": 48
+            },
+            {
+              "kind": "requests",
+              "point": "host3:eth2",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host3:eth2",
+              "seen": 48
+            },
+            {
+              "kind": "replies",
+              "point": "host1:eth2",
+              "seen": 48
+            }
+          ]
+        },
+        "host1-to-host3-via-switch1": {
+          "delivered": 49,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host1:eth1",
+              "seen": 49
+            },
+            {
+              "kind": "requests",
+              "point": "host3:eth1",
+              "seen": 49
+            },
+            {
+              "kind": "replies",
+              "point": "host3:eth1",
+              "seen": 49
+            },
+            {
+              "kind": "replies",
+              "point": "host1:eth1",
+              "seen": 49
+            }
+          ]
+        }
+      }
+    }
+  },
+  "closing": {
+    "window": "after the steps",
+    "start_s": 46.165047,
+    "end_s": 47.060407,
+    "verdict": "pass",
+    "streams": {
+      "host1-to-host2-via-switch2": {
+        "delivered": 8,
+        "min_delivered": 7,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host2-to-host3-via-switch2": {
+        "delivered": 8,
+        "min_delivered": 7,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host1-to-host2-via-switch1": {
+        "delivered": 8,
+        "min_delivered": 7,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host2-to-host3-via-switch1": {
+        "delivered": 9,
+        "min_delivered": 7,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host1-to-host3-via-switch2": {
+        "delivered": 9,
+        "min_delivered": 7,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host1-to-host3-via-switch1": {
+        "delivered": 8,
+        "min_delivered": 7,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      }
+    }
+  },
+  "transport": {
+    "host1-host2-udp-via-switch1": {
+      "protocol": "udp",
+      "verdict": "pass",
+      "directions": {
+        "forward": {
+          "sent": 945,
+          "received": 924,
+          "bytes": 118272,
+          "windows": {
+            "quiet window": {
+              "sent": 60,
+              "delivered": 60,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000386,
+              "ipdv_pairs": 60,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000696,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 620,
+              "unobserved": 0,
+              "lost": 21,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001906,
+              "ipdv_pairs": 617,
+              "lower_s": 0.500025,
+              "upper_s": 0.600005,
+              "limit_s": 4.0,
+              "verdict": "pass",
+              "reason": "21 datagrams lost at one every 50 ms, an outage of 0.5 to 0.6 s, within 4 s"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000314,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000122,
+              "ipdv_pairs": 18,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            }
+          }
+        },
+        "reverse": {
+          "sent": 945,
+          "received": 924,
+          "bytes": 118272,
+          "windows": {
+            "quiet window": {
+              "sent": 61,
+              "delivered": 61,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000381,
+              "ipdv_pairs": 61,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000154,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 620,
+              "unobserved": 0,
+              "lost": 21,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001886,
+              "ipdv_pairs": 617,
+              "lower_s": 0.500002,
+              "upper_s": 0.600001,
+              "limit_s": 4.0,
+              "verdict": "pass",
+              "reason": "21 datagrams lost at one every 50 ms, an outage of 0.5 to 0.6 s, within 4 s"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 9e-05,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 8.8e-05,
+              "ipdv_pairs": 18,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            }
+          }
+        }
+      },
+      "sockets": [
+        [
+          "10.0.10.1",
+          41004
+        ],
+        [
+          "10.0.10.2",
+          42010
+        ]
+      ],
+      "steps": {
+        "Baseline": "pass",
+        "Reboot switch1 with its cables down": "pass",
+        "Reboot recovery": "pass"
+      }
+    },
+    "host1-host2-tcp-via-switch1": {
+      "protocol": "tcp",
+      "verdict": "pass",
+      "directions": {
+        "forward": {
+          "sent": 945,
+          "received": 945,
+          "bytes": 241920,
+          "continuous": true,
+          "windows": {
+            "quiet window": {
+              "sent": 60,
+              "delivered": 60,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 635,
+              "unobserved": 0,
+              "late": 6,
+              "lower_s": 0.612108,
+              "upper_s": 0.662097,
+              "limit_s": 7.3,
+              "verdict": "pass",
+              "reason": "6 records late, an outage of 0.612 to 0.662 s, within 7.3 s"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            }
+          }
+        },
+        "reverse": {
+          "sent": 945,
+          "received": 945,
+          "bytes": 241920,
+          "continuous": true,
+          "windows": {
+            "quiet window": {
+              "sent": 60,
+              "delivered": 60,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 635,
+              "unobserved": 0,
+              "late": 6,
+              "lower_s": 0.611681,
+              "upper_s": 0.661694,
+              "limit_s": 7.3,
+              "verdict": "pass",
+              "reason": "6 records late, an outage of 0.612 to 0.662 s, within 7.3 s"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            }
+          }
+        }
+      },
+      "sockets": [
+        [
+          "10.0.10.1",
+          41004
+        ],
+        [
+          "10.0.10.2",
+          42010
+        ]
+      ],
+      "steps": {
+        "Baseline": "pass",
+        "Reboot switch1 with its cables down": "pass",
+        "Reboot recovery": "pass"
+      }
+    },
+    "host1-host2-udp-via-switch2": {
+      "protocol": "udp",
+      "verdict": "fail",
+      "reason": "forward, Reboot switch1 with its cables down: 18 datagrams lost at one every 50 ms, an outage of 0.5 to 0.6 s, and a 0 s limit allows no lost or late datagram; reverse, Reboot switch1 with its cables down: 18 datagrams lost at one every 50 ms, an outage of 0.5 to 0.6 s, and a 0 s limit allows no lost or late datagram",
+      "directions": {
+        "forward": {
+          "sent": 945,
+          "received": 927,
+          "bytes": 118656,
+          "windows": {
+            "quiet window": {
+              "sent": 61,
+              "delivered": 61,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000358,
+              "ipdv_pairs": 61,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000651,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 623,
+              "unobserved": 0,
+              "lost": 18,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001042,
+              "ipdv_pairs": 621,
+              "lower_s": 0.500011,
+              "upper_s": 0.600005,
+              "limit_s": 0.0,
+              "verdict": "fail",
+              "reason": "18 datagrams lost at one every 50 ms, an outage of 0.5 to 0.6 s, and a 0 s limit allows no lost or late datagram"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000252,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 5.7e-05,
+              "ipdv_pairs": 18,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            }
+          }
+        },
+        "reverse": {
+          "sent": 945,
+          "received": 927,
+          "bytes": 118656,
+          "windows": {
+            "quiet window": {
+              "sent": 60,
+              "delivered": 60,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001515,
+              "ipdv_pairs": 60,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001489,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 623,
+              "unobserved": 0,
+              "lost": 18,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001837,
+              "ipdv_pairs": 621,
+              "lower_s": 0.500011,
+              "upper_s": 0.599996,
+              "limit_s": 0.0,
+              "verdict": "fail",
+              "reason": "18 datagrams lost at one every 50 ms, an outage of 0.5 to 0.6 s, and a 0 s limit allows no lost or late datagram"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.00048,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000374,
+              "ipdv_pairs": 18,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            }
+          }
+        }
+      },
+      "sockets": [
+        [
+          "10.0.10.1",
+          41005
+        ],
+        [
+          "10.0.10.2",
+          42020
+        ]
+      ],
+      "steps": {
+        "Baseline": "pass",
+        "Reboot switch1 with its cables down": "fail",
+        "Reboot recovery": "pass"
+      }
+    },
+    "host1-host2-tcp-via-switch2": {
+      "protocol": "tcp",
+      "verdict": "fail",
+      "reason": "forward, Reboot switch1 with its cables down: 7 records late, an outage of 0.663 to 0.713 s, and a 0 s limit allows no lost or late record; reverse, Reboot switch1 with its cables down: 9 records late, an outage of 0.752 to 0.802 s, and a 0 s limit allows no lost or late record",
+      "directions": {
+        "forward": {
+          "sent": 945,
+          "received": 945,
+          "bytes": 241920,
+          "continuous": true,
+          "windows": {
+            "quiet window": {
+              "sent": 61,
+              "delivered": 61,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 634,
+              "unobserved": 0,
+              "late": 7,
+              "lower_s": 0.663288,
+              "upper_s": 0.713282,
+              "limit_s": 0.0,
+              "verdict": "fail",
+              "reason": "7 records late, an outage of 0.663 to 0.713 s, and a 0 s limit allows no lost or late record"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "after the steps": {
+              "sent": 17,
+              "delivered": 17,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            }
+          }
+        },
+        "reverse": {
+          "sent": 945,
+          "received": 945,
+          "bytes": 241920,
+          "continuous": true,
+          "windows": {
+            "quiet window": {
+              "sent": 61,
+              "delivered": 61,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 632,
+              "unobserved": 0,
+              "late": 9,
+              "lower_s": 0.752008,
+              "upper_s": 0.802025,
+              "limit_s": 0.0,
+              "verdict": "fail",
+              "reason": "9 records late, an outage of 0.752 to 0.802 s, and a 0 s limit allows no lost or late record"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "after the steps": {
+              "sent": 17,
+              "delivered": 17,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            }
+          }
+        }
+      },
+      "sockets": [
+        [
+          "10.0.10.1",
+          41005
+        ],
+        [
+          "10.0.10.2",
+          42020
+        ]
+      ],
+      "steps": {
+        "Baseline": "pass",
+        "Reboot switch1 with its cables down": "fail",
+        "Reboot recovery": "pass"
+      }
+    },
+    "host2-host3-udp-via-switch1": {
+      "protocol": "udp",
+      "verdict": "pass",
+      "directions": {
+        "forward": {
+          "sent": 945,
+          "received": 928,
+          "bytes": 118784,
+          "windows": {
+            "quiet window": {
+              "sent": 60,
+              "delivered": 60,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001238,
+              "ipdv_pairs": 60,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000997,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 624,
+              "unobserved": 0,
+              "lost": 17,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001597,
+              "ipdv_pairs": 621,
+              "lower_s": 0.400028,
+              "upper_s": 0.500009,
+              "limit_s": 4.0,
+              "verdict": "pass",
+              "reason": "17 datagrams lost at one every 50 ms, an outage of 0.4 to 0.5 s, within 4 s"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000177,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 9.3e-05,
+              "ipdv_pairs": 18,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            }
+          }
+        },
+        "reverse": {
+          "sent": 945,
+          "received": 929,
+          "bytes": 118912,
+          "windows": {
+            "quiet window": {
+              "sent": 61,
+              "delivered": 61,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001188,
+              "ipdv_pairs": 61,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000571,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 625,
+              "unobserved": 0,
+              "lost": 16,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001056,
+              "ipdv_pairs": 622,
+              "lower_s": 0.399996,
+              "upper_s": 0.500004,
+              "limit_s": 4.0,
+              "verdict": "pass",
+              "reason": "16 datagrams lost at one every 50 ms, an outage of 0.4 to 0.5 s, within 4 s"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000609,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 6.5e-05,
+              "ipdv_pairs": 18,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            }
+          }
+        }
+      },
+      "sockets": [
+        [
+          "10.0.10.2",
+          41006
+        ],
+        [
+          "10.0.10.3",
+          42030
+        ]
+      ],
+      "steps": {
+        "Baseline": "pass",
+        "Reboot switch1 with its cables down": "pass",
+        "Reboot recovery": "pass"
+      }
+    },
+    "host2-host3-tcp-via-switch1": {
+      "protocol": "tcp",
+      "verdict": "pass",
+      "directions": {
+        "forward": {
+          "sent": 944,
+          "received": 944,
+          "bytes": 241664,
+          "continuous": true,
+          "windows": {
+            "quiet window": {
+              "sent": 61,
+              "delivered": 61,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 635,
+              "unobserved": 0,
+              "late": 6,
+              "lower_s": 0.611363,
+              "upper_s": 0.661356,
+              "limit_s": 7.3,
+              "verdict": "pass",
+              "reason": "6 records late, an outage of 0.611 to 0.661 s, within 7.3 s"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "after the steps": {
+              "sent": 17,
+              "delivered": 17,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            }
+          }
+        },
+        "reverse": {
+          "sent": 945,
+          "received": 945,
+          "bytes": 241920,
+          "continuous": true,
+          "windows": {
+            "quiet window": {
+              "sent": 61,
+              "delivered": 61,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 634,
+              "unobserved": 0,
+              "late": 7,
+              "lower_s": 0.654033,
+              "upper_s": 0.704025,
+              "limit_s": 7.3,
+              "verdict": "pass",
+              "reason": "7 records late, an outage of 0.654 to 0.704 s, within 7.3 s"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            }
+          }
+        }
+      },
+      "sockets": [
+        [
+          "10.0.10.2",
+          41006
+        ],
+        [
+          "10.0.10.3",
+          42030
+        ]
+      ],
+      "steps": {
+        "Baseline": "pass",
+        "Reboot switch1 with its cables down": "pass",
+        "Reboot recovery": "pass"
+      }
+    },
+    "host2-host3-udp-via-switch2": {
+      "protocol": "udp",
+      "verdict": "fail",
+      "reason": "forward, Reboot switch1 with its cables down: 13 datagrams lost at one every 50 ms, an outage of 0.3 to 0.4 s, and a 0 s limit allows no lost or late datagram; reverse, Reboot switch1 with its cables down: 13 datagrams lost at one every 50 ms, an outage of 0.3 to 0.4 s, and a 0 s limit allows no lost or late datagram",
+      "directions": {
+        "forward": {
+          "sent": 945,
+          "received": 932,
+          "bytes": 119296,
+          "windows": {
+            "quiet window": {
+              "sent": 61,
+              "delivered": 61,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000425,
+              "ipdv_pairs": 61,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000388,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 628,
+              "unobserved": 0,
+              "lost": 13,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000715,
+              "ipdv_pairs": 626,
+              "lower_s": 0.300017,
+              "upper_s": 0.400015,
+              "limit_s": 0.0,
+              "verdict": "fail",
+              "reason": "13 datagrams lost at one every 50 ms, an outage of 0.3 to 0.4 s, and a 0 s limit allows no lost or late datagram"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000218,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 7e-05,
+              "ipdv_pairs": 18,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            }
+          }
+        },
+        "reverse": {
+          "sent": 944,
+          "received": 931,
+          "bytes": 119168,
+          "windows": {
+            "quiet window": {
+              "sent": 61,
+              "delivered": 61,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001269,
+              "ipdv_pairs": 61,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 9.6e-05,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 628,
+              "unobserved": 0,
+              "lost": 13,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001327,
+              "ipdv_pairs": 626,
+              "lower_s": 0.300014,
+              "upper_s": 0.400003,
+              "limit_s": 0.0,
+              "verdict": "fail",
+              "reason": "13 datagrams lost at one every 50 ms, an outage of 0.3 to 0.4 s, and a 0 s limit allows no lost or late datagram"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000319,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "after the steps": {
+              "sent": 17,
+              "delivered": 17,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 2.5e-05,
+              "ipdv_pairs": 17,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            }
+          }
+        }
+      },
+      "sockets": [
+        [
+          "10.0.10.2",
+          41007
+        ],
+        [
+          "10.0.10.3",
+          42040
+        ]
+      ],
+      "steps": {
+        "Baseline": "pass",
+        "Reboot switch1 with its cables down": "fail",
+        "Reboot recovery": "pass"
+      }
+    },
+    "host2-host3-tcp-via-switch2": {
+      "protocol": "tcp",
+      "verdict": "fail",
+      "reason": "forward, Reboot switch1 with its cables down: 9 records late, an outage of 0.752 to 0.802 s, and a 0 s limit allows no lost or late record; reverse, Reboot switch1 with its cables down: 7 records late, an outage of 0.664 to 0.714 s, and a 0 s limit allows no lost or late record",
+      "directions": {
+        "forward": {
+          "sent": 945,
+          "received": 945,
+          "bytes": 241920,
+          "continuous": true,
+          "windows": {
+            "quiet window": {
+              "sent": 60,
+              "delivered": 60,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 632,
+              "unobserved": 0,
+              "late": 9,
+              "lower_s": 0.752316,
+              "upper_s": 0.802316,
+              "limit_s": 0.0,
+              "verdict": "fail",
+              "reason": "9 records late, an outage of 0.752 to 0.802 s, and a 0 s limit allows no lost or late record"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            }
+          }
+        },
+        "reverse": {
+          "sent": 945,
+          "received": 945,
+          "bytes": 241920,
+          "continuous": true,
+          "windows": {
+            "quiet window": {
+              "sent": 61,
+              "delivered": 61,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 634,
+              "unobserved": 0,
+              "late": 7,
+              "lower_s": 0.664105,
+              "upper_s": 0.714109,
+              "limit_s": 0.0,
+              "verdict": "fail",
+              "reason": "7 records late, an outage of 0.664 to 0.714 s, and a 0 s limit allows no lost or late record"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            }
+          }
+        }
+      },
+      "sockets": [
+        [
+          "10.0.10.2",
+          41007
+        ],
+        [
+          "10.0.10.3",
+          42040
+        ]
+      ],
+      "steps": {
+        "Baseline": "pass",
+        "Reboot switch1 with its cables down": "fail",
+        "Reboot recovery": "pass"
+      }
+    },
+    "host1-host3-udp-via-switch1": {
+      "protocol": "udp",
+      "verdict": "pass",
+      "directions": {
+        "forward": {
+          "sent": 945,
+          "received": 923,
+          "bytes": 118144,
+          "windows": {
+            "quiet window": {
+              "sent": 60,
+              "delivered": 60,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000281,
+              "ipdv_pairs": 60,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001345,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 619,
+              "unobserved": 0,
+              "lost": 22,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001839,
+              "ipdv_pairs": 616,
+              "lower_s": 0.550012,
+              "upper_s": 0.649992,
+              "limit_s": 4.0,
+              "verdict": "pass",
+              "reason": "22 datagrams lost at one every 50 ms, an outage of 0.55 to 0.65 s, within 4 s"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000685,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000495,
+              "ipdv_pairs": 18,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            }
+          }
+        },
+        "reverse": {
+          "sent": 945,
+          "received": 924,
+          "bytes": 118272,
+          "windows": {
+            "quiet window": {
+              "sent": 61,
+              "delivered": 61,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000603,
+              "ipdv_pairs": 61,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000311,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 620,
+              "unobserved": 0,
+              "lost": 21,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000848,
+              "ipdv_pairs": 617,
+              "lower_s": 0.500026,
+              "upper_s": 0.600001,
+              "limit_s": 4.0,
+              "verdict": "pass",
+              "reason": "21 datagrams lost at one every 50 ms, an outage of 0.5 to 0.6 s, within 4 s"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000237,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "after the steps": {
+              "sent": 17,
+              "delivered": 17,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 4.6e-05,
+              "ipdv_pairs": 17,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            }
+          }
+        }
+      },
+      "sockets": [
+        [
+          "10.0.10.1",
+          41008
+        ],
+        [
+          "10.0.10.3",
+          42050
+        ]
+      ],
+      "steps": {
+        "Baseline": "pass",
+        "Reboot switch1 with its cables down": "pass",
+        "Reboot recovery": "pass"
+      }
+    },
+    "host1-host3-tcp-via-switch1": {
+      "protocol": "tcp",
+      "verdict": "pass",
+      "directions": {
+        "forward": {
+          "sent": 945,
+          "received": 945,
+          "bytes": 241920,
+          "continuous": true,
+          "windows": {
+            "quiet window": {
+              "sent": 60,
+              "delivered": 60,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 634,
+              "unobserved": 0,
+              "late": 7,
+              "lower_s": 0.656914,
+              "upper_s": 0.706921,
+              "limit_s": 7.3,
+              "verdict": "pass",
+              "reason": "7 records late, an outage of 0.657 to 0.707 s, within 7.3 s"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            }
+          }
+        },
+        "reverse": {
+          "sent": 945,
+          "received": 945,
+          "bytes": 241920,
+          "continuous": true,
+          "windows": {
+            "quiet window": {
+              "sent": 61,
+              "delivered": 61,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 635,
+              "unobserved": 0,
+              "late": 6,
+              "lower_s": 0.614059,
+              "upper_s": 0.664043,
+              "limit_s": 7.3,
+              "verdict": "pass",
+              "reason": "6 records late, an outage of 0.614 to 0.664 s, within 7.3 s"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            }
+          }
+        }
+      },
+      "sockets": [
+        [
+          "10.0.10.1",
+          41008
+        ],
+        [
+          "10.0.10.3",
+          42050
+        ]
+      ],
+      "steps": {
+        "Baseline": "pass",
+        "Reboot switch1 with its cables down": "pass",
+        "Reboot recovery": "pass"
+      }
+    },
+    "host1-host3-udp-via-switch2": {
+      "protocol": "udp",
+      "verdict": "fail",
+      "reason": "forward, Reboot switch1 with its cables down: 19 datagrams lost at one every 50 ms, an outage of 0.55 to 0.65 s, and a 0 s limit allows no lost or late datagram; reverse, Reboot switch1 with its cables down: 18 datagrams lost at one every 50 ms, an outage of 0.5 to 0.6 s, and a 0 s limit allows no lost or late datagram",
+      "directions": {
+        "forward": {
+          "sent": 945,
+          "received": 926,
+          "bytes": 118528,
+          "windows": {
+            "quiet window": {
+              "sent": 60,
+              "delivered": 60,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001116,
+              "ipdv_pairs": 60,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000483,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 622,
+              "unobserved": 0,
+              "lost": 19,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.003029,
+              "ipdv_pairs": 620,
+              "lower_s": 0.550005,
+              "upper_s": 0.649995,
+              "limit_s": 0.0,
+              "verdict": "fail",
+              "reason": "19 datagrams lost at one every 50 ms, an outage of 0.55 to 0.65 s, and a 0 s limit allows no lost or late datagram"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.00027,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000138,
+              "ipdv_pairs": 18,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            }
+          }
+        },
+        "reverse": {
+          "sent": 945,
+          "received": 927,
+          "bytes": 118656,
+          "windows": {
+            "quiet window": {
+              "sent": 61,
+              "delivered": 61,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.001951,
+              "ipdv_pairs": 61,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000131,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 623,
+              "unobserved": 0,
+              "lost": 18,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000945,
+              "ipdv_pairs": 621,
+              "lower_s": 0.50002,
+              "upper_s": 0.6,
+              "limit_s": 0.0,
+              "verdict": "fail",
+              "reason": "18 datagrams lost at one every 50 ms, an outage of 0.5 to 0.6 s, and a 0 s limit allows no lost or late datagram"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 0.000109,
+              "ipdv_pairs": 100,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            },
+            "after the steps": {
+              "sent": 17,
+              "delivered": 17,
+              "unobserved": 0,
+              "lost": 0,
+              "late": 0,
+              "duplicates": 0,
+              "reordered": 0,
+              "max_abs_ipdv_s": 9.5e-05,
+              "ipdv_pairs": 17,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no datagram lost"
+            }
+          }
+        }
+      },
+      "sockets": [
+        [
+          "10.0.10.1",
+          41009
+        ],
+        [
+          "10.0.10.3",
+          42060
+        ]
+      ],
+      "steps": {
+        "Baseline": "pass",
+        "Reboot switch1 with its cables down": "fail",
+        "Reboot recovery": "pass"
+      }
+    },
+    "host1-host3-tcp-via-switch2": {
+      "protocol": "tcp",
+      "verdict": "fail",
+      "reason": "forward, Reboot switch1 with its cables down: 8 records late, an outage of 0.701 to 0.751 s, and a 0 s limit allows no lost or late record; reverse, Reboot switch1 with its cables down: 7 records late, an outage of 0.667 to 0.717 s, and a 0 s limit allows no lost or late record",
+      "directions": {
+        "forward": {
+          "sent": 945,
+          "received": 945,
+          "bytes": 241920,
+          "continuous": true,
+          "windows": {
+            "quiet window": {
+              "sent": 60,
+              "delivered": 60,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 633,
+              "unobserved": 0,
+              "late": 8,
+              "lower_s": 0.701273,
+              "upper_s": 0.751275,
+              "limit_s": 0.0,
+              "verdict": "fail",
+              "reason": "8 records late, an outage of 0.701 to 0.751 s, and a 0 s limit allows no lost or late record"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            }
+          }
+        },
+        "reverse": {
+          "sent": 945,
+          "received": 945,
+          "bytes": 241920,
+          "continuous": true,
+          "windows": {
+            "quiet window": {
+              "sent": 60,
+              "delivered": 60,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Baseline": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "Reboot switch1 with its cables down": {
+              "sent": 641,
+              "delivered": 634,
+              "unobserved": 0,
+              "late": 7,
+              "lower_s": 0.667028,
+              "upper_s": 0.71702,
+              "limit_s": 0.0,
+              "verdict": "fail",
+              "reason": "7 records late, an outage of 0.667 to 0.717 s, and a 0 s limit allows no lost or late record"
+            },
+            "Reboot recovery": {
+              "sent": 100,
+              "delivered": 100,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            },
+            "after the steps": {
+              "sent": 18,
+              "delivered": 18,
+              "unobserved": 0,
+              "late": 0,
+              "lower_s": 0.0,
+              "upper_s": 0.0,
+              "limit_s": 0.0,
+              "verdict": "pass",
+              "reason": "no record late"
+            }
+          }
+        }
+      },
+      "sockets": [
+        [
+          "10.0.10.1",
+          41009
+        ],
+        [
+          "10.0.10.3",
+          42060
+        ]
+      ],
+      "steps": {
+        "Baseline": "pass",
+        "Reboot switch1 with its cables down": "fail",
+        "Reboot recovery": "pass"
+      }
+    }
+  },
+  "mlag_watch": {
+    "interval_s": 1.0,
+    "devices": {
+      "switch1": {
+        "samples": 42,
+        "unreachable": 2,
+        "max_sample_interval_s": 5.005116,
+        "changes": [
+          {
+            "time_s": -0.148572,
+            "detail": "mlag-state connected, mlag-active-role primary"
+          },
+          {
+            "time_s": 9.852454,
+            "detail": "unreachable: Device did not acknowledge the command"
+          },
+          {
+            "time_s": 15.857674,
+            "detail": "mlag-state connecting, mlag-active-role \u2014"
+          },
+          {
+            "time_s": 25.141165,
+            "detail": "mlag-state connected, mlag-active-role primary"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "ether1": {
+              "from_s": -0.148572,
+              "to_s": 3.851781,
+              "tx_packets": 35,
+              "rx_packets": 27
+            },
+            "ether2": {
+              "from_s": -0.148572,
+              "to_s": 3.851781,
+              "tx_packets": 10,
+              "rx_packets": 14
+            },
+            "ether3": {
+              "from_s": -0.148572,
+              "to_s": 3.851781,
+              "tx_packets": 409,
+              "rx_packets": 570
+            },
+            "ether4": {
+              "from_s": -0.148572,
+              "to_s": 3.851781,
+              "tx_packets": 567,
+              "rx_packets": 412
+            },
+            "ether5": {
+              "from_s": -0.148572,
+              "to_s": 3.851781,
+              "tx_packets": 488,
+              "rx_packets": 485
+            },
+            "bridge": {
+              "from_s": -0.148572,
+              "to_s": 3.851781,
+              "tx_packets": 0,
+              "rx_packets": 3
+            },
+            "host1": {
+              "from_s": -0.148572,
+              "to_s": 3.851781,
+              "tx_packets": 409,
+              "rx_packets": 570
+            },
+            "host2": {
+              "from_s": -0.148572,
+              "to_s": 3.851781,
+              "tx_packets": 567,
+              "rx_packets": 412
+            },
+            "host3": {
+              "from_s": -0.148572,
+              "to_s": 3.851781,
+              "tx_packets": 488,
+              "rx_packets": 485
+            },
+            "lo": {
+              "from_s": -0.148572,
+              "to_s": 3.851781,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": -0.148572,
+              "to_s": 3.851781,
+              "tx_packets": 35,
+              "rx_packets": 27
+            }
+          },
+          "Baseline": {
+            "ether1": {
+              "from_s": 3.851781,
+              "to_s": 8.85236,
+              "tx_packets": 47,
+              "rx_packets": 30
+            },
+            "ether2": {
+              "from_s": 3.851781,
+              "to_s": 8.85236,
+              "tx_packets": 12,
+              "rx_packets": 12
+            },
+            "ether3": {
+              "from_s": 3.851781,
+              "to_s": 8.85236,
+              "tx_packets": 503,
+              "rx_packets": 701
+            },
+            "ether4": {
+              "from_s": 3.851781,
+              "to_s": 8.85236,
+              "tx_packets": 700,
+              "rx_packets": 503
+            },
+            "ether5": {
+              "from_s": 3.851781,
+              "to_s": 8.85236,
+              "tx_packets": 601,
+              "rx_packets": 600
+            },
+            "bridge": {
+              "from_s": 3.851781,
+              "to_s": 8.85236,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 3.851781,
+              "to_s": 8.85236,
+              "tx_packets": 503,
+              "rx_packets": 701
+            },
+            "host2": {
+              "from_s": 3.851781,
+              "to_s": 8.85236,
+              "tx_packets": 700,
+              "rx_packets": 503
+            },
+            "host3": {
+              "from_s": 3.851781,
+              "to_s": 8.85236,
+              "tx_packets": 601,
+              "rx_packets": 600
+            },
+            "lo": {
+              "from_s": 3.851781,
+              "to_s": 8.85236,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 3.851781,
+              "to_s": 8.85236,
+              "tx_packets": 47,
+              "rx_packets": 30
+            }
+          },
+          "Reboot switch1 with its cables down": {
+            "ether1": {
+              "from_s": 8.85236,
+              "to_s": 41.142541,
+              "tx_packets": 406,
+              "rx_packets": 288
+            },
+            "ether2": {
+              "from_s": 8.85236,
+              "to_s": 41.142541,
+              "tx_packets": 71,
+              "rx_packets": 64
+            },
+            "ether3": {
+              "from_s": 8.85236,
+              "to_s": 41.142541,
+              "tx_packets": 1407,
+              "rx_packets": 1960
+            },
+            "ether4": {
+              "from_s": 8.85236,
+              "to_s": 41.142541,
+              "tx_packets": 1953,
+              "rx_packets": 1413
+            },
+            "ether5": {
+              "from_s": 8.85236,
+              "to_s": 41.142541,
+              "tx_packets": 1677,
+              "rx_packets": 1682
+            },
+            "bridge": {
+              "from_s": 8.85236,
+              "to_s": 41.142541,
+              "tx_packets": 8,
+              "rx_packets": 8
+            },
+            "host1": {
+              "from_s": 8.85236,
+              "to_s": 41.142541,
+              "tx_packets": 1407,
+              "rx_packets": 1960
+            },
+            "host2": {
+              "from_s": 8.85236,
+              "to_s": 41.142541,
+              "tx_packets": 1953,
+              "rx_packets": 1413
+            },
+            "host3": {
+              "from_s": 8.85236,
+              "to_s": 41.142541,
+              "tx_packets": 1677,
+              "rx_packets": 1682
+            },
+            "lo": {
+              "from_s": 8.85236,
+              "to_s": 41.142541,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 8.85236,
+              "to_s": 41.142541,
+              "tx_packets": 377,
+              "rx_packets": 264
+            }
+          },
+          "Reboot recovery": {
+            "ether1": {
+              "from_s": 41.142541,
+              "to_s": 46.142936,
+              "tx_packets": 45,
+              "rx_packets": 35
+            },
+            "ether2": {
+              "from_s": 41.142541,
+              "to_s": 46.142936,
+              "tx_packets": 12,
+              "rx_packets": 12
+            },
+            "ether3": {
+              "from_s": 41.142541,
+              "to_s": 46.142936,
+              "tx_packets": 506,
+              "rx_packets": 701
+            },
+            "ether4": {
+              "from_s": 41.142541,
+              "to_s": 46.142936,
+              "tx_packets": 701,
+              "rx_packets": 506
+            },
+            "ether5": {
+              "from_s": 41.142541,
+              "to_s": 46.142936,
+              "tx_packets": 601,
+              "rx_packets": 601
+            },
+            "bridge": {
+              "from_s": 41.142541,
+              "to_s": 46.142936,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 41.142541,
+              "to_s": 46.142936,
+              "tx_packets": 506,
+              "rx_packets": 701
+            },
+            "host2": {
+              "from_s": 41.142541,
+              "to_s": 46.142936,
+              "tx_packets": 701,
+              "rx_packets": 506
+            },
+            "host3": {
+              "from_s": 41.142541,
+              "to_s": 46.142936,
+              "tx_packets": 601,
+              "rx_packets": 601
+            },
+            "lo": {
+              "from_s": 41.142541,
+              "to_s": 46.142936,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 41.142541,
+              "to_s": 46.142936,
+              "tx_packets": 45,
+              "rx_packets": 35
+            }
+          }
+        }
+      },
+      "switch2": {
+        "samples": 47,
+        "unreachable": 0,
+        "max_sample_interval_s": 1.000185,
+        "changes": [
+          {
+            "time_s": -0.146993,
+            "detail": "mlag-state connected, mlag-active-role secondary"
+          },
+          {
+            "time_s": 9.853931,
+            "detail": "mlag-state connecting, mlag-active-role \u2014"
+          },
+          {
+            "time_s": 24.855356,
+            "detail": "mlag-state connected, mlag-active-role secondary"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "ether1": {
+              "from_s": -0.146993,
+              "to_s": 3.853405,
+              "tx_packets": 39,
+              "rx_packets": 32
+            },
+            "ether2": {
+              "from_s": -0.146993,
+              "to_s": 3.853405,
+              "tx_packets": 12,
+              "rx_packets": 8
+            },
+            "ether3": {
+              "from_s": -0.146993,
+              "to_s": 3.853405,
+              "tx_packets": 517,
+              "rx_packets": 489
+            },
+            "ether4": {
+              "from_s": -0.146993,
+              "to_s": 3.853405,
+              "tx_packets": 411,
+              "rx_packets": 564
+            },
+            "ether5": {
+              "from_s": -0.146993,
+              "to_s": 3.853405,
+              "tx_packets": 573,
+              "rx_packets": 433
+            },
+            "bridge": {
+              "from_s": -0.146993,
+              "to_s": 3.853405,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": -0.146993,
+              "to_s": 3.853405,
+              "tx_packets": 517,
+              "rx_packets": 489
+            },
+            "host2": {
+              "from_s": -0.146993,
+              "to_s": 3.853405,
+              "tx_packets": 411,
+              "rx_packets": 564
+            },
+            "host3": {
+              "from_s": -0.146993,
+              "to_s": 3.853405,
+              "tx_packets": 573,
+              "rx_packets": 433
+            },
+            "lo": {
+              "from_s": -0.146993,
+              "to_s": 3.853405,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": -0.146993,
+              "to_s": 3.853405,
+              "tx_packets": 41,
+              "rx_packets": 34
+            }
+          },
+          "Baseline": {
+            "ether1": {
+              "from_s": 3.853405,
+              "to_s": 8.853875,
+              "tx_packets": 50,
+              "rx_packets": 33
+            },
+            "ether2": {
+              "from_s": 3.853405,
+              "to_s": 8.853875,
+              "tx_packets": 12,
+              "rx_packets": 12
+            },
+            "ether3": {
+              "from_s": 3.853405,
+              "to_s": 8.853875,
+              "tx_packets": 613,
+              "rx_packets": 603
+            },
+            "ether4": {
+              "from_s": 3.853405,
+              "to_s": 8.853875,
+              "tx_packets": 503,
+              "rx_packets": 700
+            },
+            "ether5": {
+              "from_s": 3.853405,
+              "to_s": 8.853875,
+              "tx_packets": 700,
+              "rx_packets": 513
+            },
+            "bridge": {
+              "from_s": 3.853405,
+              "to_s": 8.853875,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 3.853405,
+              "to_s": 8.853875,
+              "tx_packets": 613,
+              "rx_packets": 603
+            },
+            "host2": {
+              "from_s": 3.853405,
+              "to_s": 8.853875,
+              "tx_packets": 503,
+              "rx_packets": 700
+            },
+            "host3": {
+              "from_s": 3.853405,
+              "to_s": 8.853875,
+              "tx_packets": 700,
+              "rx_packets": 513
+            },
+            "lo": {
+              "from_s": 3.853405,
+              "to_s": 8.853875,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 3.853405,
+              "to_s": 8.853875,
+              "tx_packets": 50,
+              "rx_packets": 33
+            }
+          },
+          "Reboot switch1 with its cables down": {
+            "ether1": {
+              "from_s": 8.853875,
+              "to_s": 40.856878,
+              "tx_packets": 367,
+              "rx_packets": 272
+            },
+            "ether2": {
+              "from_s": 8.853875,
+              "to_s": 40.856878,
+              "tx_packets": 69,
+              "rx_packets": 78
+            },
+            "ether3": {
+              "from_s": 8.853875,
+              "to_s": 40.856878,
+              "tx_packets": 5544,
+              "rx_packets": 6118
+            },
+            "ether4": {
+              "from_s": 8.853875,
+              "to_s": 40.856878,
+              "tx_packets": 5405,
+              "rx_packets": 6063
+            },
+            "ether5": {
+              "from_s": 8.853875,
+              "to_s": 40.856878,
+              "tx_packets": 6297,
+              "rx_packets": 5342
+            },
+            "bridge": {
+              "from_s": 8.853875,
+              "to_s": 40.856878,
+              "tx_packets": 4,
+              "rx_packets": 14
+            },
+            "host1": {
+              "from_s": 8.853875,
+              "to_s": 40.856878,
+              "tx_packets": 5544,
+              "rx_packets": 6118
+            },
+            "host2": {
+              "from_s": 8.853875,
+              "to_s": 40.856878,
+              "tx_packets": 5405,
+              "rx_packets": 6063
+            },
+            "host3": {
+              "from_s": 8.853875,
+              "to_s": 40.856878,
+              "tx_packets": 6297,
+              "rx_packets": 5342
+            },
+            "lo": {
+              "from_s": 8.853875,
+              "to_s": 40.856878,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 8.853875,
+              "to_s": 40.856878,
+              "tx_packets": 369,
+              "rx_packets": 272
+            }
+          },
+          "Reboot recovery": {
+            "ether1": {
+              "from_s": 40.856878,
+              "to_s": 45.857297,
+              "tx_packets": 44,
+              "rx_packets": 32
+            },
+            "ether2": {
+              "from_s": 40.856878,
+              "to_s": 45.857297,
+              "tx_packets": 12,
+              "rx_packets": 12
+            },
+            "ether3": {
+              "from_s": 40.856878,
+              "to_s": 45.857297,
+              "tx_packets": 630,
+              "rx_packets": 601
+            },
+            "ether4": {
+              "from_s": 40.856878,
+              "to_s": 45.857297,
+              "tx_packets": 500,
+              "rx_packets": 701
+            },
+            "ether5": {
+              "from_s": 40.856878,
+              "to_s": 45.857297,
+              "tx_packets": 700,
+              "rx_packets": 530
+            },
+            "bridge": {
+              "from_s": 40.856878,
+              "to_s": 45.857297,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 40.856878,
+              "to_s": 45.857297,
+              "tx_packets": 630,
+              "rx_packets": 601
+            },
+            "host2": {
+              "from_s": 40.856878,
+              "to_s": 45.857297,
+              "tx_packets": 500,
+              "rx_packets": 701
+            },
+            "host3": {
+              "from_s": 40.856878,
+              "to_s": 45.857297,
+              "tx_packets": 700,
+              "rx_packets": 530
+            },
+            "lo": {
+              "from_s": 40.856878,
+              "to_s": 45.857297,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 40.856878,
+              "to_s": 45.857297,
+              "tx_packets": 44,
+              "rx_packets": 32
+            }
+          }
+        }
+      }
+    },
+    "after_actions": {
+      "Reboot switch1 with its cables down": {
+        "other_state": {
+          "time_s": 9.853931,
+          "device": "switch2",
+          "state": "connecting"
+        },
+        "unreachable": {
+          "time_s": 9.852454,
+          "device": "switch1"
+        },
+        "back_s": {
+          "host1-to-host2-via-switch2": 24.83994,
+          "host2-to-host3-via-switch2": 24.935952,
+          "host1-to-host2-via-switch1": 24.839946,
+          "host2-to-host3-via-switch1": 9.868128,
+          "host1-to-host3-via-switch2": 24.856035,
+          "host1-to-host3-via-switch1": 24.943938
+        },
+        "before_back": true,
+        "connected_at_end": true,
+        "last": {
+          "switch1": "connected",
+          "switch2": "connected"
+        }
+      }
+    }
+  },
+  "bond_watch": {
+    "interval_s": 1.0,
+    "devices": {
+      "host1": {
+        "samples": 47,
+        "unreachable": 0,
+        "max_sample_interval_s": 1.000212,
+        "changes": [
+          {
+            "time_s": -0.146558,
+            "member": "eth1",
+            "detail": "carrier yes, aggregator 1, eligible yes, partner system 52:54:00:f7:1e:02"
+          },
+          {
+            "time_s": -0.146558,
+            "member": "eth2",
+            "detail": "carrier yes, aggregator 1, eligible yes, partner system 52:54:00:f7:1e:02"
+          },
+          {
+            "time_s": 9.854533,
+            "member": "eth1",
+            "detail": "carrier yes \u2192 no, eligible yes \u2192 no; between 8.854 and 9.909 s"
+          },
+          {
+            "time_s": 9.854533,
+            "member": "eth2",
+            "detail": "aggregator 1 \u2192 2, eligible yes \u2192 no, partner system 52:54:00:f7:1e:02 \u2192 52:54:00:dc:43:02; between 8.854 and 9.909 s"
+          },
+          {
+            "time_s": 10.854612,
+            "member": "eth2",
+            "detail": "eligible no \u2192 yes; between 9.854 and 10.904 s"
+          },
+          {
+            "time_s": 16.855084,
+            "member": "eth1",
+            "detail": "carrier no \u2192 yes, partner system 52:54:00:f7:1e:02 \u2192 00:00:00:00:00:00; between 15.855 and 16.920 s"
+          },
+          {
+            "time_s": 24.855726,
+            "member": "eth1",
+            "detail": "partner system 00:00:00:00:00:00 \u2192 52:54:00:f7:1e:02; between 23.855 and 24.903 s"
+          },
+          {
+            "time_s": 24.855726,
+            "member": "eth2",
+            "detail": "aggregator 2 \u2192 1, eligible yes \u2192 no, partner system 52:54:00:dc:43:02 \u2192 52:54:00:f7:1e:02; between 23.855 and 24.903 s"
+          },
+          {
+            "time_s": 25.855813,
+            "member": "eth2",
+            "detail": "eligible no \u2192 yes; between 24.855 and 25.920 s"
+          },
+          {
+            "time_s": 27.856077,
+            "member": "eth1",
+            "detail": "eligible no \u2192 yes; between 26.855 and 27.922 s"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "eth1": {
+              "from_s": -0.146558,
+              "to_s": 3.853933,
+              "tx_packets": 560,
+              "rx_packets": 404
+            },
+            "eth2": {
+              "from_s": -0.146558,
+              "to_s": 3.853933,
+              "tx_packets": 483,
+              "rx_packets": 514
+            }
+          },
+          "Baseline": {
+            "eth1": {
+              "from_s": 3.853933,
+              "to_s": 8.854439,
+              "tx_packets": 705,
+              "rx_packets": 503
+            },
+            "eth2": {
+              "from_s": 3.853933,
+              "to_s": 8.854439,
+              "tx_packets": 604,
+              "rx_packets": 612
+            }
+          },
+          "Reboot switch1 with its cables down": {
+            "eth1": {
+              "from_s": 8.854439,
+              "to_s": 40.857281,
+              "tx_packets": 2127,
+              "rx_packets": 1500
+            },
+            "eth2": {
+              "from_s": 8.854439,
+              "to_s": 40.857281,
+              "tx_packets": 6119,
+              "rx_packets": 5552
+            }
+          },
+          "Reboot recovery": {
+            "eth1": {
+              "from_s": 40.857281,
+              "to_s": 45.857659,
+              "tx_packets": 697,
+              "rx_packets": 502
+            },
+            "eth2": {
+              "from_s": 40.857281,
+              "to_s": 45.857659,
+              "tx_packets": 598,
+              "rx_packets": 630
+            }
+          }
+        }
+      },
+      "host2": {
+        "samples": 47,
+        "unreachable": 0,
+        "max_sample_interval_s": 1.000279,
+        "changes": [
+          {
+            "time_s": -0.144969,
+            "member": "eth1",
+            "detail": "carrier yes, aggregator 1, eligible yes, partner system 52:54:00:f7:1e:03"
+          },
+          {
+            "time_s": -0.144969,
+            "member": "eth2",
+            "detail": "carrier yes, aggregator 1, eligible yes, partner system 52:54:00:f7:1e:03"
+          },
+          {
+            "time_s": 9.856131,
+            "member": "eth1",
+            "detail": "carrier yes \u2192 no, eligible yes \u2192 no; between 8.856 and 9.913 s"
+          },
+          {
+            "time_s": 9.856131,
+            "member": "eth2",
+            "detail": "aggregator 1 \u2192 2, eligible yes \u2192 no, partner system 52:54:00:f7:1e:03 \u2192 52:54:00:dc:43:03; between 8.856 and 9.913 s"
+          },
+          {
+            "time_s": 10.856249,
+            "member": "eth2",
+            "detail": "eligible no \u2192 yes; between 9.856 and 10.911 s"
+          },
+          {
+            "time_s": 16.856848,
+            "member": "eth1",
+            "detail": "carrier no \u2192 yes, partner system 52:54:00:f7:1e:03 \u2192 00:00:00:00:00:00; between 15.856 and 16.922 s"
+          },
+          {
+            "time_s": 24.857476,
+            "member": "eth1",
+            "detail": "partner system 00:00:00:00:00:00 \u2192 52:54:00:f7:1e:03; between 23.857 and 24.923 s"
+          },
+          {
+            "time_s": 24.857476,
+            "member": "eth2",
+            "detail": "aggregator 2 \u2192 1, eligible yes \u2192 no, partner system 52:54:00:dc:43:03 \u2192 52:54:00:f7:1e:03; between 23.857 and 24.923 s"
+          },
+          {
+            "time_s": 25.857557,
+            "member": "eth2",
+            "detail": "eligible no \u2192 yes; between 24.857 and 25.907 s"
+          },
+          {
+            "time_s": 27.857775,
+            "member": "eth1",
+            "detail": "eligible no \u2192 yes; between 26.857 and 27.912 s"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "eth1": {
+              "from_s": -0.144969,
+              "to_s": 3.855491,
+              "tx_packets": 406,
+              "rx_packets": 564
+            },
+            "eth2": {
+              "from_s": -0.144969,
+              "to_s": 3.855491,
+              "tx_packets": 564,
+              "rx_packets": 413
+            }
+          },
+          "Baseline": {
+            "eth1": {
+              "from_s": 3.855491,
+              "to_s": 8.856051,
+              "tx_packets": 503,
+              "rx_packets": 701
+            },
+            "eth2": {
+              "from_s": 3.855491,
+              "to_s": 8.856051,
+              "tx_packets": 700,
+              "rx_packets": 501
+            }
+          },
+          "Reboot switch1 with its cables down": {
+            "eth1": {
+              "from_s": 8.856051,
+              "to_s": 40.858892,
+              "tx_packets": 1543,
+              "rx_packets": 2078
+            },
+            "eth2": {
+              "from_s": 8.856051,
+              "to_s": 40.858892,
+              "tx_packets": 6063,
+              "rx_packets": 5413
+            }
+          },
+          "Reboot recovery": {
+            "eth1": {
+              "from_s": 40.858892,
+              "to_s": 45.859315,
+              "tx_packets": 504,
+              "rx_packets": 699
+            },
+            "eth2": {
+              "from_s": 40.858892,
+              "to_s": 45.859315,
+              "tx_packets": 701,
+              "rx_packets": 499
+            }
+          }
+        }
+      },
+      "host3": {
+        "samples": 47,
+        "unreachable": 0,
+        "max_sample_interval_s": 1.000176,
+        "changes": [
+          {
+            "time_s": -0.144196,
+            "member": "eth1",
+            "detail": "carrier yes, aggregator 2, eligible yes, partner system 52:54:00:f7:1e:04"
+          },
+          {
+            "time_s": -0.144196,
+            "member": "eth2",
+            "detail": "carrier yes, aggregator 2, eligible yes, partner system 52:54:00:f7:1e:04"
+          },
+          {
+            "time_s": 9.856836,
+            "member": "eth1",
+            "detail": "carrier yes \u2192 no, eligible yes \u2192 no; between 8.856 and 9.903 s"
+          },
+          {
+            "time_s": 9.856836,
+            "member": "eth2",
+            "detail": "aggregator 2 \u2192 1, eligible yes \u2192 no, partner system 52:54:00:f7:1e:04 \u2192 52:54:00:dc:43:04; between 8.856 and 9.903 s"
+          },
+          {
+            "time_s": 10.85693,
+            "member": "eth2",
+            "detail": "eligible no \u2192 yes; between 9.856 and 10.912 s"
+          },
+          {
+            "time_s": 16.857483,
+            "member": "eth1",
+            "detail": "carrier no \u2192 yes, partner system 52:54:00:f7:1e:04 \u2192 00:00:00:00:00:00; between 15.857 and 16.922 s"
+          },
+          {
+            "time_s": 24.858107,
+            "member": "eth1",
+            "detail": "partner system 00:00:00:00:00:00 \u2192 52:54:00:f7:1e:04; between 23.858 and 24.915 s"
+          },
+          {
+            "time_s": 24.858107,
+            "member": "eth2",
+            "detail": "aggregator 1 \u2192 2, eligible yes \u2192 no, partner system 52:54:00:dc:43:04 \u2192 52:54:00:f7:1e:04; between 23.858 and 24.915 s"
+          },
+          {
+            "time_s": 25.858164,
+            "member": "eth2",
+            "detail": "eligible no \u2192 yes; between 24.858 and 25.905 s"
+          },
+          {
+            "time_s": 27.858341,
+            "member": "eth1",
+            "detail": "eligible no \u2192 yes; between 26.858 and 27.924 s"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "eth1": {
+              "from_s": -0.144196,
+              "to_s": 3.856274,
+              "tx_packets": 480,
+              "rx_packets": 482
+            },
+            "eth2": {
+              "from_s": -0.144196,
+              "to_s": 3.856274,
+              "tx_packets": 431,
+              "rx_packets": 570
+            }
+          },
+          "Baseline": {
+            "eth1": {
+              "from_s": 3.856274,
+              "to_s": 8.856765,
+              "tx_packets": 604,
+              "rx_packets": 602
+            },
+            "eth2": {
+              "from_s": 3.856274,
+              "to_s": 8.856765,
+              "tx_packets": 512,
+              "rx_packets": 702
+            }
+          },
+          "Reboot switch1 with its cables down": {
+            "eth1": {
+              "from_s": 8.856765,
+              "to_s": 40.859344,
+              "tx_packets": 1824,
+              "rx_packets": 1786
+            },
+            "eth2": {
+              "from_s": 8.856765,
+              "to_s": 40.859344,
+              "tx_packets": 5345,
+              "rx_packets": 6305
+            }
+          },
+          "Reboot recovery": {
+            "eth1": {
+              "from_s": 40.859344,
+              "to_s": 45.859739,
+              "tx_packets": 599,
+              "rx_packets": 599
+            },
+            "eth2": {
+              "from_s": 40.859344,
+              "to_s": 45.859739,
+              "tx_packets": 528,
+              "rx_packets": 700
+            }
+          }
+        }
+      }
+    }
+  }
+}

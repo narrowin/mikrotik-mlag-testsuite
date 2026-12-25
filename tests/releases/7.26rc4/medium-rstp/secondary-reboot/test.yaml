@@ -1,0 +1,70 @@
+name: secondary-reboot
+purpose: >-
+  Reboot switch2 in its checked MLAG secondary role and measure both directions between host1 and host2,
+  plus one stream that crosses switch2 and one that crosses switch1 only, with their paths proven first.
+source: https://manual.mikrotik.com/docs/high-availability-solutions/multi-chassis-link-aggregation-group/
+lab: ../lab/lab.yaml
+# Sample MLAG state and the host bonds once a second, for MikroTik's questions in forum topic 274744 post #67; diagnostic only.
+watch_mlag_state:
+  interval_s: 1
+  bridge: bridge
+  devices: [switch1, switch2, access-switch]
+watch_host_bonds:
+  interval_s: 1
+  bond: bond0
+  devices: [host1, host2]
+flood:
+  from: host2:bond0
+  to: host1:eth1
+  broadcast: 10.110.0.255
+  unicast: 10.110.0.99
+  unicast_mac: "02:00:00:21:00:99"
+steps:
+  - name: Baseline
+    action:
+      observe: true
+    hold_s: 4  # Four seconds of uninterrupted traffic before the reboot.
+    max_outage_s: &loss-free
+      host1-to-host2: 0  # No fault is in effect in this step, so no ping may be lost.
+      host2-to-host1: 0  # No fault is in effect in this step, so no ping may be lost.
+      host1-via-switch1-to-host2: 0  # No fault is in effect in this step, so no ping may be lost.
+      host1-via-switch2-to-host2: 0  # No fault is in effect in this step, so no ping may be lost.
+    # host2 eth1 and access-switch eth1 are cabled to switch1, eth2 to switch2.
+    path:
+      host1-to-host2:
+        requests: [access-switch:eth2, host2:eth2]
+        replies: [host2:eth1, access-switch:eth1]
+      host2-to-host1:
+        requests: [host2:eth1, access-switch:eth1]
+        replies: [access-switch:eth2, host2:eth2]
+      host1-via-switch1-to-host2:
+        requests: &switch1 [access-switch:eth1, host2:eth1]
+        replies: *switch1
+      host1-via-switch2-to-host2:
+        requests: &switch2 [access-switch:eth2, host2:eth2]
+        replies: *switch2
+    expected: >-
+      Every ping arrives once before the reboot. host1's eth1 streams cross switch2 toward host2 and switch1 back,
+      and each via stream crosses the cables of its named switch both ways.
+  - name: Reboot switch2
+    action:
+      reboot: switch2
+    # Allow boot and LACP recovery, plus the CHR SSH cooldown if it refuses an early login.
+    recovery_deadline_s: 60
+    # Continue through the post-boot observation, beyond five fast LACP timeouts.
+    hold_s: 16
+    max_outage_s:
+      host1-to-host2: &reboot-limit 5  # Local availability limit retained from the original tests, not a RouterOS maximum; see docs/adr/0003.
+      host2-to-host1: *reboot-limit  # Its requests cross one switch and its replies the other; the same availability limit.
+      host1-via-switch2-to-host2: *reboot-limit  # This stream crosses switch2 both ways; the same availability limit.
+      # The path check puts this stream on the access switch and host2 cables of switch1 both ways, so it does not cross switch2.
+      host1-via-switch1-to-host2: 0  # The stream does not cross the rebooting switch; MLAG must keep it delivering.
+    expected: >-
+      The MLAG secondary has a new boot, the access switch uplink and the host2 bond return to service,
+      and the stream on switch1's cables keeps delivering.
+  - name: Reboot recovery
+    action:
+      observe: true
+    hold_s: 3  # A fast LACP timeout yields 30 pings at the 100 ms cadence.
+    max_outage_s: *loss-free
+    expected: Every stream keeps delivering after the reboot.
