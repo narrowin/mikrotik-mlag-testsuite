@@ -20,7 +20,7 @@ on:
         type: string
         default: ""
       mlag-lacp-fallback:
-        description: Bridge mlag-lacp-fallback of the MLAG switches, yes or no; empty keeps the topology default, yes
+        description: Bridge mlag-lacp-fallback of the MLAG switches, yes or no; default or empty keeps the topology default
         required: false
         type: string
         default: ""
@@ -78,13 +78,14 @@ jobs:
             "mikrotik/chr:$version@sha256:"*) ;;
             *) echo "::error::image $CHR_IMAGE is not mikrotik/chr:$version@sha256:<digest>"; exit 1 ;;
           esac
-          # The topology reads MLAG_LACP_FALLBACK into the startup config; a lab that does not cannot run with no.
-          fallback=${INPUT_MLAG_LACP_FALLBACK:-yes}
+          # The topology reads MLAG_LACP_FALLBACK into the startup config; a lab that does not cannot run with a value.
+          # An empty variable takes the default of the topology and of the lab file.
+          fallback=${INPUT_MLAG_LACP_FALLBACK#default}
           case "$fallback" in
-            yes) ;;
-            no) grep -q MLAG_LACP_FALLBACK "tests/$LAB_NAME/lab/topology.clab.yml" \
+            "") ;;
+            yes | no) grep -q MLAG_LACP_FALLBACK "tests/$LAB_NAME/lab/topology.clab.yml" \
                   || { echo "::error::tests/$LAB_NAME does not read MLAG_LACP_FALLBACK"; exit 1; } ;;
-            *) echo "::error::mlag-lacp-fallback must be yes or no"; exit 1 ;;
+            *) echo "::error::mlag-lacp-fallback must be default, yes or no"; exit 1 ;;
           esac
           for t in $INPUT_TESTS; do
             case "$t" in
@@ -322,7 +323,7 @@ jobs:
             echo
             echo "## $LAB_NAME"
             echo
-            echo "Image: \`$CHR_IMAGE\`, mlag-lacp-fallback=$MLAG_LACP_FALLBACK"
+            echo "Image: \`$CHR_IMAGE\`, mlag-lacp-fallback=${MLAG_LACP_FALLBACK:-default}"
             echo
             echo "| Test | Verdict | Worst outage | Run exit | Replay exit |"
             echo "| --- | --- | --- | --- | --- |"

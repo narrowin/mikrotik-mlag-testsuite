@@ -1,0 +1,63 @@
+name: access-switch-reboot
+purpose: >-
+  Reboot the access switch with its cables following the switch as the ports of a switch on hardware do, and measure
+  how long traffic between host1 and host2 needs to return. In the lab with the access switch as RSTP root, the MLAG
+  pair loses its root bridge and must agree to it again before the uplink forwards.
+source: https://manual.mikrotik.com/docs/high-availability-solutions/multi-chassis-link-aggregation-group/
+lab: ../lab/lab.yaml
+# Sample MLAG state once a second; diagnostic only.
+watch_mlag_state:
+  interval_s: 1
+  bridge: bridge
+  devices: [switch1, switch2, access-switch]
+steps:
+  - name: Baseline
+    action:
+      observe: true
+    hold_s: 4  # Four seconds of uninterrupted traffic before the reboot.
+    max_outage_s: &loss-free
+      host1-to-host2: 0  # No fault is in effect in this step, so no ping may be lost.
+      host2-to-host1: 0  # No fault is in effect in this step, so no ping may be lost.
+      host1-via-switch1-to-host2: 0  # No fault is in effect in this step, so no ping may be lost.
+      host1-via-switch2-to-host2: 0  # No fault is in effect in this step, so no ping may be lost.
+    # host2 eth1 and access-switch eth1 are cabled to switch1, eth2 to switch2.
+    path:
+      host1-to-host2:
+        requests: [access-switch:eth2, host2:eth2]
+        replies: [host2:eth1, access-switch:eth1]
+      host2-to-host1:
+        requests: [host2:eth1, access-switch:eth1]
+        replies: [access-switch:eth2, host2:eth2]
+      host1-via-switch1-to-host2:
+        requests: &switch1 [access-switch:eth1, host2:eth1]
+        replies: *switch1
+      host1-via-switch2-to-host2:
+        requests: &switch2 [access-switch:eth2, host2:eth2]
+        replies: *switch2
+    expected: >-
+      Every ping arrives once before the reboot. host1's eth1 streams cross switch2 toward host2 and switch1 back,
+      and each via stream crosses the cables of its named switch both ways.
+  - name: Reboot the access switch with its cables down
+    action:
+      reboot: access-switch
+      # A CHR keeps carrier through /system reboot; a switch on hardware drops its ports at the reset.
+      cables: down
+    # Allow boot and LACP recovery, plus the CHR SSH cooldown if it refuses an early login.
+    recovery_deadline_s: 60
+    # Continue through the post-boot observation, beyond five fast LACP timeouts.
+    hold_s: 16
+    max_outage_s:
+      # host1 has its only cable on the access switch, so every stream stops while it boots: about 8 s until a CHR
+      # starts its ports, plus the 5 s local availability limit of the other reboots (docs/adr/0003).
+      host1-to-host2: &access-reboot-limit 13  # 8 s boot plus 5 s availability limit.
+      host2-to-host1: *access-reboot-limit  # The same boot and availability limit.
+      host1-via-switch1-to-host2: *access-reboot-limit  # The same boot and availability limit.
+      host1-via-switch2-to-host2: *access-reboot-limit  # The same boot and availability limit.
+    expected: >-
+      The access switch has a new boot, its uplink returns to service on both peers, and every stream delivers again.
+  - name: Reboot recovery
+    action:
+      observe: true
+    hold_s: 3  # A fast LACP timeout yields 30 pings at the 100 ms cadence.
+    max_outage_s: *loss-free
+    expected: Every stream keeps delivering after the reboot.

@@ -19,6 +19,19 @@ watch_host_bonds:
   interval_s: 0.1
   bond: bond0
   devices: [host2]
+log:
+  must_not:
+    # RouterOS logs "uplink:0  becomes" when the RSTP role of the access switch's uplink changes. The pair keeps one
+    # bridge ID and one port ID through the reboot, so the uplink has no reason to change its role.
+    - switch: access-switch
+      text: "uplink:0  becomes"
+    # A discarding uplink carries no host traffic, although the surviving peer still forwards.
+    - switch: access-switch
+      text: "uplink:0  discarding"
+    # 02:00:00:21:01:02 is switch2's own bridge MAC. switch2 must stay in the bridge ID of the pair, 02:00:00:21:01:01,
+    # and not advertise itself as root. With spanning tree off none of these lines exist.
+    - switch: switch2
+      text: ":020000210102 cistEpc:"
 steps:
   - name: Baseline
     action:
