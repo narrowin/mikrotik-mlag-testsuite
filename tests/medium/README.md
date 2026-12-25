@@ -309,6 +309,27 @@ It does not match in this:
 
 Likely reason for the shorter outages, not tested: a CHR resets about 0.3 s after the command, so its cables go down while the outages still run, and host2 then drops its bond member to switch1 on carrier loss, as its `carrier yes → no` line in each report shows. Whether the access switch drops its uplink member to switch1 on carrier loss as well, these runs do not show. On hardware the ports stay up about 15 s, so the outage has to end without carrier loss. The test gives the order of hardware for its cables, not for every stream, and not its outage lengths.
 
+## RouterOS 7.26rc4 reboot of the access switch
+
+On 25 December 2026 [access-switch-reboot](tests/access-switch-reboot.yaml) ran twice for each combination of spanning tree and `mlag-lacp-fallback` on `mikrotik/chr:7.26rc4`, on GitHub-hosted runners. The outage is the longest of any stream; every stream crosses the access switch.
+
+| Spanning tree | `mlag-lacp-fallback` | Run | Verdict | Longest outage, limit 20 s |
+| --- | --- | --- | --- | --- |
+| off | `no` | [51768700337](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51768700337) | [PASS](runs/gh-51768700337-726rc4-fallback-no/access-switch-reboot/report.md) | 13.1 to 13.3 s |
+| off | `no` | [51771803940](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771803940) | [PASS](runs/gh-51771803940-726rc4-fallback-no/access-switch-reboot/report.md) | 13.5 to 13.7 s |
+| off | `yes` | [51768696978](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51768696978) | [PASS](runs/gh-51768696978-726rc4-fallback-yes/access-switch-reboot/report.md) | 14.6 to 14.8 s |
+| off | `yes` | [51771801102](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771801102) | [PASS](runs/gh-51771801102-726rc4-fallback-yes/access-switch-reboot/report.md) | 13.8 to 14.0 s |
+| RSTP, MLAG pair as root | `no` | [51771791804](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771791804) | [FAIL](../medium-rstp/runs/gh-51771791804-726rc4-fallback-no/access-switch-reboot/report.md) | 25.2 to 25.4 s |
+| RSTP, MLAG pair as root | `no` | [51771810169](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771810169) | [PASS](../medium-rstp/runs/gh-51771810169-726rc4-fallback-no/access-switch-reboot/report.md) | 15.2 to 15.5 s |
+| RSTP, MLAG pair as root | `yes` | [51768703525](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51768703525) | [PASS](../medium-rstp/runs/gh-51768703525-726rc4-fallback-yes/access-switch-reboot/report.md) | 15.6 to 15.8 s |
+| RSTP, MLAG pair as root | `yes` | [51771807128](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771807128) | [PASS](../medium-rstp/runs/gh-51771807128-726rc4-fallback-yes/access-switch-reboot/report.md) | 15.4 to 15.6 s |
+| RSTP, access switch as root | `no` | [51771798113](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771798113) | [PASS](../medium-rstp-access-root/runs/gh-51771798113-726rc4-fallback-no/access-switch-reboot/report.md) | 15.2 to 15.4 s |
+| RSTP, access switch as root | `no` | [51771816037](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771816037) | [PASS](../medium-rstp-access-root/runs/gh-51771816037-726rc4-fallback-no/access-switch-reboot/report.md) | 15.5 to 15.7 s |
+| RSTP, access switch as root | `yes` | [51771794846](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771794846) | [PASS](../medium-rstp-access-root/runs/gh-51771794846-726rc4-fallback-yes/access-switch-reboot/report.md) | 15.3 to 15.5 s |
+| RSTP, access switch as root | `yes` | [51771813165](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771813165) | [PASS](../medium-rstp-access-root/runs/gh-51771813165-726rc4-fallback-yes/access-switch-reboot/report.md) | 14.9 to 16.1 s |
+
+In the failed run the MLAG pair saw the first BPDU of the restarted access switch 25.6 s after the start marker of the test, against 15.5 s in run 51771810169 of the same lab and setting. Most of the longer outage is therefore a later return of the access switch, not a longer RSTP agreement. Why that boot took longer is not known.
+
 ## Commands
 
 Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.md#run-a-lab), with these values.
