@@ -1,7 +1,6 @@
 name: access-switch-reboot
 purpose: >-
-  Reboot the access switch with its cables following the switch as the ports of a switch on hardware do, and measure
-  how long traffic between host1 and host2 needs to return. In the lab with the access switch as RSTP root, the MLAG
+  Reboot the access switch and measure how long traffic between host1 and host2 needs to return. In the lab with the access switch as RSTP root, the MLAG
   pair loses its root bridge and must agree to it again before the uplink forwards.
 source: https://manual.mikrotik.com/docs/high-availability-solutions/multi-chassis-link-aggregation-group/
 lab: ../lab/lab.yaml
@@ -37,18 +36,18 @@ steps:
     expected: >-
       Every ping arrives once before the reboot. host1's eth1 streams cross switch2 toward host2 and switch1 back,
       and each via stream crosses the cables of its named switch both ways.
-  - name: Reboot the access switch with its cables down
+  - name: Reboot the access switch
     action:
       reboot: access-switch
-      # A CHR keeps carrier through /system reboot; a switch on hardware drops its ports at the reset.
-      cables: down
+      # Not with cables: down. That takes carrier from host1's only cable, so host1 cannot send and its streams
+      # cannot be judged. A CHR keeps carrier through /system reboot.
     # Allow boot and LACP recovery, plus the CHR SSH cooldown if it refuses an early login.
     recovery_deadline_s: 60
     # Continue through the post-boot observation, beyond five fast LACP timeouts.
     hold_s: 16
     max_outage_s:
       # host1 has its only cable on the access switch, so every stream stops while it boots: about 8 s until a CHR
-      # starts its ports, plus the 5 s local availability limit of the other reboots (docs/adr/0003).
+      # forwards again, plus the 5 s local availability limit of the other reboots (docs/adr/0003).
       host1-to-host2: &access-reboot-limit 13  # 8 s boot plus 5 s availability limit.
       host2-to-host1: *access-reboot-limit  # The same boot and availability limit.
       host1-via-switch1-to-host2: *access-reboot-limit  # The same boot and availability limit.
