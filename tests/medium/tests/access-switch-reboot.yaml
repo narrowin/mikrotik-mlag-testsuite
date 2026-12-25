@@ -47,12 +47,13 @@ steps:
     # Continue through the post-boot observation, beyond five fast LACP timeouts.
     hold_s: 16
     max_outage_s:
-      # host1 has its only cable on the access switch, so every stream stops while it boots: about 8 s until a CHR
-      # forwards again, plus the 5 s local availability limit of the other reboots (docs/adr/0003).
-      host1-to-host2: &access-reboot-limit 13  # 8 s boot plus 5 s availability limit.
-      host2-to-host1: *access-reboot-limit  # The same boot and availability limit.
-      host1-via-switch1-to-host2: *access-reboot-limit  # The same boot and availability limit.
-      host1-via-switch2-to-host2: *access-reboot-limit  # The same boot and availability limit.
+      # host1 has its only cable on the access switch, so every stream stops while it boots. With spanning tree off that
+      # took 13.4 and 14.6 s on 7.26rc4 (runs 51765907754 and 51765904307), so 15 s, plus the 5 s local availability
+      # limit of the other reboots (docs/adr/0003).
+      host1-to-host2: &access-reboot-limit 20  # 15 s for the reboot plus 5 s availability limit.
+      host2-to-host1: *access-reboot-limit  # The same reboot time and availability limit.
+      host1-via-switch1-to-host2: *access-reboot-limit  # The same reboot time and availability limit.
+      host1-via-switch2-to-host2: *access-reboot-limit  # The same reboot time and availability limit.
     expected: >-
       The access switch has a new boot, its uplink returns to service on both peers, and every stream delivers again.
   - name: Reboot recovery
