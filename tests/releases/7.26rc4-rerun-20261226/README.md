@@ -73,7 +73,7 @@ The port `access-switch` on switch2 never forwarded, and the log has `peer faile
 ## New checks
 
 - **Sync frames on the peer link, at most 300 in any 10 s.** Failed in Small with one MAC on two MLAG bonds (784, 5,076 and 10,111 in three runs) and in the one Large deployment above, nowhere else. The highest healthy count is 94 with spanning tree off and 127 with RSTP, so 300 separates both groups. Keep it.
-- **No `heartbeat timeout` in the switch log.** Failed in none of the 28 tests that have the rule.
+- **No `heartbeat timeout` in the switch log.** Every reboot and power loss test of an MLAG lab has the rule, 92 of the 118 tests in all, counted per lab. They come from 37 test files, because the variant labs link to the files of their base lab; this branch added the rule to 28 of them. It failed only in the two tests of [Small bonded peer link, production settings](../../small-bonded-peer-link-production/README.md) that drop frames on one peer link member, in every run, as before.
 
 ## VRRP lab
 
