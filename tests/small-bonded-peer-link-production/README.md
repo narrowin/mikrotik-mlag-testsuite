@@ -21,11 +21,13 @@ The fault runs in twelve 10 s steps, so the `watch_mlag_state` packet counters o
 | --- | --- | --- |
 | host1 and MAC-move host streams during the fault and its removal | 4 s | Availability need, the same as the Small cable-packet-loss test. A 90 s LACP timeout is expected to exceed it, so FAIL is the known behaviour. |
 | host1-to-host2 during the fault | 0 s | Its traffic stays on each peer and does not cross the peer link, so the fault does not touch it. |
+| host1-via-switch2-to-host2 and host2-to-mac-move-host during the fault | 0 s | They do not cross `ether6`: the first stays on the cables to switch2, the second crosses the peer bond on `ether2`. MLAG must keep both delivering. |
 | Switch log | `peer link down` and `heartbeat timeout` must not appear | MLAG must keep its peer link while one member fails and the other works, and its heartbeats must keep reaching the other peer over ether2; RouterOS warns after three missed heartbeat intervals ([ADR 0003](../../docs/adr/0003-a-test-is-a-yaml-file-and-every-limit-carries-its-reason-next-to-it.md)). |
 | End of the fault | `ether6` keeps carrier and is not distributing on either peer; `ether2` forwards; MLAG connected | A failed member must be out of the bond after 120 s. |
 | Removal of the fault | 120 s recovery deadline | The lab state needs `ether6` forwarding again: three 30 s LACP intervals plus 30 s for the state reads. |
 
-The host1 streams are inferred to cross the peer link on `ether6` from switch1. This lab's own `watch_mlag_state` counters in the quiet window of [peer-member-one-way-loss](runs/calibration-20261209-7.26rc1/peer-member-one-way-loss/report.md) in run 48235963828 support it: host1 sent into switch1 (switch1 `ether3` rx 124, switch2 `ether3` rx 11), the MAC-move host sits on switch2 `ether5`, and switch1 sent 98 packets on `ether6` and 2 on `ether2`. The counters do not tell streams apart, and the run has no capture on the peer bond.
+The path check in the first step proves the bond members of every stream; the [bonded peer link lab](../small-bonded-peer-link/README.md#run-the-test) lists them.
+The runs below had neither this check nor the two streams that stay off `ether6`. For them the host1 streams are inferred to cross the peer link on `ether6` from switch1. This lab's own `watch_mlag_state` counters in the quiet window of [peer-member-one-way-loss](runs/calibration-20261209-7.26rc1/peer-member-one-way-loss/report.md) in run 48235963828 support it: host1 sent into switch1 (switch1 `ether3` rx 124, switch2 `ether3` rx 11), the MAC-move host sits on switch2 `ether5`, and switch1 sent 98 packets on `ether6` and 2 on `ether2`. The counters do not tell streams apart, and the run has no capture on the peer bond.
 
 ## Run the test
 

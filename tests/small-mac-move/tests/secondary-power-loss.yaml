@@ -19,6 +19,18 @@ steps:
     max_outage_s: &loss-free
       host1-to-host2: 0
       host2-to-host1: 0
+      host1-via-switch2-to-host2: 0  # No fault is in effect in this step, so no ping may be lost.
+    # Each host cable eth1 goes to switch1 and eth2 to switch2, so together the streams load every bond member both ways.
+    path:
+      host1-to-host2:
+        requests: &switch1 [host1:eth1, host2:eth1]
+        replies: *switch1
+      host2-to-host1:
+        requests: *switch1
+        replies: *switch1
+      host1-via-switch2-to-host2:
+        requests: &switch2 [host1:eth2, host2:eth2]
+        replies: *switch2
     expected: Every ping arrives once before power loss.
   - name: switch2 power lost
     action:
@@ -27,6 +39,7 @@ steps:
     max_outage_s: &limits
       host1-to-host2: &power-limit 5  # Local availability limit retained from the original tests, not a RouterOS maximum; see docs/adr/0003.
       host2-to-host1: *power-limit
+      host1-via-switch2-to-host2: *power-limit  # This stream crosses switch2 both ways; the same availability limit.
     expected: Every neighbour sees carrier go down and switched traffic recovers through the survivor.
   - name: switch2 power restored
     action:

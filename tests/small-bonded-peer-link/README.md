@@ -15,7 +15,20 @@ TEST=peer-bond-member-loss-and-primary-reboot
 
 The [test](tests/peer-bond-member-loss-and-primary-reboot.yaml) withdraws containerlab `eth5` (RouterOS `ether6`), reboots the MLAG primary with that member still down, then restores the member. It checks carrier on both peers, ICCP and LACP eligibility on the surviving member, MLAG roles after reboot, and the switch logs for peer link or heartbeat warnings during withdrawal and restoration. The traffic limits are 1 s for either cable transition and 5 s for reboot, with no lost ping in the baseline and final observation.
 
-To qualify path coverage on a fresh deployment, capture VLAN 110 between host1 and the MAC-move host on both `eth1` and `eth5` at switch2. Check that the probes use `eth5` before the cut and `eth1` during the member loss and before reboot. Networka measures end-to-end delivery for both streams. The peer bond captures show separately whether the requests, the replies or both crossed the peer link.
+The path check in the first step proves which bond members the streams use before the cut:
+
+| Bond | Streams |
+| --- | --- |
+| host1 and host2, cables to switch1 | `host1-to-host2`, both directions |
+| host1 and host2, cables to switch2 | `host1-via-switch2-to-host2`, both directions, from the second interface that [host-setup.sh](../small-mac-move/lab/host-setup.sh) adds on host1's bond |
+| Peer bond, `eth5` (`ether6`) | host1's frames to the MAC-move host |
+| Peer bond, `eth1` (`ether2`) | host2's frames to the MAC-move host, stream `host2-to-mac-move-host` |
+
+The peer bond members carry stream traffic only from switch1 to switch2, because only the MAC-move host on switch2 is not dual-connected; switch2 reaches host1 and host2 over its own cables.
+The MAC-move host uses only `eth2`, the active member of its active-backup bond.
+As an exception, the two streams added to load the idle bond members do not cross `eth5` and have a 0 s limit for its loss and return, and `host1-via-switch2-to-host2` also for the reboot of switch1.
+
+To see that host1's frames move to `eth1` during the member loss, capture VLAN 110 on both `eth1` and `eth5` at switch2.
 
 ## Live result
 

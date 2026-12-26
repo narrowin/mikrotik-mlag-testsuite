@@ -15,6 +15,27 @@ steps:
       mac-move-host-to-host1: 0
       mac-move-host-to-host2: 0
       host1-to-host2: 0
+      host1-via-switch2-to-host2: 0  # The stream does not use the MAC-move host, so no ping may be lost.
+    # Each host cable eth1 goes to switch1 and eth2 to switch2. The MAC-move host is active on eth1; its backup member eth2 carries nothing.
+    path:
+      host1-to-mac-move-host:
+        requests: &host1-mobile [host1:eth1, mac-move-host:eth1]
+        replies: *host1-mobile
+      host2-to-mac-move-host:
+        requests: &host2-mobile [host2:eth1, mac-move-host:eth1]
+        replies: *host2-mobile
+      mac-move-host-to-host1:
+        requests: *host1-mobile
+        replies: *host1-mobile
+      mac-move-host-to-host2:
+        requests: *host2-mobile
+        replies: *host2-mobile
+      host1-to-host2:
+        requests: &switch1 [host1:eth1, host2:eth1]
+        replies: *switch1
+      host1-via-switch2-to-host2:
+        requests: &switch2 [host1:eth2, host2:eth2]
+        replies: *switch2
     expected: Every stream delivers and both switches hold a host entry for the MAC-move host.
     check_state:
       - name: Both switches use the ten-second ageing profile and know the MAC address of the MAC-move host.
@@ -52,6 +73,7 @@ steps:
       mac-move-host-to-host1: *intentional-silence
       mac-move-host-to-host2: *intentional-silence
       host1-to-host2: 0
+      host1-via-switch2-to-host2: 0  # The stream does not use the silent host.
     expected: The MAC-move host sends no frame to either switch, both switches age out its address and other streams continue.
     check_state:
       - name: Neither switch holds the MAC address of the MAC-move host during the silence.
