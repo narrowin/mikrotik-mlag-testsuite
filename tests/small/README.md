@@ -26,6 +26,7 @@ Each host cable `eth1` goes to switch1 and `eth2` to switch2.
 The Linux layer2 hash of the fixed host MACs puts host1 to host2 and host2 to host3 on the `eth2` cables to switch2, and host1 to host3 on the `eth1` cables to switch1.
 Both reboot tests check these paths with a path check in their Baseline step before they reboot switch1: every delivered ping of host1 to host3 crossed `host1:eth1` and `host3:eth1`, and every ping of the other two streams the `eth2` cables at both hosts. A path check proves presence at its points, not absence elsewhere; with these cables, the two `eth2` streams do not cross switch1, so the reboot measures one stream through switch1 and two around it. Since 9 December 2026 the two streams around switch1 have a 0 s limit, as MLAG must keep them delivering.
 The lab sets no `mlag-priority`, so switch1's MLAG role can differ per deploy; the report's MLAG-state watch records it.
+The role decides the verdict of `switch-reboot` on 7.26rc4, see [the full rerun](../releases/7.26rc4-rerun-20261226/README.md#3-the-mlag-role-decides-the-small-reboot-tests).
 
 ## RouterOS 7.26rc1 with the path check
 

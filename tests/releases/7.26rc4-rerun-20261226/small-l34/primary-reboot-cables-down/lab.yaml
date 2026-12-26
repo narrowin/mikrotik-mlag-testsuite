@@ -1,0 +1,95 @@
+# Every host pair has one ping stream, one UDP and one TCP transport stream on the cables of each switch,
+# so every host cable carries all three in both directions. The layer3+4 hash of the host bonds places them:
+# Networka gives a ping stream the ICMP identifier of its position in this list, from 1, so the order matters.
+streams:
+  - name: host1-to-host2-via-switch2
+    from: host1:bond0
+    to: host2:bond0
+  - name: host2-to-host3-via-switch2
+    from: host2:bond0
+    to: host3:bond0
+  - name: host1-to-host2-via-switch1
+    from: host1:bond0
+    to: host2:bond0
+  - name: host2-to-host3-via-switch1
+    from: host2:bond0
+    to: host3:bond0
+  - name: host1-to-host3-via-switch2
+    from: host1:bond0
+    to: host3:bond0
+  - name: host1-to-host3-via-switch1
+    from: host1:bond0
+    to: host3:bond0
+# A UDP and a TCP transport stream with the same two ports use the same cable. The records are small, so the
+# streams stay under the 1 Mbit/s per interface that a CHR forwards without a licence.
+transport_streams:
+  - {name: host1-host2-udp-via-switch1, protocol: udp, from: host1:bond0, to: host2:bond0, from_port: 41004, to_port: 42010, size: 128}
+  - {name: host1-host2-tcp-via-switch1, protocol: tcp, from: host1:bond0, to: host2:bond0, from_port: 41004, to_port: 42010, size: 256}
+  - {name: host1-host2-udp-via-switch2, protocol: udp, from: host1:bond0, to: host2:bond0, from_port: 41005, to_port: 42020, size: 128}
+  - {name: host1-host2-tcp-via-switch2, protocol: tcp, from: host1:bond0, to: host2:bond0, from_port: 41005, to_port: 42020, size: 256}
+  - {name: host2-host3-udp-via-switch1, protocol: udp, from: host2:bond0, to: host3:bond0, from_port: 41006, to_port: 42030, size: 128}
+  - {name: host2-host3-tcp-via-switch1, protocol: tcp, from: host2:bond0, to: host3:bond0, from_port: 41006, to_port: 42030, size: 256}
+  - {name: host2-host3-udp-via-switch2, protocol: udp, from: host2:bond0, to: host3:bond0, from_port: 41007, to_port: 42040, size: 128}
+  - {name: host2-host3-tcp-via-switch2, protocol: tcp, from: host2:bond0, to: host3:bond0, from_port: 41007, to_port: 42040, size: 256}
+  - {name: host1-host3-udp-via-switch1, protocol: udp, from: host1:bond0, to: host3:bond0, from_port: 41008, to_port: 42050, size: 128}
+  - {name: host1-host3-tcp-via-switch1, protocol: tcp, from: host1:bond0, to: host3:bond0, from_port: 41008, to_port: 42050, size: 256}
+  - {name: host1-host3-udp-via-switch2, protocol: udp, from: host1:bond0, to: host3:bond0, from_port: 41009, to_port: 42060, size: 128}
+  - {name: host1-host3-tcp-via-switch2, protocol: tcp, from: host1:bond0, to: host3:bond0, from_port: 41009, to_port: 42060, size: 256}
+state:
+  - name: Both switches run the RouterOS version under test.
+    checks:
+      - {device: switch1, check: version, expected: "7.26rc4"}
+      - {device: switch2, check: version, expected: "7.26rc4"}
+  # The role decides what a reboot does to the streams of the other switch; mlag-priority sets it in switch.rsc.
+  - name: Switch1 is the connected MLAG primary and switch2 the connected MLAG secondary.
+    checks:
+      - {device: switch1, check: mlag, params: {bridge: bridge}, expected: {connected: true, role: primary}}
+      - {device: switch2, check: mlag, params: {bridge: bridge}, expected: {connected: true, role: secondary}}
+  - name: Both switches run with spanning tree off.
+    checks:
+      - {device: switch1, check: stp_mode, params: {bridge: bridge}, expected: none}
+      - {device: switch2, check: stp_mode, params: {bridge: bridge}, expected: none}
+  # It decides what a switch does with the host bonds while its peer reboots, and RouterOS 7.26rc4 changed its default
+  # from yes to no. Deploy and nw test run must get the same MLAG_LACP_FALLBACK.
+  - name: Both bridges have the mlag-lacp-fallback of the deploy.
+    checks:
+      - {device: switch1, check: property, params: {menu: /interface/bridge, where: {name: bridge}, name: mlag-lacp-fallback}, expected: yes}
+      - {device: switch2, check: property, params: {menu: /interface/bridge, where: {name: bridge}, name: mlag-lacp-fallback}, expected: yes}
+  # Each bond here has one member per switch, so the hash of the hosts places the streams; this setting matches production.
+  # Networka has no check for the hash of a Linux bond; the path check of every Baseline step proves its effect.
+  - name: Every host bond hashes on layer-3-and-4 on both switches.
+    checks:
+      - {device: switch1, check: property, params: {menu: /interface/bonding, where: {name: host1}, name: transmit-hash-policy}, expected: layer-3-and-4}
+      - {device: switch1, check: property, params: {menu: /interface/bonding, where: {name: host2}, name: transmit-hash-policy}, expected: layer-3-and-4}
+      - {device: switch1, check: property, params: {menu: /interface/bonding, where: {name: host3}, name: transmit-hash-policy}, expected: layer-3-and-4}
+      - {device: switch2, check: property, params: {menu: /interface/bonding, where: {name: host1}, name: transmit-hash-policy}, expected: layer-3-and-4}
+      - {device: switch2, check: property, params: {menu: /interface/bonding, where: {name: host2}, name: transmit-hash-policy}, expected: layer-3-and-4}
+      - {device: switch2, check: property, params: {menu: /interface/bonding, where: {name: host3}, name: transmit-hash-policy}, expected: layer-3-and-4}
+  - name: Both cables of every host are eligible in its LACP bond.
+    checks:
+      - {device: host1, check: bond_member, params: {bond: bond0, member: eth1}, expected: {eligible: true}}
+      - {device: host1, check: bond_member, params: {bond: bond0, member: eth2}, expected: {eligible: true}}
+      - {device: host2, check: bond_member, params: {bond: bond0, member: eth1}, expected: {eligible: true}}
+      - {device: host2, check: bond_member, params: {bond: bond0, member: eth2}, expected: {eligible: true}}
+      - {device: host3, check: bond_member, params: {bond: bond0, member: eth1}, expected: {eligible: true}}
+      - {device: host3, check: bond_member, params: {bond: bond0, member: eth2}, expected: {eligible: true}}
+  - name: Both cables of every host collect and distribute.
+    checks:
+      - {device: host1, check: lacp_member, params: {bond: bond0, member: eth1}, expected: &in-use {synchronization: true, collecting: true, distributing: true}}
+      - {device: host1, check: lacp_member, params: {bond: bond0, member: eth2}, expected: *in-use}
+      - {device: host2, check: lacp_member, params: {bond: bond0, member: eth1}, expected: *in-use}
+      - {device: host2, check: lacp_member, params: {bond: bond0, member: eth2}, expected: *in-use}
+      - {device: host3, check: lacp_member, params: {bond: bond0, member: eth1}, expected: *in-use}
+      - {device: host3, check: lacp_member, params: {bond: bond0, member: eth2}, expected: *in-use}
+frame_rate:
+  # MLAG sync frames (EtherType 0x88B5) on the peer link, counted at both ends.
+  # At most 300 in any 10 s: 220 captures of healthy peer links held at most 128, and the
+  # lowest of a sync storm held 2,224, both counted on 26 December 2026 (tests/small-shared-mac/README.md).
+  - name: peer-link-sync
+    ethertype: 0x88B5
+    points: [switch1:eth1, switch2:eth1]
+    max_frames: 300
+    window_s: 10
+switch_log: syslog/switches.log
+# A fresh deploy forms its bonds and MLAG within about a minute.
+start_deadline_s: 120

@@ -1,0 +1,24 @@
+name: backup-power-loss
+purpose: Verify that the primary keeps forwarding while the backup loses power and rejoins.
+lab: ../lab/lab.yaml
+steps:
+  - name: Power off the backup
+    action: {power_off: backup}
+    hold_s: 8
+    # The primary still has both paths.
+    max_outage_s: {gateway: 0, routed: 0}
+    expected: The primary keeps the virtual gateway and continues forwarding.
+    check_state:
+      - name: The primary is VRRP master
+        checks:
+          - device: primary
+            check: property
+            params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: master}
+            expected: true
+  - name: Restore power to the backup
+    action: {power_on: backup}
+    recovery_deadline_s: 120
+    hold_s: 6
+    # The returning backup has lower priority.
+    max_outage_s: {gateway: 0, routed: 0}
+    expected: The backup rejoins without interrupting traffic.

@@ -1,0 +1,24 @@
+name: primary-power-loss
+purpose: Verify backup takeover and primary preemption with continuous client probes.
+lab: ../lab/lab.yaml
+steps:
+  - name: Power off the primary
+    action: {power_off: primary}
+    hold_s: 12
+    # Allow the master-down timer and forwarding convergence.
+    max_outage_s: {gateway: 5, routed: 5}
+    expected: The backup takes over and restores both paths.
+    check_state:
+      - name: The backup is VRRP master
+        checks:
+          - device: backup
+            check: property
+            params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: master}
+            expected: true
+  - name: Restore power to the primary
+    action: {power_on: primary}
+    recovery_deadline_s: 120
+    hold_s: 6
+    # The backup can forward until the primary preempts it.
+    max_outage_s: {gateway: 0, routed: 0}
+    expected: The primary preempts the backup without interrupting traffic.

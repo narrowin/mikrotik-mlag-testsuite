@@ -8,6 +8,7 @@ MikroTik's forum has reports of such a storm that pins the CPU and ends in heart
 
 - The lab is [Small with one MAC on two MLAG bonds](../../tests/small-shared-mac/README.md): host2 has a second interface with host1's MAC, and both hosts ping host3 ten times a second.
 - Three local runs of its test [shared-mac](../../tests/small-shared-mac/tests/shared-mac.yaml) on 26 December 2026, RouterOS 7.26rc4, spanning tree off: FAIL in 3 of 3. The [lab README](../../tests/small-shared-mac/README.md#local-runs) lists the counts per run.
+- Three GitHub runs of the same test on the same day and release: FAIL in 3 of 3, with 784, 5,076 and 10,111 sync frames in 10 s ([full rerun](../../tests/releases/7.26rc4-rerun-20261226/README.md)).
 - Three runs of an unchanged Small lab on the same day and release: PASS in 3 of 3, at most 48 to 50 sync frames in any 10 s.
 - The storm starts with the lab, so pings are already lost before the test's one step, and the run stops there.
 
@@ -16,6 +17,11 @@ MikroTik's forum has reports of such a storm that pins the CPU and ends in heart
 - Every lab with an MLAG pair counts the sync frames at both ends of each peer link, under `frame_rate` in its lab file. More than 300 in any 10 s fails the test, also when no ping is lost.
 - Every test that reboots a switch or cuts its power also fails when a switch logs `heartbeat timeout`.
 - FAIL is the correct verdict of `shared-mac` while RouterOS storms. A PASS means that MikroTik fixed it, or that the check no longer works.
+
+## A storm without a shared host MAC
+
+In the same rerun the Large lab stormed in 1 of 10 fresh deployments, with 6,626 and 5,606 sync frames in 10 s on its two core pairs, where no two Linux hosts share a MAC. Whether it has the same cause is not known.
+[Finding 1 of the rerun](../../tests/releases/7.26rc4-rerun-20261226/README.md#1-the-large-lab-shows-a-sync-storm-without-a-shared-host-mac) gives the evidence.
 
 ## Not verified
 
