@@ -309,6 +309,27 @@ It does not match in this:
 
 Likely reason for the shorter outages, not tested: a CHR resets about 0.3 s after the command, so its cables go down while the outages still run, and host2 then drops its bond member to switch1 on carrier loss, as its `carrier yes → no` line in each report shows. Whether the access switch drops its uplink member to switch1 on carrier loss as well, these runs do not show. On hardware the ports stay up about 15 s, so the outage has to end without carrier loss. The test gives the order of hardware for its cables, not for every stream, and not its outage lengths.
 
+## RouterOS 7.26rc4 reboot of the access switch
+
+On 25 December 2026 [access-switch-reboot](tests/access-switch-reboot.yaml) ran twice for each combination of spanning tree and `mlag-lacp-fallback` on `mikrotik/chr:7.26rc4`, on GitHub-hosted runners. The outage is the longest of any stream; every stream crosses the access switch.
+
+| Spanning tree | `mlag-lacp-fallback` | Run | Verdict | Longest outage, limit 20 s |
+| --- | --- | --- | --- | --- |
+| off | `no` | [51768700337](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51768700337) | [PASS](runs/gh-51768700337-726rc4-fallback-no/access-switch-reboot/report.md) | 13.1 to 13.3 s |
+| off | `no` | [51771803940](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771803940) | [PASS](runs/gh-51771803940-726rc4-fallback-no/access-switch-reboot/report.md) | 13.5 to 13.7 s |
+| off | `yes` | [51768696978](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51768696978) | [PASS](runs/gh-51768696978-726rc4-fallback-yes/access-switch-reboot/report.md) | 14.6 to 14.8 s |
+| off | `yes` | [51771801102](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771801102) | [PASS](runs/gh-51771801102-726rc4-fallback-yes/access-switch-reboot/report.md) | 13.8 to 14.0 s |
+| RSTP, MLAG pair as root | `no` | [51771791804](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771791804) | [FAIL](../medium-rstp/runs/gh-51771791804-726rc4-fallback-no/access-switch-reboot/report.md) | 25.2 to 25.4 s |
+| RSTP, MLAG pair as root | `no` | [51771810169](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771810169) | [PASS](../medium-rstp/runs/gh-51771810169-726rc4-fallback-no/access-switch-reboot/report.md) | 15.2 to 15.5 s |
+| RSTP, MLAG pair as root | `yes` | [51768703525](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51768703525) | [PASS](../medium-rstp/runs/gh-51768703525-726rc4-fallback-yes/access-switch-reboot/report.md) | 15.6 to 15.8 s |
+| RSTP, MLAG pair as root | `yes` | [51771807128](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771807128) | [PASS](../medium-rstp/runs/gh-51771807128-726rc4-fallback-yes/access-switch-reboot/report.md) | 15.4 to 15.6 s |
+| RSTP, access switch as root | `no` | [51771798113](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771798113) | [PASS](../medium-rstp-access-root/runs/gh-51771798113-726rc4-fallback-no/access-switch-reboot/report.md) | 15.2 to 15.4 s |
+| RSTP, access switch as root | `no` | [51771816037](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771816037) | [PASS](../medium-rstp-access-root/runs/gh-51771816037-726rc4-fallback-no/access-switch-reboot/report.md) | 15.5 to 15.7 s |
+| RSTP, access switch as root | `yes` | [51771794846](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771794846) | [PASS](../medium-rstp-access-root/runs/gh-51771794846-726rc4-fallback-yes/access-switch-reboot/report.md) | 15.3 to 15.5 s |
+| RSTP, access switch as root | `yes` | [51771813165](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51771813165) | [PASS](../medium-rstp-access-root/runs/gh-51771813165-726rc4-fallback-yes/access-switch-reboot/report.md) | 14.9 to 16.1 s |
+
+In the failed run the MLAG pair saw the first BPDU of the restarted access switch 25.6 s after the start marker of the test, against 15.5 s in run 51771810169 of the same lab and setting. Most of the longer outage is therefore a later return of the access switch, not a longer RSTP agreement. Why that boot took longer is not known.
+
 ## Commands
 
 Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.md#run-a-lab), with these values.
@@ -334,6 +355,7 @@ The limits, hold times and expectations come from the `medium-stp-off-*` cases o
 | [Secondary reboot](tests/secondary-reboot.yaml) | A 4 s Baseline with the path check, then reboot switch2. Each stream through switch2 may stop for 5 s, over a 16 s hold and a 3 s recovery, from `medium-stp-off-reboot-secondary`; `via-switch1` may lose no ping. 60 s for the new boot and healthy state, and the flood probe, as in the Small secondary reboot. |
 | [Primary reboot](tests/primary-reboot.yaml) | A 4 s Baseline with the path check, then reboot switch1, with the same limits from `medium-stp-off-reboot-primary`; `via-switch2` may lose no ping. 60 s for recovery, as in the Small primary reboot. |
 | [Primary reboot with the cables down](tests/primary-reboot-cables-down.yaml) | The primary reboot with the cables of switch1 following the switch as on hardware: up while RouterOS shuts down, down from the guest's reset, and each back when RouterOS starts that port, with the same limits and recovery deadline. Runs before Networka `bc12f03` held the cables down from the first missed SSH greeting until the greeting returned. |
+| [Access switch reboot](tests/access-switch-reboot.yaml) | A 4 s Baseline with the path check, then reboot the access switch. Its cables keep carrier, because host1 cannot send without its only cable. Every stream crosses the switch, so each may stop 20 s: 15 s for the reboot, from 13.4 and 14.6 s measured with spanning tree off on 7.26rc4, plus the 5 s availability limit. |
 | [Secondary power loss](tests/secondary-power-loss.yaml) | A 4 s Baseline with the path check, then switch2 off for 20 s, then on. Each stream through switch2 may stop for 5 s, with a 16 s hold and a 3 s recovery, from `medium-stp-off-power-loss-secondary`; `via-switch1` may lose no ping. 180 s for the cold boot and healthy state, as in the Small power-loss tests. |
 | [Primary power loss](tests/primary-power-loss.yaml) | Switch1 off for 20 s, with the same limits from `medium-stp-off-power-loss-primary`; `via-switch2` may lose no ping. |
 | [Access uplink cable loss and return](tests/access-uplink-member-loss.yaml) | Disconnect the cable to switch1 for 8 s, then reconnect it and observe for 50 s. The Small cable-test limits allow each stream that crosses the cable 1 s on disconnect and 4 s on return; `via-switch2`, on the uplink to switch2, may lose no ping. Both RSTP variants run the same test. |

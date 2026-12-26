@@ -49,7 +49,7 @@ The lab inventories explicitly disable strict SSH host-key checking for disposab
 ```sh
 lab_nw() {
   sudo env -u SSH_AUTH_SOCK "PATH=/usr/sbin:/sbin:$PATH" "UV_PROJECT_ENVIRONMENT=/var/tmp/mlag-lab-venvs$PWD" \
-    "CHR_VERSION=$(tests/shared/chr-version)" "MLAG_LACP_FALLBACK=${MLAG_LACP_FALLBACK:-yes}" uv run --locked nw "$@"
+    "CHR_VERSION=$(tests/shared/chr-version)" "MLAG_LACP_FALLBACK=${MLAG_LACP_FALLBACK:-}" uv run --locked nw "$@"
 }
 LAB=tests/small NAME=small-mlag CONFIG=tests/small/lab/devices.yml TEST=bond-member-loss
 sudo tests/shared/start.sh "$LAB"
@@ -77,11 +77,11 @@ uv run --locked nw test summary tests/results.yaml
 [lab-calibration.yml](../../.github/workflows/lab-calibration.yml) runs and replays every test of one lab on a GitHub-hosted runner through [lab-run.yml](../../.github/workflows/lab-run.yml), the same lab job as release runs. It is started by hand with the lab folder and these optional inputs:
 
 - `image` and `version` run another CHR image than the campaign version, as in a release run; empty `version` takes it from the image tag.
-- `mlag-lacp-fallback` is `yes` or `no` for the bridge `mlag-lacp-fallback` of the MLAG switches. The Large and VRRP labs do not read it and stop with `no`. The labs on the startup configs of Small, Medium and Two-pair write the setting only for `no`; with `yes` they keep the RouterOS default, which is `yes` before 7.26rc4 and `no` from it on. The MAC-move, bonded peer link and layer 3+4 hash labs always write the value, but the state checks of the MAC-move and bonded peer link labs expect `yes`, so with `no` their tests end in ERROR.
+- `mlag-lacp-fallback` is `default`, `yes` or `no` for the bridge `mlag-lacp-fallback` of the MLAG switches. With `yes` or `no`, the labs write that value. With `default`, the labs on the startup configs of Small, Medium and Two-pair leave the setting out and keep the RouterOS default, which is `yes` before 7.26rc4 and `no` from it on; the MAC-move, bonded peer link and layer 3+4 hash labs write `yes`. The Large and VRRP labs do not read the input and stop with `yes` or `no`. RouterOS 7.24.8 does not know the setting, so run it with `default`.
 - `tests` names the tests to run, separated by spaces and without `.yaml`; empty runs every test.
 - `diagnose` prints packet-path, firewall, AppArmor and collector facts to the job log.
 
-The job summary names the image and the `mlag-lacp-fallback` value. Release runs keep the default `yes`.
+The job summary names the image and the `mlag-lacp-fallback` input. Release runs use `default`.
 
 ```sh
 gh workflow run lab-calibration.yml -f lab=small -f mlag-lacp-fallback=no -f tests=switch-reboot \

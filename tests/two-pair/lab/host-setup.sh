@@ -27,3 +27,5 @@ ip address add "10.110.0.$address/24" dev bond0
 ip link set bond0 up
 # A permanent neighbour keeps the pinger sending while the switches drop traffic.
 ip neigh replace "10.110.0.$peer_address" lladdr "02:00:00:11:00:$peer_mac" nud permanent dev bond0
+# The unknown-unicast flood probe needs a fixed MAC for an address no host answers.
+ip neigh replace 10.110.0.99 lladdr 02:00:00:11:00:99 nud permanent dev bond0
