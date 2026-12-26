@@ -20,6 +20,26 @@ streams:
   - name: dc2-traffic-to-vrrp
     from: dc2-traffic:vlan390
     to: 198.18.40.1
+  # The streams above leave the first cable of each service host, the first cable of the dc1 firewall
+  # and both cables of the dc2 firewall without pings. The streams below cross them. The via streams
+  # leave from the interfaces via-dist1 and via-core1 (host-setup.sh), whose MACs keep requests and
+  # replies on the named switch; the path checks in the tests prove it.
+  - name: dc1-traffic-via-dist1-to-dc1-service
+    from: dc1-traffic:via-dist1
+    to: dc1-service:bond0
+  - name: dc2-traffic-via-dist1-to-dc2-service
+    from: dc2-traffic:via-dist1
+    to: dc2-service:bond0
+  - name: dc1-traffic-via-core1-to-vrrp
+    from: dc1-traffic:via-core1
+    to: 198.18.40.1
+  # 198.18.40.3 is the dc2 firewall's own address, which it answers as VRRP backup and as master.
+  - name: dc2-traffic-to-dc2-firewall
+    from: dc2-traffic:vlan390
+    to: 198.18.40.3
+  - name: dc2-traffic-via-core1-to-dc2-firewall
+    from: dc2-traffic:via-core1
+    to: 198.18.40.3
 state:
   - name: All four MLAG pairs are connected with peer 1 as MLAG primary.
     checks:
