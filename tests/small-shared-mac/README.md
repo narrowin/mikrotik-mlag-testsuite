@@ -7,6 +7,7 @@ The lab has its own name, `small-shared-mac`, and management subnet, `172.30.104
 
 The folder holds only what differs: [topology.clab.yml](lab/topology.clab.yml), which sets `SHARED_MAC: "yes"` for the shared host setup, and [lab.yaml](lab/lab.yaml), which sends pings from both holders of the MAC to host3 and counts the sync frames at the peer port of both switches under `frame_rate`.
 The startup config, host setup and inventory are the Small lab's files in [tests/small/lab](../small/lab).
+With `SHARED_MAC: "yes"` the host setup leaves out the Small lab's `via-switch1` interface. Both streams use the `eth1` cables to switch1, and the `eth2` cables carry no stream, because the test counts the sync frames of one shared MAC.
 
 ## The limit
 

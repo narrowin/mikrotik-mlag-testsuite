@@ -2,7 +2,7 @@ name: switch-reboot-cables-down
 purpose: >-
   Reboot switch1 in its current MLAG role with its cables following the switch as the ports of a switch on
   hardware do: up while RouterOS shuts down, down when the guest resets, and each back when the booted RouterOS
-  starts that port. Measure one host stream through switch1 and two around it. Prove the stream paths first,
+  starts that port. Measure two host streams through switch1 and two around it. Prove the stream paths first,
   verify that RouterOS restarted, then wait for MLAG and all host bonds to recover.
 lab: ../lab/lab.yaml
 # Sample MLAG state and the host bonds once a second, for MikroTik's questions in forum topic 274744 post #67; diagnostic only.
@@ -31,7 +31,9 @@ steps:
       host1-to-host2: &loss-free 0  # No fault is in effect in this step, so no ping may be lost.
       host2-to-host3: *loss-free
       host1-to-host3: *loss-free
+      host2-via-switch1-to-host3: *loss-free
     # Each host cable eth1 goes to switch1 and eth2 to switch2, so these points prove which switch each stream crosses.
+    # Together they are all six host cables, each with requests and replies.
     path:
       host1-to-host2:
         requests: [host1:eth2, host2:eth2]
@@ -42,7 +44,10 @@ steps:
       host1-to-host3:
         requests: [host1:eth1, host3:eth1]
         replies: [host3:eth1, host1:eth1]
-    expected: Every ping arrives, host1 to host3 crosses switch1 and the other two streams cross switch2.
+      host2-via-switch1-to-host3:
+        requests: [host2:eth1, host3:eth1]
+        replies: [host3:eth1, host2:eth1]
+    expected: Every ping arrives, host1 to host3 and the via-switch1 stream cross switch1, and the other two streams cross switch2.
   - name: Reboot switch1 with its cables down
     action:
       reboot: switch1
@@ -61,7 +66,8 @@ steps:
       # reboot notice, while switch1's cables are still up: on hardware (MikroTik forum topic 274744 post #76, two
       # CRS318-16P-2S+ on 7.26rc1) the stream through the rebooting MLAG primary stopped 0.9 to 1.6 s from that
       # notice, about 15 s before the primary's ports went down; within this limit.
-      host1-to-host3: 4
+      host1-to-host3: &through-limit 4
+      host2-via-switch1-to-host3: *through-limit  # The path check puts this stream on the eth1 cables to switch1, so the same limit applies.
       # The path check puts these streams on the eth2 cables to switch2 at both hosts, so they do not cross switch1.
       # On that hardware the stream through the MLAG secondary stopped 1.2 to 1.8 s with mlag-lacp-fallback=yes and
       # not at all with no, so with yes these streams can lose pings here too when switch1 is MLAG primary. The 0 s
@@ -70,5 +76,5 @@ steps:
       host2-to-host3: 0  # The stream does not cross the rebooting switch; MLAG must keep it delivering.
     expected: >-
       switch1 has a new boot, every cable of switch1 stays up through the RouterOS shutdown and is down from the
-      guest's reset until RouterOS starts its port, the stream through it recovers through the surviving peer
+      guest's reset until RouterOS starts its port, the streams through it recover through the surviving peer
       within the limit, and the two streams around it keep delivering.
