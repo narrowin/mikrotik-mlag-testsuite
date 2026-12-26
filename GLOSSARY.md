@@ -81,6 +81,10 @@ _Avoid_: running config, start config, intent
 The RouterOS build in `tests/shared/chr-image`, which a person changes on purpose. Every result in the main results table ran on it.
 _Avoid_: latest, test version
 
+**Link saturation**:
+Every **bond member** of a lab carries stream traffic in both directions during a test, proven by a path check or by packet counts. It is about which links are used, never about data volume or speed.
+_Avoid_: load, throughput, link fill, full link (for this meaning)
+
 ### Results
 
 **Finding**:
