@@ -9,6 +9,7 @@ MikroTik's forum has reports of such a storm that pins the CPU and ends in heart
 - The lab is [Small with one MAC on two MLAG bonds](../../tests/small-shared-mac/README.md): host2 has a second interface with host1's MAC, and both hosts ping host3 ten times a second.
 - Three local runs of its test [shared-mac](../../tests/small-shared-mac/tests/shared-mac.yaml) on 26 December 2026, RouterOS 7.26rc4, spanning tree off: FAIL in 3 of 3. The [lab README](../../tests/small-shared-mac/README.md#local-runs) lists the counts per run.
 - Three GitHub runs of the same test on the same day and release: FAIL in 3 of 3, with 784, 5,076 and 10,111 sync frames in 10 s ([full rerun](../../tests/releases/7.26rc4-rerun-20261226/README.md)).
+- Three GitHub runs on RouterOS 7.25.3: FAIL in 3 of 3, with 784, 9,513 and 13,377 sync frames in 10 s. The storm is not new in 7.26.
 - Three runs of an unchanged Small lab on the same day and release: PASS in 3 of 3, at most 48 to 50 sync frames in any 10 s.
 - The storm starts with the lab, so pings are already lost before the test's one step, and the run stops there.
 
@@ -20,8 +21,10 @@ MikroTik's forum has reports of such a storm that pins the CPU and ends in heart
 
 ## A storm without a shared host MAC
 
-In the same rerun the Large lab stormed in 1 of 10 fresh deployments, with 6,626 and 5,606 sync frames in 10 s on its two core pairs, where no two Linux hosts share a MAC. Whether it has the same cause is not known.
-[Finding 1 of the rerun](../../tests/releases/7.26rc4-rerun-20261226/README.md#1-the-large-lab-shows-a-sync-storm-without-a-shared-host-mac) gives the evidence.
+The same storm comes without two hosts on one MAC. In the same rerun the Large lab stormed in 4 of 20 fresh deployments on 7.26rc4, with 2,937 to 7,691 sync frames in 10 s, and in none of 10 on 7.25.3.
+In the three storms whose MAC was read, the two peers kept moving the VRRP MAC between two of their MLAG bonds. In one of them they also moved four switch MACs, and in a local storm only a switch MAC.
+What the storms have in common is one MAC that the peers learn on two MLAG bonds.
+[Finding 1 of the rerun](../../tests/releases/7.26rc4-rerun-20261226/README.md#1-the-large-lab-shows-a-sync-storm-without-a-shared-host-mac) names the runs, the MACs and the bonds.
 
 ## Not verified
 

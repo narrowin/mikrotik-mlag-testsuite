@@ -1,0 +1,179 @@
+streams:
+  - name: host1-to-mac-move-host
+    from: host1:bond0
+    to: mac-move-host:bond0
+  - name: mac-move-host-to-host1
+    from: mac-move-host:bond0
+    to: host1:bond0
+  - name: host1-to-host2
+    from: host1:bond0
+    to: host2:bond0
+  # The cables of host1 and host2 to switch2 carry no round trip of the streams above. This stream leaves host1
+  # from its interface via-switch2 (tests/small-mac-move/lab/host-setup.sh), whose MAC and address put both directions on them.
+  - name: host1-via-switch2-to-host2
+    from: host1:via-switch2
+    to: host2:bond0
+  # host1's frames to the MAC-move host cross the peer bond on ether6. The peer bond hashes on both MACs (layer-2),
+  # and host2's even MAC puts its frames to the same host on ether2.
+  - name: host2-to-mac-move-host
+    from: host2:bond0
+    to: mac-move-host:bond0
+state:
+  - name: Both peers run RouterOS 7.26rc4.
+    checks:
+      - device: switch1
+        check: version
+        expected: "7.26rc4"
+      - device: switch2
+        check: version
+        expected: "7.26rc4"
+  - name: The primary and secondary peers are connected and run with spanning tree off.
+    checks:
+      - device: switch1
+        check: mlag
+        params: &bridge
+          bridge: bridge
+        expected:
+          connected: true
+          role: primary
+      - device: switch2
+        check: mlag
+        params: *bridge
+        expected:
+          connected: true
+          role: secondary
+      - device: switch1
+        check: stp_mode
+        params: *bridge
+        expected: none
+      - device: switch2
+        check: stp_mode
+        params: *bridge
+        expected: none
+      - device: switch1
+        check: property
+        params: &fallback
+          menu: /interface/bridge
+          where:
+            name: bridge
+          name: mlag-lacp-fallback
+        expected: yes
+      - device: switch2
+        check: property
+        params: *fallback
+        expected: yes
+  - name: Both cables of host1 and host2 are eligible in their LACP bonds.
+    checks:
+      - device: host1
+        check: bond_member
+        params: &first-member
+          bond: bond0
+          member: eth1
+        expected: &eligible
+          carrier: true
+          eligible: true
+      - device: host1
+        check: bond_member
+        params: &second-member
+          bond: bond0
+          member: eth2
+        expected: *eligible
+      - device: host2
+        check: bond_member
+        params: *first-member
+        expected: *eligible
+      - device: host2
+        check: bond_member
+        params: *second-member
+        expected: *eligible
+  - name: Both peers use the LACP bond as their peer port.
+    checks:
+      - device: switch1
+        check: property
+        params: &peer-port
+          menu: /interface/bridge
+          where:
+            name: bridge
+          name: mlag-peer-port
+        expected: peer-bond
+      - device: switch2
+        check: property
+        params: *peer-port
+        expected: peer-bond
+  - name: The peer bond runs with lacp-rate=30secs, lacp-strict=no and min-links=0 on both peers.
+    checks:
+      - device: switch1
+        check: property
+        params: &rate
+          menu: /interface/bonding
+          where:
+            name: peer-bond
+          name: lacp-rate
+        expected: 30secs
+      - device: switch2
+        check: property
+        params: *rate
+        expected: 30secs
+      - device: switch1
+        check: property
+        params: &strict
+          menu: /interface/bonding
+          where:
+            name: peer-bond
+          name: lacp-strict
+        expected: false
+      - device: switch2
+        check: property
+        params: *strict
+        expected: false
+      - device: switch1
+        check: property
+        params: &min-links
+          menu: /interface/bonding
+          where:
+            name: peer-bond
+          name: min-links
+        expected: 0
+      - device: switch2
+        check: property
+        params: *min-links
+        expected: 0
+  - name: Both peer bond members forward on both peers.
+    checks:
+      - device: switch1
+        check: lacp_member
+        params: &first
+          bond: peer-bond
+          member: ether2
+        expected: &forwarding
+          synchronization: true
+          collecting: true
+          distributing: true
+      - device: switch2
+        check: lacp_member
+        params: *first
+        expected: *forwarding
+      - device: switch1
+        check: lacp_member
+        params: &second
+          bond: peer-bond
+          member: ether6
+        expected: *forwarding
+      - device: switch2
+        check: lacp_member
+        params: *second
+        expected: *forwarding
+frame_rate:
+  # MLAG sync frames (EtherType 0x88B5) on the peer link, counted at both ends.
+  # At most 300 in any 10 s: 220 captures of healthy peer links held at most 128, and the
+  # lowest of a sync storm held 2,224, both counted on 26 December 2026 (tests/small-shared-mac/README.md).
+  # One entry for both members of the peer bond: the bond may send every sync frame on one member, and a
+  # member without sync frames would give its own entry ERROR. Each member is counted on its own.
+  - name: peer-link-sync
+    ethertype: 0x88B5
+    points: [switch1:eth1, switch2:eth1, switch1:eth5, switch2:eth5]
+    max_frames: 300
+    window_s: 10
+switch_log: syslog/switches.log
+# A fresh deploy forms its bonds and MLAG within about a minute.
+start_deadline_s: 120
