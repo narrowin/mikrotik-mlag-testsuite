@@ -52,10 +52,18 @@ Every stream sends one ping every 100 ms.
 | `dc1-traffic-to-dc1-service`, `dc2-traffic-to-dc2-service` | Site VLAN through the local distribution pair |
 | `dc1-to-dc2-over-dci`, `dc2-to-dc1-over-dci` | VLAN 390 through both distribution pairs, both core pairs and the DCI |
 | `dc1-traffic-to-vrrp`, `dc2-traffic-to-vrrp` | VLAN 390 from each traffic host to the VRRP address 198.18.40.1 on whichever firewall is master; from dc2 it crosses the DCI while dc1 owns the address |
+| `dc1-traffic-via-dist1-to-dc1-service`, `dc2-traffic-via-dist1-to-dc2-service` | Site VLAN through `dist1` of the local pair, both ways |
+| `dc1-traffic-via-core1-to-vrrp` | VLAN 390 through `dc1-dist1` and `dc1-core1` to the VRRP address, both ways |
+| `dc2-traffic-to-dc2-firewall` | VLAN 390 through `dc2-dist2` and `dc2-core2` to the dc2 firewall's own address 198.18.40.3, both ways |
+| `dc2-traffic-via-core1-to-dc2-firewall` | VLAN 390 through `dc2-dist1` and `dc2-core1` to the same address, both ways |
 
-The VRRP streams have no capture at the firewall. Networka judges them at the sender: a ping counts when its reply returns within 500 ms.
+The last five streams were added on 26 December 2026 for link saturation; the reports in `runs/` predate them. Before, no stream crossed the first cable of a service host, the first cable of the dc1 firewall or either cable of the dc2 firewall. The via streams leave the traffic hosts from two more interfaces, `via-dist1` and `via-core1`, whose MAC addresses select the first cable of every bond on their way.
 
-The Linux hosts keep permanent neighbour entries for the measured destinations, so an unanswered ARP request cannot prevent a ping from being transmitted during an outage. Host destinations use their fixed bond MAC addresses. The VRRP address uses `00:00:5e:00:01:27`, the shared virtual MAC for VRID 39 in [routeros.rsc](lab/routeros.rsc), as specified by [RFC 5798 section 7.3](https://www.rfc-editor.org/rfc/rfc5798.html#section-7.3). That MAC follows whichever firewall owns the address.
+The path checks in the Baseline step prove link saturation: every bond member of the hosts, the distribution pairs, the firewalls and the DCI carries requests and replies. Site power loss proves all of them except the cables between the dc1 distribution switches, cores and firewall, because Networka cannot capture on a switch that the test powers off. DCI member loss has no Baseline step and so no path check. The peer links are left out, because a healthy pair sends only sync frames over them.
+
+The streams to a firewall address have no capture at the firewall. Networka judges them at the sender: a ping counts when its reply returns within 500 ms. Their path checks capture the firewall cables at the cores.
+
+The Linux hosts keep permanent neighbour entries for the measured destinations, so an unanswered ARP request cannot prevent a ping from being transmitted during an outage. Host destinations use their fixed bond MAC addresses. The VRRP address uses `00:00:5e:00:01:27`, the shared virtual MAC for VRID 39 in [routeros.rsc](lab/routeros.rsc), as specified by [RFC 5798 section 7.3](https://www.rfc-editor.org/rfc/rfc5798.html#section-7.3). That MAC follows whichever firewall owns the address. The dc2 firewall's own MAC changes with every deployment, so the dc2 traffic host learns it by ARP and keeps the entry for at least 30 minutes, longer than a test.
 
 Before every test, the [lab file](lab/lab.yaml) checks MLAG and the role on all eight switches, spanning tree off, both members of the DCI, of each distribution-to-core trunk and of each firewall bond, the VRRP owner at dc1 and both cables of every host.
 A reboot or power return is healthy only when all these checks pass again.
@@ -84,6 +92,8 @@ Two RouterOS MLAG findings cause the failures. Neither depends on containerlab.
 
 - **The dc1 core pair continuously resyncs the VRRP MAC.** On some fresh deploys, dc1-core1 and dc1-core2 exchange the same two sync records for `00:00:5E:00:01:27` VID 390 hundreds to thousands of times a second over the peer link; healthy pairs exchange a few per second. It happened on 3 of 6 fresh deploys with 7.26beta7 and on 2 of 8 with 7.26beta8, and it ran for over an hour without clearing. Meanwhile dc1-core2 drops 5 to 16% of frames to the VRRP MAC that enter it from the DCI or its own dist bond, and the test ends in ERROR because its quiet window loses pings. Disabling and enabling the `firewall` bridge port on dc1-core2 stopped the loop and the loss. Moving the VRRP owner to dc2 and back on a running lab did not start it. Setting the peer ports to `frame-types=admit-only-vlan-tagged`, as the RouterOS MLAG manual recommends, did not prevent it. Reported to MikroTik as SUP-229730 with [this bug report](../../notes/mikrotik-bug-report-vrrp-mac-mlag-sync-loop.md); [no earlier report](../../notes/vrrp-mac-sync-loop-prior-reports-2026-12-07.md) describes it.
 - **Traffic is still lost after dc1 returns.** On deploys without the loop, the 0 s recovery step lost 10 to 23 pings across the DCI and to the VRRP address, or dc1 to the VRRP address lost about 27 s. Earlier in the day a DCI host entry on the dc2 pair kept switching between `dist` and `dci` and dc2-core1 forwarded only about half of the DCI frames it received.
+
+On RouterOS 7.26rc4 the first finding came back on 26 December: 4 of 20 fresh deployments had a sync storm, and none of 10 on 7.25.3. In the three storms whose MAC was read it was the VRRP MAC, twice on the dc1 pair and once on the dc2 pair, there together with four switch MACs. The [full rerun](../releases/7.26rc4-rerun-20261226/README.md#1-the-large-lab-shows-a-sync-storm-without-a-shared-host-mac) names the runs.
 
 The saved results and switch logs of the four runs stay under `test-results/large-peerport-*`, outside git.
 
@@ -120,7 +130,9 @@ A stream whose path does not cross the fault has limit 0.
 | Firewall loss | No stream between hosts crosses a firewall. 20 s off and a 180 s recovery deadline. | [Small with a MAC-move host, primary power loss](../small-mac-move/tests/primary-power-loss.yaml) |
 | Firewall loss and site power loss, VRRP streams | 4 s while the address moves to dc2 and back | [RFC 9568, section 6.1](https://www.rfc-editor.org/rfc/rfc9568.html#section-6.1): the dc2 firewall's down interval is 3 × 1 s advertisements + (256 − 100) / 256 s = 3.609375 s, rounded up with a local margin. The retained 4 s return limit is a separate acceptance criterion; the failover calculation does not establish an outage bound for preemption. |
 | Site power loss, streams with a dc1 host | 216 s combined interruption allowance: the 20 s off hold, the 180 s power return deadline and the 16 s hold after it | The test's own holds and the deadline from [Small with a MAC-move host, primary power loss](../small-mac-move/tests/primary-power-loss.yaml). This allowance includes intentional downtime, rather than specifying failover performance. |
-| Site power loss, dc2 site stream | 0 s | Its path stays on the dc2 distribution pair, which keeps power. |
+| Site power loss, dc2 site streams | 0 s | Their path stays on the dc2 distribution pair, which keeps power. |
+| Site power loss, streams to the dc2 firewall's own address | 0 s | Their path stays on the dc2 distribution and core pairs, which keep power. |
+| Core reboot and distribution reboot, streams on one switch of each pair (`via-dist1`, `via-core1`, `dc2-traffic-to-dc2-firewall`) | 5 s when that switch reboots, 0 s when its peer or the other site's switch reboots | The path check puts the stream on that switch both ways. The same 5 s as the first row. |
 | Other tests, VRRP streams | The limit of the test's DCI or reboot streams when the path crosses the fault, otherwise 0 s | The same sources as the rows above. |
 
 The 5 s reboot limits are local availability requirements copied from the Small lab, not documented IEEE or RouterOS maxima. Three fast LACP intervals plus two seconds for forwarding was their original rationale; it does not account for every MLAG detection and rejoin mechanism. See [the corrected limit rationale](../../docs/adr/0003-a-test-is-a-yaml-file-and-every-limit-carries-its-reason-next-to-it.md).
@@ -131,7 +143,7 @@ The results summary excludes intentional host interruptions within their combine
 
 ## Not covered
 
-- ARP resolution and recovery on the Linux hosts: the measured destinations have permanent neighbour entries so the streams keep sending throughout an outage.
+- ARP resolution and recovery on the Linux hosts: the measured destinations have permanent neighbour entries, or for the dc2 firewall's own address one that outlasts a test, so the streams keep sending throughout an outage.
 - A powered-off Linux host keeps running with all its cables down, so its bond and neighbour entries survive the site power loss; a real host would boot with them empty.
-- The VRRP streams cannot tell a lost request from a lost reply, because the firewall has no capture point.
+- The streams to a firewall address cannot tell a request lost in the firewall from a reply lost there, because the firewall has no capture point.
 - Site power loss at dc2, and a complete DCI cut with one VRRP master at each site, have no test.

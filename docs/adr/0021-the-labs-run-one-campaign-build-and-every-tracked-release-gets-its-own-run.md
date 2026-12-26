@@ -44,3 +44,10 @@ The publish job now publishes every finished test with its verdict, PASS, FAIL o
 The issue lists every ERROR as not verified with its reason, stays open while any ERROR remains and is closed only when every test is PASS or FAIL.
 It still publishes nothing, and says why in the issue, when the run is broken: a lab job failed before producing results, a `result.json` is missing or a switch log was lost (not saved although its log window started).
 The calibration gate in `lab-run.yml` still fails a lab job on ERROR, because calibration proves the runner.
+
+## Update: the campaign version is 7.26rc4, 26 December 2026
+
+`tests/shared/chr-image` moves from 7.26beta7 to 7.26rc4, `sha256:22a9e62ca5c48de917b4a04aea64877d5c46ad245ecd692c5dc3aebcf34b1436`.
+On 26 December 2026 the operator ruled that every lab run uses the latest RouterOS release, 7.26rc4 or newer, but a run started without an image still tested 7.26beta7.
+The main results table keeps its 7.26beta7 results of 28 November 2026 and names that build in its caption, so the pin no longer says which build the table ran on.
+A person still changes the pin. The daily release watch compares it with the newest release of the testing channel and shows a warning in its workflow run when they differ.

@@ -18,7 +18,7 @@ MAC ageing and whole-site power loss interrupt hosts on purpose. Reports show th
 | `lab/switch.rsc` or `lab/routeros.rsc` | RouterOS startup config for every CHR, with per-node branches on `.ShortName`. It brings the lab into the state the tests need, including the spanning tree mode and remote logging to the collector. |
 | `lab/devices.yml` | Networka inventory: device types and the lab logins. Containerlab supplies the addresses. |
 | `lab/host-setup.sh` | Bonds, addresses and fixed neighbours of the Linux hosts. Containerlab runs it once per host at deploy. The lab file's bond checks show whether it worked. |
-| `lab/lab.yaml` | Streams, state checks run before and after every test, and the collector file `syslog/switches.log`. The MAC-move lab has two lab files, `direct-lab.yaml` and `link-lab.yaml`. |
+| `lab/lab.yaml` | Streams, state checks run before and after every test, the frame-rate check of every peer link, and the collector file `syslog/switches.log`. The MAC-move lab has two lab files, `direct-lab.yaml` and `link-lab.yaml`. |
 | `tests/*.yaml` | One test each. The `lab` field names the lab file relative to the test file, for example `../lab/lab.yaml`. |
 
 Containerlab writes the running lab to `lab/clab-<name>/`, which the root `.gitignore` ignores.
@@ -154,10 +154,10 @@ A test is a list of steps. This step from [tests/medium/tests/primary-reboot.yam
 
 ## Add a lab
 
-1. Choose a new lab name and an unused management subnet `172.30.x.0/24`, with the collector at `.10`. The labs in use take 100 to 103 and 110 to 123.
+1. Choose a new lab name and an unused management subnet `172.30.x.0/24`, with the collector at `.10`. The labs in use take 100 to 104 and 110 to 123.
 2. Create the folder `tests/<lab>/` with the subfolders `lab/` and `tests/`.
 3. Write the startup config in `lab/` with `protocol-mode=none` on every bridge. Copy the remote logging and the `refresh-collector` scheduler from [tests/small/lab/switch.rsc](../../tests/small/lab/switch.rsc) and set the collector address.
-4. Write the topology, `devices.yml`, `host-setup.sh` and `lab.yaml` in `lab/`. The topology binds the collector config as `../../shared/rsyslog.conf`. In `lab.yaml`, check `stp_mode: none` on every bridge and MLAG connected on every peer. Check every host bond member, and set `start_deadline_s: 120` so a test waits for a freshly deployed lab.
+4. Write the topology, `devices.yml`, `host-setup.sh` and `lab.yaml` in `lab/`. The topology binds the collector config as `../../shared/rsyslog.conf`. In `lab.yaml`, check `stp_mode: none` on every bridge and MLAG connected on every peer. Check every host bond member, and set `start_deadline_s: 120` so a test waits for a freshly deployed lab. Add a `frame_rate` entry for every peer link with the 300-frame limit of the other labs, so that every test fails on an MLAG sync storm ([finding](../findings/one-mac-on-two-mlag-bonds.md)).
 5. Start the lab with `sudo tests/shared/start.sh tests/<lab>`. The script reads the lab name from the topology.
 6. Add a README in the shape of the other labs, and a row in the [lab list](../../README.md#labs).
 7. Add the lab to the [release run template](#release-runs).

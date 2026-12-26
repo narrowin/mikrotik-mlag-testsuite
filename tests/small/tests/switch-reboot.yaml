@@ -1,6 +1,6 @@
 name: switch-reboot
 purpose: >-
-  Reboot switch1 in its current MLAG role while measuring one host stream through switch1 and two around it.
+  Reboot switch1 in its current MLAG role while measuring two host streams through switch1 and two around it.
   Prove the stream paths first, verify that RouterOS restarted, then wait for MLAG and all host bonds to recover.
 lab: ../lab/lab.yaml
 # Sample MLAG state and the host bonds once a second, for MikroTik's questions in forum topic 274744 post #67; diagnostic only.
@@ -13,6 +13,13 @@ watch_host_bonds:
   interval_s: 1
   bond: bond0
   devices: [host1, host2, host3]
+log:
+  must_not:
+    # RouterOS logs "MLAG: remote heartbeat timeout" after three missed heartbeat intervals (bridge reference), which a
+    # sync storm that pins the CPU causes. A reboot or power loss need not: the 7.26rc4 release run of 25 December 2026
+    # logged it only in the two tests that drop peer bond frames, in none of its other 112 switch logs.
+    - switch: every
+      text: heartbeat timeout
 steps:
   - name: Baseline
     action:
@@ -22,7 +29,9 @@ steps:
       host1-to-host2: &loss-free 0  # No fault is in effect in this step, so no ping may be lost.
       host2-to-host3: *loss-free
       host1-to-host3: *loss-free
+      host2-via-switch1-to-host3: *loss-free
     # Each host cable eth1 goes to switch1 and eth2 to switch2, so these points prove which switch each stream crosses.
+    # Together they are all six host cables, each with requests and replies.
     path:
       host1-to-host2:
         requests: [host1:eth2, host2:eth2]
@@ -33,7 +42,10 @@ steps:
       host1-to-host3:
         requests: [host1:eth1, host3:eth1]
         replies: [host3:eth1, host1:eth1]
-    expected: Every ping arrives, host1 to host3 crosses switch1 and the other two streams cross switch2.
+      host2-via-switch1-to-host3:
+        requests: [host2:eth1, host3:eth1]
+        replies: [host3:eth1, host2:eth1]
+    expected: Every ping arrives, host1 to host3 and the via-switch1 stream cross switch1, and the other two streams cross switch2.
   - name: Reboot switch1
     action:
       reboot: switch1
@@ -42,10 +54,11 @@ steps:
     # Watch the recovered lab for longer than one 3 s fast-LACP timeout.
     hold_s: 5
     max_outage_s:
-      host1-to-host3: 4  # The stream crosses switch1. Allow one fast-LACP timeout plus one message interval.
+      host1-to-host3: &through-limit 4  # The stream crosses switch1. Allow one fast-LACP timeout plus one message interval.
+      host2-via-switch1-to-host3: *through-limit  # The path check puts this stream on the eth1 cables to switch1, so the same limit applies.
       # The path check puts these streams on the eth2 cables to switch2 at both hosts, so they do not cross switch1.
       host1-to-host2: 0  # The stream does not cross the rebooting switch; MLAG must keep it delivering.
       host2-to-host3: 0  # The stream does not cross the rebooting switch; MLAG must keep it delivering.
     expected: >-
-      switch1 has a new boot, the stream through it recovers through the surviving peer within the limit,
+      switch1 has a new boot, the streams through it recover through the surviving peer within the limit,
       and the two streams around it keep delivering.

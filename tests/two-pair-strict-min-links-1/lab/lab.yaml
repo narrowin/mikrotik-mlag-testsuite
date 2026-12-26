@@ -5,6 +5,11 @@ streams:
   - name: host2-to-host1
     from: host2:bond0
     to: host1:bond0
+  # The streams above use the cables of the MLAG primaries. This one leaves host1 from its interface via-secondaries
+  # (tests/two-pair/lab/host-setup.sh), whose MAC and address put both directions on the cables of switch-b2 and switch-a2.
+  - name: host1-via-secondaries-to-host2
+    from: host1:via-secondaries
+    to: host2:bond0
 state:
   - name: All four switches run RouterOS ${CHR_VERSION}.
     checks:
@@ -152,6 +157,20 @@ state:
         check: bond_member
         params: *second-member
         expected: *eligible
+frame_rate:
+  # MLAG sync frames (EtherType 0x88B5) on each peer link, counted at both ends.
+  # At most 300 in any 10 s: 220 captures of healthy peer links held at most 128, and the
+  # lowest of a sync storm held 2,224, both counted on 26 December 2026 (tests/small-shared-mac/README.md).
+  - name: pair-a-peer-link-sync
+    ethertype: 0x88B5
+    points: [switch-a1:eth1, switch-a2:eth1]
+    max_frames: 300
+    window_s: 10
+  - name: pair-b-peer-link-sync
+    ethertype: 0x88B5
+    points: [switch-b1:eth1, switch-b2:eth1]
+    max_frames: 300
+    window_s: 10
 switch_log: syslog/switches.log
 # A fresh deploy forms its bonds and MLAG within about a minute. Networka answers
 # the RouterOS licence question at each first login as soon as it is asked and

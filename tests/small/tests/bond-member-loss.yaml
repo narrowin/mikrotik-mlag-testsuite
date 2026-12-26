@@ -1,7 +1,7 @@
 name: bond-member-loss
 purpose: >-
   Check that host1 stays reachable when each of its two cables goes down and comes back.
-  The stream from host2 to host3 crosses neither cable and must continue throughout.
+  The two streams from host2 to host3 cross neither cable and must continue throughout.
 source: https://manual.mikrotik.com/docs/high-availability-solutions/multi-chassis-link-aggregation-group/
 lab: ../lab/lab.yaml
 log:
@@ -18,6 +18,7 @@ steps:
     max_outage_s:
       host1-to-host2: 1  # Allow carrier detection and failover within one second, before an LACP timeout.
       host2-to-host3: &unaffected 0  # Neither end uses the failing cable.
+      host2-via-switch1-to-host3: *unaffected  # Neither end uses the failing cable.
       host1-to-host3: 1  # This stream uses the failing cable, so the same failover limit applies.
     expected: host1 reaches host2 and host3 through switch2.
     log:
@@ -32,6 +33,7 @@ steps:
     max_outage_s:
       host1-to-host2: 4  # Three fast LACP messages, one per second, plus one late message.
       host2-to-host3: *unaffected
+      host2-via-switch1-to-host3: *unaffected
       host1-to-host3: 4  # This stream moves back to the returning cable, so the same return limit applies.
     expected: &rejoined The returning cable rejoins the LACP bond.
     log:
@@ -45,6 +47,7 @@ steps:
     max_outage_s:
       host1-to-host2: 1  # Allow carrier detection and failover within one second, before an LACP timeout.
       host2-to-host3: *unaffected
+      host2-via-switch1-to-host3: *unaffected
       host1-to-host3: 0  # This stream stays on host1's cable to switch1, so no ping may be lost.
     expected: host1 reaches host2 through switch1.
     log:
@@ -58,6 +61,7 @@ steps:
     max_outage_s:
       host1-to-host2: 4  # Three fast LACP messages, one per second, plus one late message.
       host2-to-host3: *unaffected
+      host2-via-switch1-to-host3: *unaffected
       host1-to-host3: 0  # This stream stays on host1's cable to switch1, so no ping may be lost.
     expected: *rejoined
     log:

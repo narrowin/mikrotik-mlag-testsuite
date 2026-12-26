@@ -13,6 +13,26 @@ steps:
       host1-to-mac-move-host: 0  # Steady-state delivery must have no outage.
       mac-move-host-to-host1: 0
       host1-to-host2: 0
+      host1-via-switch2-to-host2: 0
+      host2-to-mac-move-host: 0
+    # Each host cable eth1 goes to switch1 and eth2 to switch2; switch1:eth1 and switch1:eth5 are the peer bond members ether2 and ether6.
+    # Only frames to the MAC-move host on switch2 cross the peer bond, so each member carries stream traffic from switch1 to switch2 only.
+    path:
+      host1-to-mac-move-host:
+        requests: &over-ether6 [host1:eth1, switch1:eth5, mac-move-host:eth2]
+        replies: &to-host1 [mac-move-host:eth2, host1:eth2]
+      mac-move-host-to-host1:
+        requests: *to-host1
+        replies: *over-ether6
+      host1-to-host2:
+        requests: &switch1 [host1:eth1, host2:eth1]
+        replies: *switch1
+      host1-via-switch2-to-host2:
+        requests: &switch2 [host1:eth2, host2:eth2]
+        replies: *switch2
+      host2-to-mac-move-host:
+        requests: [host2:eth1, switch1:eth1, mac-move-host:eth2]
+        replies: [mac-move-host:eth2, host2:eth2]
     expected: Both peer bond members are synchronized, collecting and distributing.
     check_state: &both-members
       - name: The peer bond member selected for withdrawal forwards on both peers.
@@ -38,6 +58,8 @@ steps:
       host1-to-mac-move-host: &member-limit 1  # Same local carrier-loss limit as the Small cable test.
       mac-move-host-to-host1: *member-limit
       host1-to-host2: *member-limit
+      host1-via-switch2-to-host2: 0  # The stream stays on the cables to switch2, so it does not cross the peer link.
+      host2-to-mac-move-host: 0  # The path check puts this stream on ether2, so it does not cross the faulted member.
     expected: ICCP stays connected and the surviving member carries traffic and ICCP.
     log:
       must_not:
@@ -86,6 +108,8 @@ steps:
       host1-to-mac-move-host: &reboot-limit 5  # Same local availability limit as Small primary reboot.
       mac-move-host-to-host1: *reboot-limit
       host1-to-host2: *reboot-limit
+      host1-via-switch2-to-host2: 0  # The stream stays on the cables to switch2, so it does not cross the rebooting switch; MLAG must keep it delivering.
+      host2-to-mac-move-host: *reboot-limit  # Its requests cross switch1; the same availability limit.
     expected: The primary boots again and rejoins over the only available peer bond member.
     check_state: *one-member
   - name: Peer bond member eth5 restored

@@ -50,11 +50,21 @@ sudo env SMALL_MAC_MOVE_AGE=10s containerlab destroy -t "$LAB/lab/topology.clab.
 | [LACP timeout](tests/lacp-timeout.yaml) | Eight seconds without host1 LACPDUs to switch1, with carrier, local timeout flags and restored partner flags checked. |
 | [Primary reboot](tests/primary-reboot.yaml), [secondary reboot](tests/secondary-reboot.yaml) | Checked role and native uptime reset. The secondary reboot test also checks for returned broadcast and unknown-unicast probes on both sender members. |
 | [Primary power loss](tests/primary-power-loss.yaml), [secondary power loss](tests/secondary-power-loss.yaml) | Twenty seconds off, neighbour carrier withdrawal and a new boot. |
-| [MAC move](tests/mac-move.yaml), [MAC age and relearn](tests/mac-age-relearn.yaml) | Host table state, switch TAP packet evidence and delivery on all five streams. |
+| [MAC move](tests/mac-move.yaml), [MAC age and relearn](tests/mac-age-relearn.yaml) | Host table state, switch TAP packet evidence and delivery on all six streams. |
+
+## Streams
+
+[direct-lab.yaml](lab/direct-lab.yaml) has the streams between host1 and host2, and [link-lab.yaml](lab/link-lab.yaml) also has those to and from the MAC-move host.
+Both lab files end with `host1-via-switch2-to-host2`, which leaves host1 from `via-switch2`, a second interface on its bond (MAC `02:00:00:11:00:21`, 10.110.0.22) set up by [host-setup.sh](lab/host-setup.sh).
+The hash of both hosts puts this stream on their cables to switch2 and the other streams they send on their cables to switch1, so every bond member of host1 and host2 carries stream traffic in both directions.
+The path check in the Baseline step proves it in the baseline, MAC age and relearn, reboot and power-loss tests.
+The MAC-move host uses one bond member at a time, as its active-backup bond intends; only the MAC move test loads both, one after the other.
+
+The stream on switch2's cables has a 0 s limit where the fault is at switch1 or its cables, and the limit of the other streams where switch2 is rebooted or powered off or the peer link is cut.
 
 ## Observation limits
 
-MAC ageing deliberately silences the MAC-move host for 25 s. The retained 26 s combined interruption limit includes that silence; it is not a 26 s relearning allowance. The typed action separately requires delivery and the end of unknown-unicast flooding within the existing 1 s `relearn_s`, measured from the first returning host frame at a switch TAP. The unaffected host1-to-host2 stream and the subsequent recovery step retain their 0 s limits.
+MAC ageing deliberately silences the MAC-move host for 25 s. The retained 26 s combined interruption limit includes that silence; it is not a 26 s relearning allowance. The typed action separately requires delivery and the end of unknown-unicast flooding within the existing 1 s `relearn_s`, measured from the first returning host frame at a switch TAP. The two unaffected host1-to-host2 streams and the subsequent recovery step retain their 0 s limits.
 
 Reports show those deliberate interruptions separately from ordinary traffic outages. The results summary excludes them while they remain within their combined limits, and still highlights a confirmed limit breach.
 

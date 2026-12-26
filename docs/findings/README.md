@@ -8,6 +8,8 @@ They cover RouterOS in the software bridge of CHR, not CRS switch hardware, as [
 | --- | --- |
 | [An MLAG bond without an LACP partner keeps forwarding](mlag-bond-without-lacp-partner-keeps-forwarding.md) | Frames loop back to their sender after a return, and two MLAG pairs keep sending into a rebooting MLAG primary. Written for reports to MikroTik. |
 | [A silent bond member](silent-bond-member.md) | With 100 % packet loss on one cable, or a bond member taken down on the host side, the MLAG peer keeps sending to that bond member. |
+| [One MAC on two MLAG bonds](one-mac-on-two-mlag-bonds.md) | Two hosts that send from one MAC through different MLAG bonds start a storm of MLAG sync frames on the peer link. |
+| [Full rerun on RouterOS 7.26rc4](../../tests/releases/7.26rc4-rerun-20261226/README.md) | Every test on 26 December 2026 against the release run of 25 December and against 7.25.3, once more with traffic on every bond member, and nine findings. |
 | [Spanning tree with MLAG](spanning-tree-with-mlag.md) | Only spanning tree off passed every Medium run; with RSTP or MSTP and the MLAG pair as root, the MLAG primary reboot went over 5 s. |
 | [Reboot and power loss timing](reboot-and-power-loss-timing.md) | A CHR reboot is about as short as the MLAG heartbeat timeout, and it costs more traffic than a power loss. |
 | [Medium RSTP root placement](../../tests/medium/runs/live-20261206-rstp-root-placement/README.md) | The beta7 primary reboot with the root on the MLAG pair and on the access switch. |

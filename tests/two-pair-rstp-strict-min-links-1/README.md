@@ -2,7 +2,7 @@
 
 This lab reuses the [two-pair RSTP wiring and startup config](../two-pair-rstp/README.md). Pair A is the spanning-tree root. The four switches run the [campaign version](../shared/chr-image) with `lacp-strict=yes min-links=1` on the inter-pair bond. The [lab file](lab/lab.yaml) checks those settings, the root placement, forwarding on all bridge ports, and eligibility of both inter-pair and host bond members.
 
-The [comparison procedure](../two-pair-strict/README.md#compare-min-links) selects and verifies each forwarding path. Use host1 at `10.110.0.11` for the MLAG primary reboots and power loss tests and for the inter-pair member flap. Redeploy with host1 at `10.110.0.10` for the MLAG secondary reboots and power loss tests.
+The [comparison procedure](../two-pair-strict/README.md#compare-min-links) selects and verifies each forwarding path. Keep host1 at `10.110.0.11` for every test: the stream `host1-via-secondaries-to-host2` covers the MLAG secondaries, and a deployment with `10.110.0.10` fails the path check.
 
 ```sh
 LAB=tests/two-pair-rstp-strict-min-links-1

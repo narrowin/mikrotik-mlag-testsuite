@@ -1,0 +1,45 @@
+name: primary-wan-loss
+purpose: Verify how plain VRRP behaves when the primary loses only its WAN.
+lab: ../lab/lab.yaml
+steps:
+  - name: Disconnect the primary WAN
+    cable: primary:eth2
+    state: down
+    hold_s: 8
+    # The routed outage is intentional. Include state reads and cable restoration.
+    max_outage_s: {gateway: 0, routed: 20}
+    expected: The primary remains master and the client loses WAN reachability.
+    check_state:
+      - name: Both routers retain their VRRP roles
+        checks:
+          - device: primary
+            check: property
+            params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: master}
+            expected: true
+          - device: backup
+            check: property
+            params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: backup}
+            expected: true
+      - name: The primary loses the WAN path while the backup still has one
+        checks:
+          - device: primary
+            check: ping
+            params: {dest: 198.51.100.10, count: 3}
+            expected: {received: 0}
+          - device: backup
+            check: ping
+            params: {dest: 198.51.100.10, count: 3}
+            expected: {reachable: true}
+  - name: Reconnect the primary WAN
+    cable: primary:eth2
+    state: up
+    hold_s: 5
+    # The same continuous outage overlaps the disconnect and reconnect steps.
+    max_outage_s: {gateway: 0, routed: 20}
+    expected: The routed path recovers and the gateway stays reachable.
+  - name: Observe restored forwarding
+    action: {observe: true}
+    hold_s: 8
+    # After the five-second recovery window, both paths should deliver every ping.
+    max_outage_s: {gateway: 0, routed: 0}
+    expected: Both paths answer continuously.

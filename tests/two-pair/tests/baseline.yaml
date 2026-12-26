@@ -1,7 +1,7 @@
 name: baseline
 purpose: >-
   Check forwarding in both directions between the hosts across both MLAG pairs.
-  Both host streams cross the inter-pair bond.
+  Two host streams cross the MLAG primaries and one the MLAG secondaries.
 source: https://manual.mikrotik.com/docs/high-availability-solutions/multi-chassis-link-aggregation-group/
 lab: ../lab/lab.yaml
 steps:
@@ -12,6 +12,19 @@ steps:
     max_outage_s:
       host1-to-host2: 0
       host2-to-host1: 0
+      host1-via-secondaries-to-host2: 0
+    # eth1 of each host goes to the MLAG primary of its pair and eth2 to the secondary; eth2 of each switch is its inter-pair
+    # cable. A point proves both ends of its cable, so together they are all six data cables with requests and replies.
+    path:
+      host1-to-host2:
+        requests: &primaries [host1:eth1, switch-a1:eth2, host2:eth1]
+        replies: *primaries
+      host2-to-host1:
+        requests: *primaries
+        replies: *primaries
+      host1-via-secondaries-to-host2:
+        requests: &secondaries [host1:eth2, switch-a2:eth2, host2:eth2]
+        replies: *secondaries
     expected: Both pairs stay connected and every ping arrives once.
     check_state:
       - name: Every host bond member on the switches is synchronized, collecting and distributing.

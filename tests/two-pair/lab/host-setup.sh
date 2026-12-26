@@ -27,5 +27,19 @@ ip address add "10.110.0.$address/24" dev bond0
 ip link set bond0 up
 # A permanent neighbour keeps the pinger sending while the switches drop traffic.
 ip neigh replace "10.110.0.$peer_address" lladdr "02:00:00:11:00:$peer_mac" nud permanent dev bond0
+# A second interface on host1's bond loads the cables of the MLAG secondaries, switch-b2 and switch-a2. The layer2+3 hash
+# takes the last bit of both MACs and both addresses, so an odd MAC with an even address uses eth2 toward host2 and back.
+if [ "$n" = 11 ]; then
+    # Replies arrive on the interface that sent the ping while the best route to host2 is bond0.
+    echo 0 > /proc/sys/net/ipv4/conf/all/rp_filter
+    echo 0 > /proc/sys/net/ipv4/conf/default/rp_filter
+    ip link add via-secondaries link bond0 address 02:00:00:11:00:21 type macvlan mode bridge
+    # The higher route metric keeps bond0 the route for host1's own replies.
+    ip address add 10.110.0.22/24 dev via-secondaries metric 100
+    ip link set via-secondaries up
+    ip neigh replace 10.110.0.12 lladdr 02:00:00:11:00:12 nud permanent dev via-secondaries
+else
+    ip neigh replace 10.110.0.22 lladdr 02:00:00:11:00:21 nud permanent dev bond0
+fi
 # The unknown-unicast flood probe needs a fixed MAC for an address no host answers.
 ip neigh replace 10.110.0.99 lladdr 02:00:00:11:00:99 nud permanent dev bond0

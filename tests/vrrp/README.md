@@ -22,6 +22,17 @@ On 6 December 2026 all four tests passed on the official RouterOS 7.24.7 CHR ima
 | [Backup power loss](runs/2026-12-06/backup-power-loss/report.md) | Zero lost pings during power loss and return. |
 | [Primary WAN loss](runs/2026-12-06/primary-wan-loss/report.md) | The primary kept the gateway with zero lost pings. The routed stream was interrupted for 12.52–12.72 s and recovered after reconnection. |
 
+## RouterOS 7.26rc4
+
+On 26 December 2026 a copy of the lab with only the image, its version check, the lab name and the management subnet changed passed all four tests on `mikrotik/chr:7.26rc4`, on arm64 OrbStack with Networka 0.10.0 at `f8b90985dd00`. Each test ran once, and each replay gave the exit code of its run. The lab keeps its 7.24.7 pin.
+
+| Report | Observed traffic |
+| --- | --- |
+| [Baseline](runs/2026-12-26-7.26rc4/baseline/report.md) | Zero lost pings. |
+| [Primary power loss](runs/2026-12-26-7.26rc4/primary-power-loss/report.md) | Both streams were interrupted for 2.71–2.92 s. Zero lost pings on failback. |
+| [Backup power loss](runs/2026-12-26-7.26rc4/backup-power-loss/report.md) | Zero lost pings during power loss and return. |
+| [Primary WAN loss](runs/2026-12-26-7.26rc4/primary-wan-loss/report.md) | The primary kept the gateway with zero lost pings. The routed stream was interrupted for 10.66–10.87 s and recovered after reconnection. |
+
 ## Run and replay
 
 Use Linux with Docker, sudo, uv, tcpdump, TShark 4.4 or newer, iputils ping, ip and nsenter. Use upstream containerlab with native `mikrotik_chr` support. To install the revision used for the verified run, use Go 1.26:

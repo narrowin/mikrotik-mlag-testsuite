@@ -54,7 +54,7 @@ The table counts every verdict. The worst-outage columns and chart use measured 
 
 **7.26beta8 Medium lab.** With the access switch as RSTP root, `point-to-point=no` and `mlag-lacp-fallback=no`, the two primary reboots passed at 2.40 s and 2.81 s, down from 9.19 s in the earlier beta7 access-root timer run. Power cut, power return and member loss each stayed below 1 s. Member return still took 17.83 s, and forcing `edge=yes` on the access uplink blocked baseline forwarding. [Beta8 results and reports](tests/medium/runs/live-20261206-726beta8/README.md)
 
-A release run runs every MLAG lab that the release supports once on a new RouterOS release from the stable, long-term or testing channel and publishes its results apart from this table, which runs the campaign version. [Release runs](tests/releases/README.md) lists every tested release with its counts; the newest is <!-- newest-release:start -->[RouterOS 7.26rc4](tests/releases/7.26rc4/README.md)<!-- newest-release:end -->.
+A release run runs every MLAG lab that the release supports once on a new RouterOS release from the stable, long-term or testing channel and publishes its results apart from this table, whose undated rows are still the 7.26beta7 campaign of 28 November 2026. The campaign version that a run without a named image uses is RouterOS 7.26rc4 since 26 December 2026. [Release runs](tests/releases/README.md) lists every tested release with its counts; the newest is <!-- newest-release:start -->[RouterOS 7.26rc4](tests/releases/7.26rc4/README.md)<!-- newest-release:end -->.
 
 The [Networka main power-loss check](tests/two-pair-strict-min-links-1/runs/live-20261206-networka-main/power-loss-a-primary/report.md) is a replay-verified repeat of one beta7 test using containerlab stop and start.
 
@@ -136,6 +136,7 @@ Every MLAG lab runs with spanning tree off unless its row says RSTP.
 | [Small with a bonded peer link](tests/small-bonded-peer-link/README.md) | The Small lab with a MAC-move host and two LACP members on the peer link. |
 | [Small with a bonded peer link, production settings](tests/small-bonded-peer-link-production/README.md) | The bonded peer link lab with the peer bond of a production CRS326 pair: `lacp-rate=30secs lacp-strict=no min-links=0`. |
 | [Small strict](tests/small-strict/README.md) | The Small lab with `lacp-strict=yes min-links=1` on the host bonds and coupled LACP control off on the hosts. |
+| [Small with one MAC on two MLAG bonds](tests/small-shared-mac/README.md) | The Small lab with host1's MAC also on host2, which starts an MLAG sync storm; FAIL is its correct verdict. |
 | [Small with the layer 3+4 hash](tests/small-l34/README.md) | The Small lab with bonds that hash on addresses and ports, and pings, UDP and TCP on every host cable. |
 | [Small RSTP](tests/small-rstp/README.md) | The Small lab with RSTP and the MLAG pair as root. |
 | [Medium](tests/medium/README.md) | One MLAG pair, an access switch with one LACP bond to both peers, and two hosts. |

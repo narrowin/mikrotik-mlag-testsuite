@@ -51,6 +51,12 @@ jobs:
               echo "::warning::$channel: no version tag shares its digest"
               continue
             fi
+            # A run without a named image uses tests/shared/chr-image, which a person moves (ADR 0021).
+            if [ "$channel" = testing ] && [ "$(tests/shared/chr-version)" != "$version" ]; then
+              behind="tests/shared/chr-image names $(tests/shared/chr-version), the testing channel is at $version ($digest)"
+              echo "::warning::$behind"
+              echo "$behind" >> "$GITHUB_STEP_SUMMARY"
+            fi
             if grep -qxF "$version" <<<"$known"; then
               echo "$channel: $version is in tests/releases.yaml"
               continue

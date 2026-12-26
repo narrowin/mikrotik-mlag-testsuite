@@ -1,0 +1,132 @@
+name: primary-power-loss
+purpose: >-
+  Cut and restore the power of the MLAG primary switch1 with ping, UDP and TCP on both cables of every host.
+lab: ../lab/lab.yaml
+# Sample MLAG state and the host bonds once a second; diagnostic only, the limits judge the run.
+watch_mlag_state:
+  interval_s: 1
+  bridge: bridge
+  devices: [switch1, switch2]
+watch_host_bonds:
+  interval_s: 1
+  bond: bond0
+  devices: [host1, host2, host3]
+log:
+  must_not:
+    # RouterOS logs "MLAG: remote heartbeat timeout" after three missed heartbeat intervals (bridge reference), which a
+    # sync storm that pins the CPU causes. A reboot or power loss need not: the 7.26rc4 release run of 25 December 2026
+    # logged it only in the two tests that drop peer bond frames, in none of its other 112 switch logs.
+    - switch: every
+      text: heartbeat timeout
+steps:
+  - name: Baseline
+    action: {observe: true}
+    hold_s: &observe-hold 5  # About 48 pings and 100 records per stream prove the paths before the first fault.
+    max_outage_s: &loss-free  # No fault is in effect, so no stream may stop.
+      host1-to-host2-via-switch2: 0
+      host2-to-host3-via-switch2: 0
+      host1-to-host2-via-switch1: 0
+      host2-to-host3-via-switch1: 0
+      host1-to-host3-via-switch2: 0
+      host1-to-host3-via-switch1: 0
+      host1-host2-udp-via-switch1: 0
+      host1-host2-tcp-via-switch1: 0
+      host1-host2-udp-via-switch2: 0
+      host1-host2-tcp-via-switch2: 0
+      host2-host3-udp-via-switch1: 0
+      host2-host3-tcp-via-switch1: 0
+      host2-host3-udp-via-switch2: 0
+      host2-host3-tcp-via-switch2: 0
+      host1-host3-udp-via-switch1: 0
+      host1-host3-tcp-via-switch1: 0
+      host1-host3-udp-via-switch2: 0
+      host1-host3-tcp-via-switch2: 0
+    # Each host cable eth1 goes to switch1 and eth2 to switch2, so these points prove the switch of each ping stream.
+    # switch2:eth1 is the peer link at the switch that stays up: it locates a lost ping and is not judged.
+    path: &paths
+      host1-to-host2-via-switch2:
+        requests: [host1:eth2, host2:eth2]
+        replies: [host2:eth2, host1:eth2]
+        locate: [switch2:eth1]
+      host2-to-host3-via-switch2:
+        requests: [host2:eth2, host3:eth2]
+        replies: [host3:eth2, host2:eth2]
+        locate: [switch2:eth1]
+      host1-to-host2-via-switch1:
+        requests: [host1:eth1, host2:eth1]
+        replies: [host2:eth1, host1:eth1]
+        locate: [switch2:eth1]
+      host2-to-host3-via-switch1:
+        requests: [host2:eth1, host3:eth1]
+        replies: [host3:eth1, host2:eth1]
+        locate: [switch2:eth1]
+      host1-to-host3-via-switch2:
+        requests: [host1:eth2, host3:eth2]
+        replies: [host3:eth2, host1:eth2]
+        locate: [switch2:eth1]
+      host1-to-host3-via-switch1:
+        requests: [host1:eth1, host3:eth1]
+        replies: [host3:eth1, host1:eth1]
+        locate: [switch2:eth1]
+    expected: Every ping, datagram and record arrives, and each ping stream crosses the cables of its named switch.
+  - name: switch1 power lost
+    action: {power_off: switch1}
+    hold_s: 20  # Well past the fast LACP timeout and the MLAG heartbeat timeout.
+    max_outage_s:
+      # The streams of switch1. A local availability limit as in the Medium lab, not a RouterOS maximum (docs/adr/0003).
+      host1-to-host2-via-switch1: 5
+      host2-to-host3-via-switch1: 5
+      host1-to-host3-via-switch1: 5
+      host1-host2-udp-via-switch1: 5
+      host2-host3-udp-via-switch1: 5
+      host1-host3-udp-via-switch1: 5
+      # TCP delivers again at its first retransmission after the path returns, about 6.8 s after the first
+      # lost segment at the latest, plus room for the timer and the lab machine.
+      host1-host2-tcp-via-switch1: 7.3
+      host2-host3-tcp-via-switch1: 7.3
+      host1-host3-tcp-via-switch1: 7.3
+      # The streams of the switch that stays up; MLAG must keep them delivering, also when its peer rejoins.
+      host1-to-host2-via-switch2: 0
+      host2-to-host3-via-switch2: 0
+      host1-to-host3-via-switch2: 0
+      host1-host2-udp-via-switch2: 0
+      host1-host2-tcp-via-switch2: 0
+      host2-host3-udp-via-switch2: 0
+      host2-host3-tcp-via-switch2: 0
+      host1-host3-udp-via-switch2: 0
+      host1-host3-tcp-via-switch2: 0
+    expected: Every neighbour loses carrier to switch1, and the streams on its cables recover through switch2.
+  - name: switch1 power restored
+    action: {power_on: switch1}
+    recovery_deadline_s: 180  # A CHR without KVM boots in about a minute after containerlab starts the node.
+    hold_s: 16  # Past one LACP timeout and the TCP retransmission after a 5 s outage.
+    max_outage_s:
+      # The streams of switch1, which move back to its cables. The same local availability limit.
+      host1-to-host2-via-switch1: 5
+      host2-to-host3-via-switch1: 5
+      host1-to-host3-via-switch1: 5
+      host1-host2-udp-via-switch1: 5
+      host2-host3-udp-via-switch1: 5
+      host1-host3-udp-via-switch1: 5
+      # TCP delivers again at its first retransmission after the path returns, about 6.8 s after the first
+      # lost segment at the latest, plus room for the timer and the lab machine.
+      host1-host2-tcp-via-switch1: 7.3
+      host2-host3-tcp-via-switch1: 7.3
+      host1-host3-tcp-via-switch1: 7.3
+      # The streams of the switch that stays up; MLAG must keep them delivering, also when its peer rejoins.
+      host1-to-host2-via-switch2: 0
+      host2-to-host3-via-switch2: 0
+      host1-to-host3-via-switch2: 0
+      host1-host2-udp-via-switch2: 0
+      host1-host2-tcp-via-switch2: 0
+      host2-host3-udp-via-switch2: 0
+      host2-host3-tcp-via-switch2: 0
+      host1-host3-udp-via-switch2: 0
+      host1-host3-tcp-via-switch2: 0
+    expected: switch1 has a new boot and its cables return to the bonds, and the others keep delivering.
+  - name: Power recovery
+    action: {observe: true}
+    hold_s: *observe-hold
+    max_outage_s: *loss-free
+    path: *paths
+    expected: No outage. Every ping stream is on the cables of its named switch again.

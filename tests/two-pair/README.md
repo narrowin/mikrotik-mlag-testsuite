@@ -3,9 +3,9 @@
 Four MikroTik CHR switches form two MLAG pairs. Pair A is `switch-a1` and `switch-a2`, pair B is `switch-b1` and `switch-b2`, and each pair has its own peer link (`ether2`).
 Switch-a1 and switch-b1 are configured as MLAG primary (`mlag-priority=10`), switch-a2 and switch-b2 as MLAG secondary (`mlag-priority=20`).
 One inter-pair bond, `inter-pair`, joins the pairs: switch-a1 to switch-b1 and switch-a2 to switch-b2, each on `ether3` (mlag-id 11 on pair A, 21 on pair B).
-`host1` has an LACP bond to pair B and `host2` to pair A, so both host streams cross both pairs.
+`host1` has an LACP bond to pair B and `host2` to pair A, so every host stream crosses both pairs.
 Every bridge runs with spanning tree off and the inter-pair bond with `lacp-strict=no`, both set in the startup config [switch.rsc](lab/switch.rsc).
-The bridge settings, the host bond hash (`layer2+3`), the host MACs and addresses and the permanent neighbour entries follow the old two-pair suite, so both host streams use the cables to the MLAG primaries.
+The bridge settings, the host bond hash (`layer2+3`), the host MACs and addresses and the permanent neighbour entries follow the old two-pair suite, so the streams between the two host bonds use the cables to the MLAG primaries.
 A collector node, `syslog`, receives the log of all four switches.
 The [two-pair strict lab](../two-pair-strict/README.md) is the same lab with `lacp-strict=yes`.
 To run a test, go to [Commands](#commands) and [Tests and their limits](#tests-and-their-limits).
@@ -59,7 +59,10 @@ LAB=tests/two-pair NAME=two-pair CONFIG=tests/two-pair/lab/devices.yml
 
 ## Streams and state
 
-[lab.yaml](lab/lab.yaml) defines two streams, one ping every 100 ms each: host1 to host2 and host2 to host1 through both pairs.
+[lab.yaml](lab/lab.yaml) defines three streams, one ping every 100 ms each. Host1 to host2 and host2 to host1 cross switch-b1 and switch-a1.
+Since 26 December 2026 a third stream leaves host1 from its second interface `via-secondaries`, whose MAC and address put it on the cables of switch-b2 and switch-a2 in both directions.
+Together they use all four host cables and both inter-pair cables. The path check in the first step of the baseline, reboot and power loss tests proves it; the member flap has no step before its fault and no path check.
+Runs before 26 December 2026 have only the first two streams.
 Before and after every test, and after a reboot before the hold, it checks MLAG connected with the configured roles, spanning tree off, `lacp-strict=no` on the inter-pair bond, both inter-pair bond members synchronized, collecting and distributing at all four ends, and both bond members of each host eligible.
 
 ## Tests and their limits
@@ -68,10 +71,12 @@ The limits, holds and expectations come from the old suite's case catalogue for 
 
 | Test | What it does | Limit per host stream | Source of limit and holds |
 | --- | --- | --- | --- |
-| [baseline](tests/baseline.yaml) | 4 s of traffic, then host bond and bridge port checks on all four switches | 0 s | `two-pair-stp-off-baseline`; hold from the [MAC-move lab baseline](../small-mac-move/tests/baseline.yaml) |
+| [baseline](tests/baseline.yaml) | 4 s of traffic with a path check, then host bond and bridge port checks on all four switches | 0 s | `two-pair-stp-off-baseline`; hold from the [MAC-move lab baseline](../small-mac-move/tests/baseline.yaml) |
 | [reboot-a-primary](tests/reboot-a-primary.yaml), [reboot-a-secondary](tests/reboot-a-secondary.yaml), [reboot-b-primary](tests/reboot-b-primary.yaml), [reboot-b-secondary](tests/reboot-b-secondary.yaml) | Reboot one switch, wait up to 60 s for the lab state, hold 16 s, then 3 s recovery. The two pair A tests also send a flood probe from host2, which must reach host1 once and never return to host2. | 5 s | `two-pair-stp-off-reboot-*`; recovery wait from the [MAC-move lab primary reboot](../small-mac-move/tests/primary-reboot.yaml) |
 | [power-loss-a-primary](tests/power-loss-a-primary.yaml), [power-loss-a-secondary](tests/power-loss-a-secondary.yaml), [power-loss-b-primary](tests/power-loss-b-primary.yaml), [power-loss-b-secondary](tests/power-loss-b-secondary.yaml) | Stop one switch with containerlab, so its neighbours lose carrier, and keep it off for 20 s. Start it again and prove a fresh boot and recovered lab state. | 5 s at power off and again at power on | [Reboot and power loss ADR](../../docs/adr/0015-reboot-and-power-loss-are-separate-tests-and-a-reboot-is-a-real-routeros-reboot.md) |
 | [inter-pair-member-flap](tests/inter-pair-member-flap.yaml) | Cable switch-a1 `ether3` to switch-b1 `ether3` down 8 s and back 8 s, then 3 s recovery, sampling the host entries of both hosts on all four switches | 3 s | `two-pair-stp-off-interpair-member-flap`; 0.35 s sampling from the [MAC-move lab member flap](../small-mac-move/tests/member-flap-repeat.yaml) |
+
+The limits in the table hold for a stream that crosses the faulted switch or cable. The `via-secondaries` stream has 0 s when the fault is on switch-a1, switch-b1 or the cable between them. The other two streams keep the table's limit in every reboot and power loss test.
 
 A reboot test judges the withdrawal and the return of the switch as one step, so its limit applies to the longest stop of either.
 

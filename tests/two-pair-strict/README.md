@@ -54,6 +54,7 @@ The [6 December comparison](min-links-comparison.md) records each reboot's outag
 The [power loss and RSTP comparison](power-loss-rstp-comparison.md) uses the same path evidence and records power loss and return separately.
 
 Set `TWO_PAIR_HOST1_OCTET` at deployment. Use `11` for faults on switch-a1 and switch-b1, or `10` for switch-a2 and switch-b2. The changed host1 IP selects the other bond member with the existing Linux `layer2+3` hash. Host2 stays at `10.110.0.12`, and the hosts retain their MAC addresses and permanent neighbours. Redeploy the lab to change the path.
+The path checks of the tests expect `11`, so a run with `10` fails its path check. Since 26 December 2026 every run with `11` also has a stream through switch-b2 and switch-a2, see [Streams and state](../two-pair/README.md#streams-and-state).
 
 ```sh
 sudo env TWO_PAIR_HOST1_OCTET=10 tests/shared/start.sh "$LAB"

@@ -78,7 +78,7 @@ The RouterOS configuration each CHR boots with, which brings the **lab** into th
 _Avoid_: running config, start config, intent
 
 **Campaign version**:
-The RouterOS build in `tests/shared/chr-image`, which a person changes on purpose. Every result in the main results table ran on it.
+The RouterOS build in `tests/shared/chr-image`, which a person changes on purpose and which a run without a named image uses. The main results table names the build of its results itself.
 _Avoid_: latest, test version
 
 **Link saturation**:

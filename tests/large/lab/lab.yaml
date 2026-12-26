@@ -20,6 +20,26 @@ streams:
   - name: dc2-traffic-to-vrrp
     from: dc2-traffic:vlan390
     to: 198.18.40.1
+  # The streams above leave the first cable of each service host, the first cable of the dc1 firewall
+  # and both cables of the dc2 firewall without pings. The streams below cross them. The via streams
+  # leave from the interfaces via-dist1 and via-core1 (host-setup.sh), whose MACs keep requests and
+  # replies on the named switch; the path checks in the tests prove it.
+  - name: dc1-traffic-via-dist1-to-dc1-service
+    from: dc1-traffic:via-dist1
+    to: dc1-service:bond0
+  - name: dc2-traffic-via-dist1-to-dc2-service
+    from: dc2-traffic:via-dist1
+    to: dc2-service:bond0
+  - name: dc1-traffic-via-core1-to-vrrp
+    from: dc1-traffic:via-core1
+    to: 198.18.40.1
+  # 198.18.40.3 is the dc2 firewall's own address, which it answers as VRRP backup and as master.
+  - name: dc2-traffic-to-dc2-firewall
+    from: dc2-traffic:vlan390
+    to: 198.18.40.3
+  - name: dc2-traffic-via-core1-to-dc2-firewall
+    from: dc2-traffic:via-core1
+    to: 198.18.40.3
 state:
   - name: All four MLAG pairs are connected with peer 1 as MLAG primary.
     checks:
@@ -215,6 +235,30 @@ state:
         check: bond_member
         params: *second-member
         expected: *eligible
+frame_rate:
+  # MLAG sync frames (EtherType 0x88B5) on each peer link, counted at both ends.
+  # At most 300 in any 10 s: 220 captures of healthy peer links held at most 128, and the
+  # lowest of a sync storm held 2,224, both counted on 26 December 2026 (tests/small-shared-mac/README.md).
+  - name: dc1-core-peer-link-sync
+    ethertype: 0x88B5
+    points: [dc1-core1:eth1, dc1-core2:eth1]
+    max_frames: 300
+    window_s: 10
+  - name: dc1-dist-peer-link-sync
+    ethertype: 0x88B5
+    points: [dc1-dist1:eth1, dc1-dist2:eth1]
+    max_frames: 300
+    window_s: 10
+  - name: dc2-core-peer-link-sync
+    ethertype: 0x88B5
+    points: [dc2-core1:eth1, dc2-core2:eth1]
+    max_frames: 300
+    window_s: 10
+  - name: dc2-dist-peer-link-sync
+    ethertype: 0x88B5
+    points: [dc2-dist1:eth1, dc2-dist2:eth1]
+    max_frames: 300
+    window_s: 10
 switch_log: syslog/switches.log
 # A fresh deploy forms its bonds and MLAG within about a minute. Networka answers
 # the RouterOS licence question at each first login as soon as it is asked and

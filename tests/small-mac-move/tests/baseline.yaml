@@ -10,6 +10,18 @@ steps:
     max_outage_s:
       host1-to-host2: 0
       host2-to-host1: 0
+      host1-via-switch2-to-host2: 0  # No fault is in effect in this step, so no ping may be lost.
+    # Each host cable eth1 goes to switch1 and eth2 to switch2, so together the streams load every bond member both ways.
+    path:
+      host1-to-host2:
+        requests: &switch1 [host1:eth1, host2:eth1]
+        replies: *switch1
+      host2-to-host1:
+        requests: *switch1
+        replies: *switch1
+      host1-via-switch2-to-host2:
+        requests: &switch2 [host1:eth2, host2:eth2]
+        replies: *switch2
     expected: Both peers stay connected and every ping arrives once.
     check_state:
       - name: Both switch host bonds contain their wired member and use it for LACP forwarding.

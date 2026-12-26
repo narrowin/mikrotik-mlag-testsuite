@@ -5,6 +5,13 @@ purpose: >-
   The streams between hosts cross no firewall and must continue; the pings to the VRRP address may stop only while the address moves.
 source: https://manual.mikrotik.com/docs/high-availability-solutions/user-guides/vrrp-configuration-examples/
 lab: ../lab/lab.yaml
+log:
+  must_not:
+    # RouterOS logs "MLAG: remote heartbeat timeout" after three missed heartbeat intervals (bridge reference), which a
+    # sync storm that pins the CPU causes. A reboot or power loss need not: the 7.26rc4 release run of 25 December 2026
+    # logged it only in the two tests that drop peer bond frames, in none of its other 112 switch logs.
+    - switch: every
+      text: heartbeat timeout
 steps:
   - name: Baseline
     action:
@@ -17,6 +24,41 @@ steps:
       dc2-to-dc1-over-dci: 0
       dc1-traffic-to-vrrp: 0
       dc2-traffic-to-vrrp: 0
+      dc1-traffic-via-dist1-to-dc1-service: 0
+      dc2-traffic-via-dist1-to-dc2-service: 0
+      dc1-traffic-via-core1-to-vrrp: 0
+      dc2-traffic-to-dc2-firewall: 0
+      dc2-traffic-via-core1-to-dc2-firewall: 0
+    # The cables of every host, distribution and firewall bond and of the DCI, each at one end. The peer links carry
+    # only sync frames between healthy switches, so no stream crosses them here.
+    path:
+      dc1-traffic-to-dc1-service: {requests: &dc1-site-2 [dc1-traffic:eth2, dc1-service:eth2], replies: *dc1-site-2}
+      dc2-traffic-to-dc2-service: {requests: &dc2-site-2 [dc2-traffic:eth2, dc2-service:eth2], replies: *dc2-site-2}
+      dc1-to-dc2-over-dci:
+        requests: &dci-1 [dc1-traffic:eth1, dc1-dist1:eth2, dc1-core1:eth3, dc2-dist1:eth2, dc2-traffic:eth1]
+        replies: *dci-1
+      dc2-to-dc1-over-dci: {requests: *dci-1, replies: *dci-1}
+      dc1-traffic-to-vrrp:
+        requests: &dc1-vrrp-2 [dc1-traffic:eth2, dc1-dist2:eth2, dc1-core2:eth4]
+        replies: *dc1-vrrp-2
+      dc2-traffic-to-vrrp:
+        requests: &dc2-vrrp-2 [dc2-traffic:eth2, dc2-dist2:eth2, dc1-core2:eth3, dc1-core2:eth4]
+        replies: *dc2-vrrp-2
+      dc1-traffic-via-dist1-to-dc1-service:
+        requests: &dc1-site-1 [dc1-traffic:eth1, dc1-service:eth1]
+        replies: *dc1-site-1
+      dc2-traffic-via-dist1-to-dc2-service:
+        requests: &dc2-site-1 [dc2-traffic:eth1, dc2-service:eth1]
+        replies: *dc2-site-1
+      dc1-traffic-via-core1-to-vrrp:
+        requests: &dc1-vrrp-1 [dc1-traffic:eth1, dc1-dist1:eth2, dc1-core1:eth4]
+        replies: *dc1-vrrp-1
+      dc2-traffic-to-dc2-firewall:
+        requests: &dc2-firewall-2 [dc2-traffic:eth2, dc2-dist2:eth2, dc2-core2:eth4]
+        replies: *dc2-firewall-2
+      dc2-traffic-via-core1-to-dc2-firewall:
+        requests: &dc2-firewall-1 [dc2-traffic:eth1, dc2-dist1:eth2, dc2-core1:eth4]
+        replies: *dc2-firewall-1
     expected: Every ping arrives once before power loss.
   - name: dc1-firewall power lost
     action:
@@ -33,6 +75,12 @@ steps:
       # The retained 4 s return limit is a separate local acceptance criterion, not a bound derived from this failover calculation.
       dc1-traffic-to-vrrp: &vrrp-move 4
       dc2-traffic-to-vrrp: *vrrp-move
+      dc1-traffic-via-core1-to-vrrp: *vrrp-move  # The address moves for this stream too.
+      # No stream between hosts crosses a firewall, and the dc2 firewall keeps its power and its own address.
+      dc1-traffic-via-dist1-to-dc1-service: 0
+      dc2-traffic-via-dist1-to-dc2-service: 0
+      dc2-traffic-to-dc2-firewall: 0
+      dc2-traffic-via-core1-to-dc2-firewall: 0
     expected: Both dc1 cores see carrier go down and the dc2 firewall becomes VRRP master.
     check_state:
       - name: The dc2 firewall owns the VRRP address.

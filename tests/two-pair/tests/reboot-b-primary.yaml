@@ -1,6 +1,7 @@
 name: reboot-b-primary
 purpose: >-
-  Reboot switch-b1 in its checked MLAG primary role of pair B and measure both directions between the hosts.
+  Reboot switch-b1 in its checked MLAG primary role of pair B and measure two streams through the MLAG primaries and one
+  through the MLAG secondaries, with their paths proven first.
 source: https://manual.mikrotik.com/docs/high-availability-solutions/multi-chassis-link-aggregation-group/
 lab: ../lab/lab.yaml
 # Sample MLAG state and the host bonds once a second, for MikroTik's questions in forum topic 274744 post #67; diagnostic only.
@@ -12,6 +13,13 @@ watch_host_bonds:
   interval_s: 1
   bond: bond0
   devices: [host1, host2]
+log:
+  must_not:
+    # RouterOS logs "MLAG: remote heartbeat timeout" after three missed heartbeat intervals (bridge reference), which a
+    # sync storm that pins the CPU causes. A reboot or power loss need not: the 7.26rc4 release run of 25 December 2026
+    # logged it only in the two tests that drop peer bond frames, in none of its other 112 switch logs.
+    - switch: every
+      text: heartbeat timeout
 steps:
   - name: Baseline
     action:
@@ -20,6 +28,19 @@ steps:
     max_outage_s:
       host1-to-host2: 0
       host2-to-host1: 0
+      host1-via-secondaries-to-host2: 0
+    # eth1 of each host goes to the MLAG primary of its pair and eth2 to the secondary; eth2 of each switch is its inter-pair
+    # cable. A point proves both ends of its cable, so together they are all six data cables with requests and replies.
+    path:
+      host1-to-host2:
+        requests: &primaries [host1:eth1, switch-a1:eth2, host2:eth1]
+        replies: *primaries
+      host2-to-host1:
+        requests: *primaries
+        replies: *primaries
+      host1-via-secondaries-to-host2:
+        requests: &secondaries [host1:eth2, switch-a2:eth2, host2:eth2]
+        replies: *secondaries
     expected: Every ping arrives once before the reboot.
   - name: Reboot switch-b1
     action:
@@ -31,6 +52,8 @@ steps:
     max_outage_s:
       host1-to-host2: &reboot-limit 5  # Local availability limit retained from the original tests, not a RouterOS maximum; see docs/adr/0003.
       host2-to-host1: *reboot-limit
+      # The path check puts this stream on the cables of switch-b2 and switch-a2 both ways, so it does not cross switch-b1.
+      host1-via-secondaries-to-host2: 0  # The stream does not cross the rebooting switch; MLAG must keep it delivering.
     expected: switch-b1 has a new boot. Its peer reverts the MLAG bonds to its own LACP system ID, so pair A and host1 renegotiate LACP, and every bond returns to service under the shared system ID.
   - name: Reboot recovery
     action:
@@ -39,4 +62,5 @@ steps:
     max_outage_s:
       host1-to-host2: 0
       host2-to-host1: 0
+      host1-via-secondaries-to-host2: 0
     expected: Every stream keeps delivering after the reboot.

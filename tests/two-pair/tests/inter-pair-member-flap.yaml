@@ -1,7 +1,7 @@
 name: inter-pair-member-flap
 purpose: >-
-  Take the inter-pair bond member between switch-a1 and switch-b1 down and back. Measure both host
-  streams, which cross the inter-pair bond, and sample the host entries of both hosts on all four switches.
+  Take the inter-pair bond member between switch-a1 and switch-b1 down and back. Measure the two host
+  streams that cross this member and the one that crosses the other, and sample the host entries of both hosts on all four switches.
 source: https://forum.mikrotik.com/t/7-25-1-stable-is-released/274226/22
 lab: ../lab/lab.yaml
 # A field report saw unrelated MACs move to the peer port and the host table shrink after this flap.
@@ -29,6 +29,7 @@ steps:
     max_outage_s: &limits
       host1-to-host2: &member-limit 3  # One fast LACP timeout, three 1 s LACP intervals.
       host2-to-host1: *member-limit
+      host1-via-secondaries-to-host2: 0  # This stream uses the inter-pair cable between switch-a2 and switch-b2, not the failing one.
     expected: >-
       switch-a1 and switch-b1 each lose their only inter-pair bond member. The bond keeps forwarding over
       the member between switch-a2 and switch-b2, and traffic that reaches switch-a1 or switch-b1 crosses its peer link.
@@ -57,4 +58,5 @@ steps:
     max_outage_s:
       host1-to-host2: 0
       host2-to-host1: 0
+      host1-via-secondaries-to-host2: 0
     expected: Every stream delivers after the flap, and the final state check finds both inter-pair members in use.
