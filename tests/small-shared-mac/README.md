@@ -34,4 +34,4 @@ Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.
 LAB=tests/small-shared-mac NAME=small-shared-mac CONFIG=tests/small/lab/devices.yml TEST=shared-mac
 ```
 
-The test needs a Networka with the frame-rate check.
+What the storm means and how the other labs watch for it: [One MAC on two MLAG bonds](../../docs/findings/one-mac-on-two-mlag-bonds.md).
