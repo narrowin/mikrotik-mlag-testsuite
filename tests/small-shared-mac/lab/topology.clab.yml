@@ -1,0 +1,85 @@
+name: small-shared-mac
+mgmt:
+  network: small-shared-mac-mgmt
+  # A separate subnet keeps lab management traffic off the host's other Docker networks.
+  ipv4-subnet: 172.30.104.0/24
+topology:
+  kinds:
+    mikrotik_chr:
+      # tests/shared/start.sh exports the campaign image from tests/shared/chr-image.
+      image: ${CHR_IMAGE}
+      startup-config: ../../small/lab/switch.rsc
+      # The startup config reads the collector address, the spanning tree mode and the host-bond lacp-strict value from here.
+      env:
+        COLLECTOR: 172.30.104.10
+        STP_MODE: none
+        LACP_STRICT: "no"
+        # The bridge mlag-lacp-fallback: yes or no is written as given, default leaves the setting of the RouterOS release.
+        # That default is yes before 7.26rc4 and no from it on; 7.24.8 does not know the setting.
+        MLAG_LACP_FALLBACK: ${MLAG_LACP_FALLBACK:=default}
+  groups:
+    hosts:
+      kind: linux
+      image: mlag-host:local
+      binds:
+        - ../../small/lab/host-setup.sh:/lab/host-setup.sh:ro
+      # The host setup gives host2 a second interface with the MAC of host1.
+      env:
+        SHARED_MAC: "yes"
+      exec:
+        - sh /lab/host-setup.sh
+      # The deploy returns only when both switches answer.
+      stages:
+        create:
+          wait-for:
+            - node: switch1
+              stage: healthy
+            - node: switch2
+              stage: healthy
+  nodes:
+    syslog:
+      kind: linux
+      image: rsyslog/rsyslog@sha256:cac80b5513d78de76c301151e4d248547bcf2b5161d9c891a4b10c302f76dd56
+      # The image's own user cannot write into the lab folder that containerlab creates as root.
+      user: "0"
+      # Privileged, rsyslogd would run under the host AppArmor profile of Ubuntu,
+      # which denies writing /logs and blocks removing the container.
+      privileged: false
+      # Both switches send their log to this fixed collector address.
+      mgmt-ipv4: 172.30.104.10
+      binds:
+        - ../../shared/rsyslog.conf:/etc/rsyslog.conf:ro
+        - __clabNodeDir__:/logs
+    switch1:
+      kind: mikrotik_chr
+    switch2:
+      kind: mikrotik_chr
+    host1:
+      group: hosts
+    host2:
+      group: hosts
+    host3:
+      group: hosts
+  links:
+    # A CHR's ethN maps to RouterOS ether(N+1) because ether1 is management.
+    - endpoints:
+        - switch1:eth1
+        - switch2:eth1
+    - endpoints:
+        - host1:eth1
+        - switch1:eth2
+    - endpoints:
+        - host1:eth2
+        - switch2:eth2
+    - endpoints:
+        - host2:eth1
+        - switch1:eth3
+    - endpoints:
+        - host2:eth2
+        - switch2:eth3
+    - endpoints:
+        - host3:eth1
+        - switch1:eth4
+    - endpoints:
+        - host3:eth2
+        - switch2:eth4

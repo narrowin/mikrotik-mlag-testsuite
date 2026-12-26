@@ -15,3 +15,10 @@ for cable in eth1 eth2; do
 done
 ip address add "10.0.10.$n/24" dev bond0
 ip link set bond0 up
+# SHARED_MAC, set to yes in Small shared MAC only, gives host2 a second interface with host1's MAC,
+# so both switches see that MAC on two MLAG bonds.
+if [ "${SHARED_MAC:-}" = yes ] && [ "$n" = 2 ]; then
+    ip link add shared-mac link bond0 address 02:00:00:00:00:01 type macvlan mode bridge
+    ip address add 10.0.10.12/24 dev shared-mac
+    ip link set shared-mac up
+fi
