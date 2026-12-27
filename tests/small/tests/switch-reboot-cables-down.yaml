@@ -1,12 +1,12 @@
 name: switch-reboot-cables-down
 purpose: >-
-  Reboot switch1 in its current MLAG role with its cables following the switch as the ports of a switch on
+  Reboot switch1, the MLAG primary, with its cables following the switch as the ports of a switch on
   hardware do: up while RouterOS shuts down, down when the guest resets, and each back when the booted RouterOS
   starts that port. Measure two host streams through switch1 and two around it. Prove the stream paths first,
   verify that RouterOS restarted, then wait for MLAG and all host bonds to recover.
 lab: ../lab/lab.yaml
 # Sample MLAG state and the host bonds once a second, for MikroTik's questions in forum topic 274744 post #67; diagnostic only.
-# The MLAG-state watch also records switch1's MLAG role, which varies per deploy because the lab sets no mlag-priority.
+# The lab file proves switch1 is the MLAG primary before the test starts; the MLAG-state watch records the role during it.
 watch_mlag_state:
   interval_s: 1
   bridge: bridge
@@ -62,7 +62,7 @@ steps:
     hold_s: 5
     max_outage_s:
       # The stream crosses switch1. The limit of switch-reboot: one fast-LACP timeout plus one message interval.
-      # switch1's MLAG role varies per deploy, so the limit does not depend on it. The outage can start at switch2's
+      # switch1 is the MLAG primary. The outage can start at switch2's
       # reboot notice, while switch1's cables are still up: on hardware (MikroTik forum topic 274744 post #76, two
       # CRS318-16P-2S+ on 7.26rc1) the stream through the rebooting MLAG primary stopped 0.9 to 1.6 s from that
       # notice, about 15 s before the primary's ports went down; within this limit.
@@ -70,7 +70,7 @@ steps:
       host2-via-switch1-to-host3: *through-limit  # The path check puts this stream on the eth1 cables to switch1, so the same limit applies.
       # The path check puts these streams on the eth2 cables to switch2 at both hosts, so they do not cross switch1.
       # On that hardware the stream through the MLAG secondary stopped 1.2 to 1.8 s with mlag-lacp-fallback=yes and
-      # not at all with no, so with yes these streams can lose pings here too when switch1 is MLAG primary. The 0 s
+      # not at all with no, so with yes these streams can lose pings here too. The 0 s
       # stays: that outage is the finding.
       host1-to-host2: 0  # The stream does not cross the rebooting switch; MLAG must keep it delivering.
       host2-to-host3: 0  # The stream does not cross the rebooting switch; MLAG must keep it delivering.
