@@ -18,7 +18,7 @@ MAC ageing and whole-site power loss interrupt hosts on purpose. Reports show th
 | `lab/switch.rsc` or `lab/routeros.rsc` | RouterOS startup config for every CHR, with per-node branches on `.ShortName`. It brings the lab into the state the tests need, including the spanning tree mode and remote logging to the collector. |
 | `lab/devices.yml` | Networka inventory: device types and the lab logins. Containerlab supplies the addresses. |
 | `lab/host-setup.sh` | Bonds, addresses and fixed neighbours of the Linux hosts. Containerlab runs it once per host at deploy. The lab file's bond checks show whether it worked. |
-| `lab/lab.yaml` | Streams, state checks run before and after every test, the frame-rate check of every peer link, and the collector file `syslog/switches.log`. The MAC-move lab has two lab files, `direct-lab.yaml` and `link-lab.yaml`. |
+| `lab/lab.yaml` | Streams, state checks run before and after every test, the frame-rate check of every peer link, and the collector file `syslog/switches.log`. The MAC-move lab has two lab files, `direct-lab.yaml` and `link-lab.yaml`, and the lab with one MAC on two MLAG bonds has `lab.yaml` and `duplicate-burst-lab.yaml`. |
 | `tests/*.yaml` | One test each. The `lab` field names the lab file relative to the test file, for example `../lab/lab.yaml`. |
 
 Containerlab writes the running lab to `lab/clab-<name>/`, which the root `.gitignore` ignores.

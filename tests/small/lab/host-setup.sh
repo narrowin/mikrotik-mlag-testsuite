@@ -17,10 +17,22 @@ ip address add "10.0.10.$n/24" dev bond0
 ip link set bond0 up
 # SHARED_MAC, set to yes in Small shared MAC only, gives host2 a second interface with host1's MAC,
 # so both switches see that MAC on two MLAG bonds.
+# The interface sends only what a test sends from it: it has no IPv6, and host2 and host3 hold each other's MAC
+# as a fixed neighbour entry, so no ARP request is sent for either.
 if [ "${SHARED_MAC:-}" = yes ] && [ "$n" = 2 ]; then
     ip link add shared-mac link bond0 address 02:00:00:00:00:01 type macvlan mode bridge
+    if [ -e /proc/sys/net/ipv6/conf/shared-mac/disable_ipv6 ]; then
+        echo 1 > /proc/sys/net/ipv6/conf/shared-mac/disable_ipv6
+    fi
     ip address add 10.0.10.12/24 dev shared-mac
     ip link set shared-mac up
+    ip neigh replace 10.0.10.3 lladdr 02:00:00:00:00:03 dev shared-mac nud permanent
+    # A sender that names only the address would leave from bond0 with host2's own MAC, so this address gets its own route.
+    ip route add 10.0.10.0/24 dev shared-mac src 10.0.10.12 table 12
+    ip rule add from 10.0.10.12 lookup 12
+fi
+if [ "${SHARED_MAC:-}" = yes ] && [ "$n" = 3 ]; then
+    ip neigh replace 10.0.10.12 lladdr 02:00:00:00:00:01 dev bond0 nud permanent
 fi
 # A second interface on host2's bond loads its cable to switch1, which no other stream uses.
 # The layer2 hash takes the last bit of both MACs, so an odd MAC here and host3's odd MAC use eth1 in both directions.
