@@ -6,7 +6,7 @@ They cover RouterOS in the software bridge of CHR, not CRS switch hardware, as [
 
 | Page | What it shows |
 | --- | --- |
-| [One MAC on two MLAG bonds](one-mac-on-two-mlag-bonds.md) | Two hosts that send from one MAC through different MLAG bonds start a storm of MLAG sync frames on the peer link, and about 1 s of it is enough. |
+| [One MAC on two MLAG bonds](one-mac-on-two-mlag-bonds.md) | Two hosts that send from one MAC through different MLAG bonds start a storm of MLAG sync frames on the peer link, and about 1 s of it can be enough. |
 | [An MLAG bond without an LACP partner keeps forwarding](mlag-bond-without-lacp-partner-keeps-forwarding.md) | Frames loop back to their sender after a return, and two MLAG pairs keep sending into a rebooting MLAG primary. Written for reports to MikroTik. |
 | [A silent bond member](silent-bond-member.md) | With 100 % packet loss on one cable, or a bond member taken down on the host side, the MLAG peer keeps sending to that bond member. |
 | [Full rerun on RouterOS 7.26rc4](../../tests/releases/7.26rc4-rerun-20261226/README.md) | Every test on 26 December 2026 against the release run of 25 December and against 7.25.3, once more with traffic on every bond member, and nine findings. |

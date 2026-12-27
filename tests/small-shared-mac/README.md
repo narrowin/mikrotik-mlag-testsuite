@@ -33,7 +33,7 @@ In `duplicate-burst`, host1 may lose pings for up to 5 s while host2 sends, beca
 ### duplicate-burst on RouterOS 7.25.3
 
 Five runs on 27 December 2026 in the OrbStack VM, each on a fresh deployment, with image `mikrotik/chr:7.25.3@sha256:323d433d275d07993accc319e3fd66eda1143218d761c481cd5d8585d9e31082`, spanning tree off and Networka 0.10.0 (commit `f8b90985dd00`). Every replay gave the exit code of its run.
-The storm came in 4 of the 4 runs in which host2 sent from host1's MAC.
+The storm came in the 4 local runs in which host2 sent from host1's MAC, and not in the one run on a GitHub-hosted runner of the same day.
 
 | Run | Verdict | Most sync frames in 10 s | host1's lost pings: while host2 sends and 10 s after, then to the end | Packets sent and received by switch1's peer port in the last step | `heartbeat timeout` in the switch log |
 | --- | --- | --- | --- | --- | --- |
@@ -42,10 +42,11 @@ The storm came in 4 of the 4 runs in which host2 sent from host1's MAC.
 | [3](runs/live-20261227-7253-r3/duplicate-burst/report.md) | FAIL | 7,295 | 0, 29 and 13 | 2,233 and 2,057 in 35 s | yes |
 | [4](runs/live-20261227-7253-r4/duplicate-burst/report.md) | FAIL | 4,607 | 7, 18 and 8 | 1,152 and 1,149 in 30 s | yes |
 | [5](runs/live-20261227-7253-r5/duplicate-burst/report.md) | FAIL | 4,160 | 6, 29 and 2 | 4,640 and 4,898 in 30 s | no |
+| [GitHub](runs/gh-52069894656-7253/duplicate-burst/report.md) | PASS | 120 | 0, 0 and 0 | 75 and 75 in 30 s | no |
 
 - **Run 1** did not test the duplicate: the datagrams left from host2's own MAC. The host setup then got a route for the address of the second interface.
 - **Run 2** ran the test before it had the port counters and the last step.
-- **The storm did not end** in runs 3 to 5: it still ran 130 to 160 s after host2's last frame. In a healthy lab on 7.25.3 each peer port sent and received 8 to 13 packets in 5 s ([Small layer 3+4](../releases/7.26rc4-rerun-20261226/7.25.3/small-l34/primary-reboot-cables-down/report.md)).
+- **The storm did not end** in runs 3 to 5: it still ran 130 to 160 s after host2's last frame. Without a storm, in the [GitHub run](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/52069894656), switch1's peer port sent and received 75 packets each in the same step.
 - **Not covered:** RSTP, other releases, other lengths of the duplicate, and switch hardware. Other labs ran in the same VM. The lab does not fix which switch is MLAG primary.
 
 ### shared-mac on RouterOS 7.25.3
