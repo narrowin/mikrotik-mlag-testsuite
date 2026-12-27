@@ -2,14 +2,14 @@
 
 RouterOS 7.26rc4 behaves the same as on 25 December: it is the same image, so every difference between the two days comes from a changed test or from variation between runs.
 Against 7.25.3 it is mixed: it reboots an MLAG primary with a longer outage when spanning tree is off, and with the setting `mlag-lacp-fallback=no` it handles RSTP better.
-Besides [Small with one MAC on two MLAG bonds](../../small-shared-mac/README.md), one other lab shows a sync storm: [Large](../../large/README.md), in 4 of 20 fresh deployments.
+Besides [Small with one MAC on two MLAG bonds](../../small-shared-mac/README.md), one other lab shows a sync storm: [Large](../../large/README.md), in 4 of 20 fresh deployments on 7.26rc4 and in 1 of 28 on 7.25.3.
 Traffic on the bond members that no stream used before shows new outages in the Two-pair labs.
 
 The rerun has three parts:
 
 - **First pass:** every test on 7.26rc4 with the streams of the [release run of 25 December](../7.26rc4/README.md), which stays unchanged, and the new checks.
 - **Second pass:** every test again, with added streams so that [every bond member carries traffic](#which-bond-members-carry-traffic) in both directions.
-- **7.25.3:** every test of the labs that run on it, with the test files of the first pass.
+- **7.25.3:** every test of the labs that run on it, with the test files of the first pass. Eighteen further deployments of Large ran `baseline` alone, with the streams of the second pass, to count the storm of finding 1.
 
 ## Counts
 
@@ -49,7 +49,7 @@ Of all 118 tests, 97 gave the verdict of the release run in every run, 17 gave a
 - **Image:** `mikrotik/chr:7.26rc4@sha256:22a9e62ca5c48de917b4a04aea64877d5c46ad245ecd692c5dc3aebcf34b1436`, the newest version of the testing and development channels on 26 December.
 - **7.25.3:** `mikrotik/chr:7.25.3`, the stable release that 7.26rc4 is compared with.
 - **Tests:** branch `peer-link-supervision` with Networka 0.10.0 (commit `f8b90985dd00`). The release run used Networka 0.9.0 (commit `c2827e26aa0c`).
-- **Runs:** the first pass has 125 [lab calibration](../../../docs/tests/README.md#lab-calibration) runs on GitHub-hosted runners gave 776 results. Each replay gave the exit code of its run. Every test ran at least 3 times at the setting of the release run, and 5 or 10 times when its verdict or outage needed it. The second pass has 159 runs with 806 results, 7.25.3 has 69 runs with 406 results, and there too each replay gave the exit code of its run.
+- **Runs:** the first pass has 125 [lab calibration](../../../docs/tests/README.md#lab-calibration) runs on GitHub-hosted runners gave 776 results. Each replay gave the exit code of its run. Every test ran at least 3 times at the setting of the release run, and 5 or 10 times when its verdict or outage needed it. The second pass has 159 runs with 806 results, 7.25.3 has 69 runs with 406 results, and there too each replay gave the exit code of its run. The 18 further Large runs on 7.25.3 gave 18 results, each replay again with the exit code of its run.
 - **`mlag-lacp-fallback`:** the release run and the main columns here use the lab's default. The opposite setting is in its own column. Large does not read the setting. The default is `yes` on 7.25.3 and `no` on 7.26rc4, so 7.25.3 ran with both settings written into the switch config and each setting is compared with the same setting. Only Large compares different settings.
 
 ## Findings
@@ -57,17 +57,18 @@ Of all 118 tests, 97 gave the verdict of the release run in every run, 17 gave a
 ### 1. The Large lab shows a sync storm without a shared host MAC
 
 In 1 of 10 fresh deployments of the first pass and 3 of 10 of the second, one or both core pairs flooded their peer links in `baseline`, with 2,937 to 7,691 sync frames in 10 s.
-None of 10 deployments on 7.25.3 did; the most there was 103.
-With so few deployments, neither the added streams nor the release can be named as the reason for the difference.
+On 7.25.3 the same happened in 1 of 28 fresh deployments: in none of the 10 with the streams of the first pass, and in 1 of 18 further ones with the streams of the second pass, with 3,397 sync frames in 10 s on the dc1 core peer link ([51982481105](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982481105)). The other 27 held at most 58 in `baseline`.
+Both releases storm. With so few deployments, the counts do not show that one release or the added streams make the storm more or less likely.
 
 The storm is one MAC that the two peers of a core pair keep moving between two of their MLAG bonds.
-The job logs of the second pass name it, from the sync frames and from the bridge host tables of both peers:
+The job logs of the second pass and of the 7.25.3 storm name it, from the sync frames and from the bridge host tables of both peers:
 
-| Run | Core pair | MAC in the storm | Moves between |
-| --- | --- | --- | --- |
-| [51950026622](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51950026622) | dc1 | `00:00:5e:00:01:27`, the VRRP MAC of VLAN 390 | firewall bond and DCI bond |
-| [51950040342](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51950040342) | dc1 | `00:00:5e:00:01:27`, the VRRP MAC of VLAN 390 | firewall bond and DCI bond |
-| [51950058244](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51950058244) | dc2 | `00:00:5e:00:01:27`, and four switch MACs on VLAN 1, most often `52:54:00:d3:b9:01` | distribution bond and DCI bond |
+| Run | RouterOS | Core pair | MAC in the storm | Moves between |
+| --- | --- | --- | --- | --- |
+| [51950026622](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51950026622) | 7.26rc4 | dc1 | `00:00:5e:00:01:27`, the VRRP MAC of VLAN 390 | firewall bond and DCI bond |
+| [51950040342](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51950040342) | 7.26rc4 | dc1 | `00:00:5e:00:01:27`, the VRRP MAC of VLAN 390 | firewall bond and DCI bond |
+| [51950058244](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51950058244) | 7.26rc4 | dc2 | `00:00:5e:00:01:27`, and four switch MACs on VLAN 1, most often `52:54:00:d3:b9:01` | distribution bond and DCI bond |
+| [51982481105](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982481105) | 7.25.3 | dc1 | `00:00:5e:00:01:27`, the VRRP MAC of VLAN 390 | firewall bond and DCI bond |
 
 So no two hosts have to share a MAC. A switch's own MAC is enough: in one more storm, in a local lab on the same image, the sync frames named only the bridge MAC of dc1-dist1. What starts the storm is not known.
 Pings are lost while it lasts, so most tests stop before their fault.
@@ -145,7 +146,7 @@ Why some runs escape the cut is not proven. With `yes`, all 6 runs passed.
 
 ## New checks
 
-- **Sync frames on the peer link, at most 300 in any 10 s.** Failed in Small with one MAC on two MLAG bonds (784, 5,076 and 10,111 in three runs) and in the one Large deployment above, nowhere else in the first pass. In the second pass it failed in the same lab and in the three Large deployments of finding 1, and on 7.25.3 only in the same lab. The highest healthy count over both passes is 206, in a Large `core-reboot`, and the lowest storm is 784, so 300 separates both groups. Keep it.
+- **Sync frames on the peer link, at most 300 in any 10 s.** Failed in Small with one MAC on two MLAG bonds (784, 5,076 and 10,111 in three runs) and in the one Large deployment above, nowhere else in the first pass. In the second pass it failed in the same lab and in the three Large deployments of finding 1, and on 7.25.3 in the same lab and in the one Large deployment of finding 1. The highest healthy count over both passes is 206, in a Large `core-reboot`, and the lowest storm is 784, so 300 separates both groups. Keep it.
 - **No `heartbeat timeout` in the switch log.** Every reboot and power loss test of an MLAG lab has the rule, 92 of the 118 tests in all, counted per lab. They come from 37 test files, because the variant labs link to the files of their base lab; this branch added the rule to 28 of them. It failed only in the two tests of [Small bonded peer link, production settings](../../small-bonded-peer-link-production/README.md) that drop frames on one peer link member, in every run, as before. Two single runs failed it as well: `site-power-loss` in a Large storm deployment ([51950026622](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51950026622)), and `switch-reboot` in Small on 7.25.3 with `yes` ([51947556279](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947556279)).
 
 ## VRRP lab
@@ -193,7 +194,7 @@ Labs that need 7.26 cannot be compared: Small strict, both bonded peer link labs
 - **Worse on 7.26rc4:** `primary-reboot` and `secondary-reboot` with spanning tree off, findings 5 and 6. `switch-reboot` in Small and Small RSTP follows: with switch1 as MLAG primary it passed in 5 of 6 runs on 7.25.3 and failed in 9 of 9 on 7.26rc4. `primary-reboot-cables-down` in Medium with `yes` lost no ping on a stream with a 0 s limit and now loses 0.52 to 0.73 s.
 - **Better on 7.26rc4, with the setting `no`:** Medium RSTP. A power loss of the MLAG primary costs 1.46 to 1.56 s instead of 9.15 to 11.02 s, and a reboot with its cables down 0.94 to 1.67 s instead of 9.26 to 13.89 s. In 3 of the 5 power loss runs on 7.25.3 a sender paused; the other 2 took 9.15 and 10.82 s. With `yes` there is no clear gain.
 - **Runs only on 7.26rc4:** Medium RSTP with the access switch as root. On 7.25.3 the port `uplink` of the access switch never forwarded, so all 70 results there are FAIL at the start deadline.
-- **The same:** the storm of one MAC on two MLAG bonds, with 784, 9,513 and 13,377 sync frames in 10 s on 7.25.3.
+- **The same:** the storm of one MAC on two MLAG bonds, with 784, 9,513 and 13,377 sync frames in 10 s on 7.25.3, and the Large storm without a shared host MAC, in 1 of 28 fresh deployments on 7.25.3 and 4 of 20 on 7.26rc4 (finding 1).
 - **Large** fails the same two tests on both. `core-reboot` took 6.45 to 8.84 s on 7.25.3 and 8.11 to 17.47 s on 7.26rc4, `distribution-reboot` 8.11 to 11.44 s and 13.83 to 20.07 s, but the setting of `mlag-lacp-fallback` differs.
 
 The 10 ERRORs on 7.25.3 are explained: 5 are outages that straddle their limit, and 5 are runs that a stream cut by the test before disturbed or stopped.
@@ -475,6 +476,8 @@ Setting compared: `mlag-lacp-fallback=no`; 7.25.3 ran with its own default `yes`
 | [distribution-reboot](all-members-loaded/large/distribution-reboot/report.md) | 5 FAIL | 5 FAIL | 13.83 to 20.07 s → 8.84 to 30.16 s | — | 3,477 | [5 FAIL](7.25.3/large/distribution-reboot/report.md), 8.11 to 11.44 s | — |
 | [firewall-loss](all-members-loaded/large/firewall-loss/report.md) | 5 PASS | 4 PASS, 1 FAIL | 2.70 to 3.64 s → 2.70 to 3.01 s | — | 3,358 | [5 PASS](7.25.3/large/firewall-loss/report.md), 2.70 to 3.64 s | — |
 | [site-power-loss](all-members-loaded/large/site-power-loss/report.md) | 5 PASS | 4 PASS, 1 FAIL | 2.74 to 3.43 s → 2.80 to 3.11 s | — | 90 | [5 PASS](7.25.3/large/site-power-loss/report.md), 2.80 to 3.74 s | — |
+
+The 7.25.3 column holds the 10 deployments with the test files of the first pass. Of the 18 further deployments on 7.25.3, with the streams of the second pass, `baseline` passed in 17 and failed in 1 on the frame-rate check (finding 1).
 
 ### medium, all members loaded
 
@@ -789,3 +792,5 @@ The 50 calibration runs of 25 December that the tables use:
 | small-mac-move | [51947383368](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947383368), [51947461229](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947461229), [51947536711](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947536711), [51947582795](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947582795) (lacp-timeout and primary-reboot only), [51947615209](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947615209) (lacp-timeout and primary-reboot only) | [51947418896](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947418896), [51947494438](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947494438), [51947569667](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947569667) |
 | small-rstp | [51947367681](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947367681), [51947446762](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947446762), [51947522439](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947522439) | [51947409243](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947409243), [51947484342](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947484342), [51947560907](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947560907) |
 | small-shared-mac | [51947372676](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947372676), [51947451652](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947451652), [51947527183](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947527183) | — |
+
+The 18 further deployments of Large on 7.25.3, `baseline` only, on `main` at commit `ed736da2`: [51982470844](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982470844), [51982474553](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982474553), [51982478017](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982478017), [51982481105](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982481105), [51982484037](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982484037), [51982487128](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982487128), [51982490054](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982490054), [51982493076](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982493076), [51982496160](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982496160), [51982499107](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982499107), [51982502191](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982502191), [51982505361](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982505361), [51982508391](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982508391), [51982511642](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982511642), [51982515033](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982515033), [51982518080](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982518080), [51986405312](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51986405312), [51986417513](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51986417513).

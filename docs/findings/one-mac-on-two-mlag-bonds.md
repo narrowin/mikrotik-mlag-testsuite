@@ -21,8 +21,8 @@ MikroTik's forum has reports of such a storm that pins the CPU and ends in heart
 
 ## A storm without a shared host MAC
 
-The same storm comes without two hosts on one MAC. In the same rerun the Large lab stormed in 4 of 20 fresh deployments on 7.26rc4, with 2,937 to 7,691 sync frames in 10 s, and in none of 10 on 7.25.3.
-In the three storms whose MAC was read, the two peers kept moving the VRRP MAC between two of their MLAG bonds. In one of them they also moved four switch MACs, and in a local storm only a switch MAC.
+The same storm comes without two hosts on one MAC, on both releases. The Large lab stormed in 4 of 20 fresh deployments on 7.26rc4, with 2,937 to 7,691 sync frames in 10 s, and in 1 of 28 on 7.25.3, with 3,397 in its test `baseline` ([run 51982481105](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51982481105)). The rerun page links [all 28 runs on 7.25.3](../../tests/releases/7.26rc4-rerun-20261226/README.md#7253).
+In the four storms whose MAC was read, the one on 7.25.3 among them, the two peers kept moving the VRRP MAC between two of their MLAG bonds. In one of them they also moved four switch MACs, and in a local storm only a switch MAC.
 What the storms have in common is one MAC that the peers learn on two MLAG bonds.
 [Finding 1 of the rerun](../../tests/releases/7.26rc4-rerun-20261226/README.md#1-the-large-lab-shows-a-sync-storm-without-a-shared-host-mac) names the runs, the MACs and the bonds.
 
