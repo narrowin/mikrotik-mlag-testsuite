@@ -2,13 +2,13 @@
 
 When two hosts on different MLAG bonds send from the same MAC address, the two MLAG peers flood the peer link with MLAG sync frames (EtherType `0x88B5`).
 A healthy Small lab carries about 50 sync frames in 10 s; with the shared MAC it carried 2,224 to 5,629 within the 5 s that each run lasted.
-The second host does not have to stay: 96 frames within about 1 s started a storm in 4 of 5 runs, and it still ran more than two minutes later in the three runs that measured it.
+The second host does not have to stay: 96 frames within about 1 s started a storm in 7 of 9 runs on 7.25.3 and in 1 of 3 on 7.26rc4, on GitHub-hosted runners too. In 6 of the 7 storms that were measured to the end of the test, it still ran more than two minutes later.
 MikroTik's forum has reports of such a storm that pins the CPU and ends in heartbeat timeouts.
 
 ## Evidence
 
 - The lab is [Small with one MAC on two MLAG bonds](../../tests/small-shared-mac/README.md): host2 has a second interface with host1's MAC, and both hosts ping host3 ten times a second.
-- Three local runs of its test [shared-mac](../../tests/small-shared-mac/tests/shared-mac.yaml) on 26 December 2026, RouterOS 7.26rc4, spanning tree off: FAIL in 3 of 3. The [lab README](../../tests/small-shared-mac/README.md#local-runs) lists the counts per run.
+- Three local runs of its test [shared-mac](../../tests/small-shared-mac/tests/shared-mac.yaml) on 26 December 2026, RouterOS 7.26rc4, spanning tree off: FAIL in 3 of 3. The [lab README](../../tests/small-shared-mac/README.md#runs) lists the counts per run.
 - Three GitHub runs of the same test on the same day and release: FAIL in 3 of 3, with 784, 5,076 and 10,111 sync frames in 10 s ([full rerun](../../tests/releases/7.26rc4-rerun-20261226/README.md)).
 - Three GitHub runs on RouterOS 7.25.3: FAIL in 3 of 3, with 784, 9,513 and 13,377 sync frames in 10 s. The storm is not new in 7.26.
 - Three runs of an unchanged Small lab on the same day and release: PASS in 3 of 3, at most 48 to 50 sync frames in any 10 s.
@@ -17,11 +17,20 @@ MikroTik's forum has reports of such a storm that pins the CPU and ends in heart
 ## A short duplicate can be enough
 
 - In the same lab, the test [duplicate-burst](../../tests/small-shared-mac/tests/duplicate-burst.yaml) lets host2 send 96 frames from host1's MAC within about 1 s and then none, while host1 keeps pinging host3.
-- Five local runs on 27 December 2026, RouterOS 7.25.3, spanning tree off, each on a fresh deployment: FAIL in 4, with 4,160 to 10,799 sync frames in 10 s. The first run was ERROR, because host2 sent from its own MAC; it held at most 50.
-- One GitHub run on 7.25.3 on the same day: PASS, at most 120 sync frames in 10 s and no lost ping ([run 52069894656](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/52069894656)). So a short duplicate does not start a storm in every run.
-- No storm ended within the test. In the three runs that measured it, it still ran 130 to 160 s after host2's last frame.
-- host1 kept losing pings after host2 had stopped, for at most 0.33 s at a time, and in three of the four storms the switches logged `heartbeat timeout`.
-- The [lab README](../../tests/small-shared-mac/README.md#duplicate-burst-on-routeros-7253) lists the counts per run and links the reports.
+- All runs are of 27 December 2026, with spanning tree off and each on a fresh deployment. The storm did not start in every run:
+
+| RouterOS | switch1's MLAG role | Local runs with a storm | GitHub runs with a storm | Most sync frames in 10 s, with a storm | Without |
+| --- | --- | --- | --- | --- | --- |
+| 7.25.3 | differed per deploy | 4 of 4 | 0 of 1 | 4,160 to 10,799 | 120 |
+| 7.25.3 | always primary | 1 of 1 | 2 of 3 | 7,584 to 13,809 | 122 |
+| 7.26rc4 | always primary | not run | 1 of 3 | 14,457 | 124 and 128 |
+
+- One more local run on 7.25.3 was ERROR, because host2 sent from its own MAC. It is not counted.
+- The storm came with switch1 as MLAG primary and as MLAG secondary, so it does not need one of the two roles.
+- In 6 of the 7 storms that were measured to the end of the test, the storm still ran 130 to 160 s after host2's last frame.
+- The storm on 7.26rc4 had ended by then ([run 52082207800](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/52082207800)). About 52 s after the duplicate both switches logged `peer link down`, and no ping was lost after that. The report does not show what ended it.
+- host1 kept losing pings after host2 had stopped, for at most 0.33 s at a time, and in 5 of the 8 storms the switches logged `heartbeat timeout`.
+- The [lab README](../../tests/small-shared-mac/README.md#duplicate-burst-on-routeros-7253-and-726rc4) lists the counts per run and links the reports.
 
 ## What keeps it going
 
@@ -55,5 +64,6 @@ What the storms have in common is one MAC that the peers learn on two MLAG bonds
 
 - Whether the storm needs a CHR with one vCPU, as every lab uses, or also happens on switch hardware.
 - Whether it happens with RSTP. The lab runs with spanning tree off.
-- Whether a storm ever ends by itself. The tests watch it for 160 s after the second sender has stopped.
-- How short the duplicate can be. Only 96 frames in about 1 s were tested, on 7.25.3.
+- What ended the storm in [run 52082207800](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/52082207800), and how long the other storms would last. The tests watch for 160 s after the second sender has stopped.
+- How short the duplicate can be. Only 96 frames in about 1 s were tested.
+- How often it starts. The runs are too few to say that 7.26rc4 storms less often than 7.25.3.

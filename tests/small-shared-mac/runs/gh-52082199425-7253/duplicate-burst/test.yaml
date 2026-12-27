@@ -1,0 +1,52 @@
+name: duplicate-burst
+purpose: >-
+  Let host2 send 96 UDP datagrams within about 1 s from host1's MAC through its own MLAG bond and then
+  nothing more from that MAC, and count the MLAG sync frames on the peer link for the 160 s after it.
+source: https://manual.mikrotik.com/docs/high-availability-solutions/multi-chassis-link-aggregation-group/
+lab: ../lab/duplicate-burst-lab.yaml
+# Diagnostic, without a verdict: the packets of every switch port per step. The peer port ether2 in the last step
+# shows whether a storm still runs then, because the frame-rate check reports only the highest window.
+watch_mlag_state:
+  interval_s: 5
+  bridge: bridge
+  devices: [switch1, switch2]
+steps:
+  - name: host2 sends 96 datagrams from host1's MAC
+    action:
+      observe: true
+    # The distribution check is the sender: 12 flows in eight rounds, one datagram every 10 ms, are 96
+    # datagrams in about 1 s from host2's interface shared-mac, and none after. As a control it also
+    # proves that all 96 left on one cable of host2's bond and reached host3 once.
+    distribution:
+      from: ["host2:shared-mac"]
+      to: "host3:bond0"
+      member_groups: [["host2:eth1", "host2:eth2"]]
+      ports: 12
+      min_percent: null
+    # One window of the frame-rate check, which counts any 10 s.
+    hold_s: 10
+    max_outage_s:
+      # host3 answers host1's MAC, which the switches see on host2's bond for about 1 s, so host1 loses
+      # pings by design. The limit only catches a stream that stops: the local availability limit of the
+      # peer link tests, not a RouterOS maximum (docs/adr/0003).
+      host1-to-host3: 5
+    expected: >-
+      All 96 datagrams reach host3 over one cable of host2's bond, and host1's pings continue.
+  - name: Only host1 sends from its MAC
+    action:
+      observe: true
+    # Twelve windows of the frame-rate check, time for a storm to end by itself.
+    hold_s: 120
+    max_outage_s: &undisturbed
+      # The MAC has one sender again and no cable changes, so no ping may be lost.
+      host1-to-host3: 0
+    expected: &settled >-
+      Both switches keep host1's MAC on host1's bond, every ping arrives and the peer link carries no
+      more sync frames than the frame-rate check of the lab file allows.
+  - name: Only host1 sends from its MAC, last 30 s
+    action:
+      observe: true
+    # Six samples of the port counters, 130 to 160 s after host2's last datagram.
+    hold_s: 30
+    max_outage_s: *undisturbed
+    expected: *settled
