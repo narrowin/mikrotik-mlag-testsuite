@@ -47,7 +47,7 @@ The storm came in the 4 local runs in which host2 sent from host1's MAC, and not
 - **Run 1** did not test the duplicate: the datagrams left from host2's own MAC. The host setup then got a route for the address of the second interface.
 - **Run 2** ran the test before it had the port counters and the last step.
 - **The storm did not end** in runs 3 to 5: it still ran 130 to 160 s after host2's last frame. Without a storm, in the [GitHub run](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/52069894656), switch1's peer port sent and received 75 packets each in the same step.
-- **Not covered:** RSTP, other releases, other lengths of the duplicate, and switch hardware. Other labs ran in the same VM. The lab does not fix which switch is MLAG primary.
+- **Not covered:** RSTP, other releases, other lengths of the duplicate, and switch hardware. Other labs ran in the same VM. In these runs the lab did not fix which switch is MLAG primary. Since lab commit `5cf5db61` it is switch1, and `duplicate-burst` has not run with that yet.
 
 ### shared-mac on RouterOS 7.25.3
 

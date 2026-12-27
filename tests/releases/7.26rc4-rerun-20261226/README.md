@@ -89,9 +89,9 @@ Runs: [51941268858](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/
 
 ### 3. The MLAG role decides the Small reboot tests
 
-Small, Small RSTP and Small strict set no `mlag-priority`, so each deployment gives switch1 its MLAG role by chance.
+In these runs Small, Small RSTP and Small strict set no `mlag-priority`, so each deployment gave switch1 its MLAG role by chance.
 On 25 December and in the first pass, over both settings, `switch-reboot` passed in 12 of 12 runs with switch1 as MLAG secondary and failed in 13 of 14 with switch1 as MLAG primary.
-One verdict of this test therefore says nothing about a release until the lab fixes the role.
+One verdict of this test in these runs therefore says nothing about a release. Since lab commit `5cf5db61` switch1 is the MLAG primary in every deployment of the three labs.
 
 ### 4. One Medium RSTP deployment never became ready
 
