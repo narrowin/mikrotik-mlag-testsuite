@@ -10,6 +10,12 @@ The old `mlag-lab` suite was removed. Its code, and how `results/` was produced,
 
 [Run a lab](#quick-start), [see the results](#results) or read the [documentation](docs/README.md).
 
+## What the tests check
+
+- **Outage:** the outage of every stream stays within the limit in the test file. [How an outage is measured](docs/adr/0009-outage-is-measured-from-numbered-pings-every-100-ms-captured-at-both-ends.md)
+- **Traffic on every bond member:** the streams use every bond member in both directions. Most tests prove it on each cable before the fault starts. [Which bond members carry traffic, and the exceptions](tests/releases/7.26rc4-rerun-20261226/README.md#which-bond-members-carry-traffic)
+- **MLAG sync frames:** every peer link carries at most 300 in any 10 s. [Why more is a storm](docs/findings/one-mac-on-two-mlag-bonds.md#how-the-tests-find-it)
+
 ## Results
 
 <!-- results:start -->

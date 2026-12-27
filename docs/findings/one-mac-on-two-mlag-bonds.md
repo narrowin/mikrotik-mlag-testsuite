@@ -22,6 +22,20 @@ MikroTik's forum has reports of such a storm that pins the CPU and ends in heart
 - host1 kept losing pings after host2 had stopped, for at most 0.33 s at a time, and in three of the four storms the switches logged `heartbeat timeout`.
 - The [lab README](../../tests/small-shared-mac/README.md#duplicate-burst-on-routeros-7253) lists the counts per run and links the reports.
 
+## What keeps it going
+
+The storm runs in the sync messages between the two MLAG peers and needs no traffic from the MAC.
+This comes from the frames of two runs of a copy of the Small lab on RouterOS 7.25.3, one with a storm and one without, captured on 27 December 2026. It describes frames on the cables, not RouterOS code.
+
+1. Normally a MAC move takes two messages. The switch that sees the MAC on another MLAG bond sends one sync update, its MLAG peer sends the same update back, and both go quiet.
+2. In the storm run, the duplicate frame and host1's own frame reached switch1 16 ms apart. switch1 put both moves, one per MLAG bond, into a single sync frame.
+3. switch2 answered with both moves, twice. switch1 answered each of those with both moves again, and so on.
+4. The two switches still exchanged these updates when the capture ended, 88 s after the last frame from the MAC on any cable.
+
+The run without a storm holds no sync frame with both moves, although the same two hosts sent in turn.
+So the storm depends on how close together the two frames reach one switch, which explains why a short duplicate does not have to start one every time.
+The captures are not published ([ADR 0012](../adr/0012-a-run-keeps-only-the-capture-slices-that-prove-its-verdict-and-captures-are-never-published.md)).
+
 ## How the tests find it
 
 - Every lab with an MLAG pair counts the sync frames at both ends of each peer link, under `frame_rate` in its lab file. More than 300 in any 10 s fails the test, also when no ping is lost.
