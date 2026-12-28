@@ -34,7 +34,8 @@ The machine needs Docker, sudo, uv, tcpdump, tshark 4.4 or newer, ping, nsenter 
 The maintainers use the OrbStack VM `mlag-external` (`orb -m mlag-external`), where the repository has the same path. Only there, first run `export PATH=/var/tmp/pt1-tools:$PATH` to use its uv 0.13.10.
 The installed `containerlab` must be built from upstream `main` at commit `b58232c09` or later, as the [root README](../../README.md#containerlab-version) describes. The MLAG topologies take the official `mikrotik/chr` image as `${CHR_IMAGE}` from [tests/shared/chr-image](../../tests/shared/chr-image), the one pin of the campaign version; the VRRP topology pins its own image by digest.
 Lab files that check the RouterOS version expect `${CHR_VERSION}`, which [tests/shared/chr-version](../../tests/shared/chr-version) prints from the tag of that pin. `lab_nw` below passes it to `nw test run`, and `nw test check` needs it too: `CHR_VERSION=$(tests/shared/chr-version) uv run --locked nw test check "$LAB"/tests/*.yaml --config "$CONFIG"`.
-`uv.lock` pins a commit from Networka `main`. Networka uses `containerlab stop` and `containerlab start` for power loss. Replay historical runs with the Networka revision that recorded them if their evidence format differs. [Networka lab tests](https://narrowin.github.io/networka/lab-tests/).
+
+Run `uv sync --locked` to install the [Networka release pinned by the suite](../../pyproject.toml) from PyPI. Networka uses `containerlab stop` and `containerlab start` for power loss. Replay historical runs with the Networka revision that recorded them if their evidence format differs. [Networka lab tests](https://narrowin.github.io/networka/lab-tests/).
 
 Check first what is running and deployed, and touch no lab you did not start.
 
