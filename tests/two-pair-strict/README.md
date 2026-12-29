@@ -10,6 +10,8 @@ The startup config, host setup and inventory are the two-pair lab's files in [te
 
 The [secondary reboot with cables down](tests/reboot-a-secondary-cables-down.yaml) keeps the host bonds at their defaults. Compare it with the [same reboot with min-links=1](../two-pair-strict-min-links-1/README.md) to isolate the minimum on the inter-pair bond.
 
+Compare [a paused primary](tests/freeze-a-primary.yaml) with [one silent inter-pair bond member](tests/inter-pair-member-two-way-loss.yaml) in both this lab and [Two-pair](../two-pair/README.md#tests-and-their-limits). The pause stops the entire guest for 20 seconds. The member test drops frames on just one cable for 25 seconds. Both keep carrier up. Compare the outage with the duration of each fault and check the independent path separately.
+
 ## Live runs
 
 Run on 28 November 2026 with RouterOS 7.26beta7 in our CHR image `ghcr.io/narrowin/vrnetlab_mikrotik_routeros@sha256:dbd8a548b23d2009372ff20dcd8f345cc3eaf31b39422b0e659c1f72e2656f10` and Networka 0.5.2+chr.5. Each listed test ran once. Every replay produced byte-identical `result.json` and `report.md`. The links open the generated reports, and [image-proof.json](runs/live-20261128-image-dbd8a548/image-proof.json) records the image of every node; full evidence stays in `test-results/live-20261128-image-dbd8a548/two-pair-strict/`.

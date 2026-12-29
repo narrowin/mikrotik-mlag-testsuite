@@ -117,7 +117,7 @@ sudo install "$(go env GOPATH)/bin/containerlab" /usr/local/bin/containerlab
 
 The MLAG topologies take the official [`mikrotik/chr`](https://hub.docker.com/r/mikrotik/chr) image as `${CHR_IMAGE}`; `tests/shared/start.sh` exports it from [`tests/shared/chr-image`](tests/shared/chr-image), which holds the tag and digest of the campaign version ([ADR 0020](docs/adr/0020-labs-run-on-upstream-containerlab-and-the-official-chr-image.md), [ADR 0021](docs/adr/0021-the-labs-run-one-campaign-build-and-every-tracked-release-gets-its-own-run.md)). A version change edits only that line; the lab files that check the version read it from `CHR_VERSION`. The standalone VRRP lab keeps its own pin.
 
-The suite uses [Networka 0.10.3 from PyPI](https://pypi.org/project/networka/0.10.3/). To change the release, update the version in [pyproject.toml](pyproject.toml), run `uv lock` and commit both `pyproject.toml` and `uv.lock`.
+This calibration branch uses the [Networka Git source](https://github.com/narrowin/networka) for the VRRP watches and guest pause. [uv.lock](uv.lock) fixes the exact commit. Use `uv sync --locked` to install that revision. The earlier tests on the P1 branch use Networka 0.10.3 from PyPI.
 
 The live runs of 28 November 2026 used Networka 0.5.2+chr.5, a source archive of Networka commit `8b504ba`, which is on `main`. The kind joins each data port to its QEMU tap through a bridge with MAC learning off that forwards LACP and LLDP, and it provisions the management address. The labs need no QEMU wrapper, bridge-learning step or custom CHR mounts. Historical results retain the image and client used for those runs; they are not reclassified as results of this stack.
 
@@ -144,6 +144,7 @@ Every MLAG lab runs with spanning tree off unless its row says RSTP.
 | [Small with two independent hosts](tests/small-shared-mac-bystanders/README.md) | Check both cables between host4 and host5 while two other hosts send from one MAC. |
 | [Small with the layer 3+4 hash](tests/small-l34/README.md) | The Small lab with bonds that hash on addresses and ports, and pings, UDP and TCP on every host cable. |
 | [Small RSTP](tests/small-rstp/README.md) | The Small lab with RSTP and the MLAG pair as root. |
+| [Small RSTP with VRRP](tests/small-rstp-vrrp/README.md) | Two dual-connected VRRP routers, a host using the virtual address and two independent hosts on a separate VLAN. |
 | [Medium](tests/medium/README.md) | One MLAG pair, an access switch with one LACP bond to both peers, and two hosts. |
 | [Medium RSTP](tests/medium-rstp/README.md) | The Medium lab with RSTP and the MLAG pair as root. |
 | [Medium RSTP with the access switch as root](tests/medium-rstp-access-root/README.md) | The Medium lab with RSTP and a switch outside the pair as root. |
