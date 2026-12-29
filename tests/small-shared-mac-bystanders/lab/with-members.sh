@@ -1,0 +1,1 @@
+../../small-shared-mac/lab/with-members.sh
