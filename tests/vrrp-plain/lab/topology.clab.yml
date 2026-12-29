@@ -1,0 +1,50 @@
+name: vrrp-plain
+mgmt:
+  network: vrrp-plain-mgmt
+  ipv4-subnet: 172.30.128.0/24
+topology:
+  kinds:
+    mikrotik_chr:
+      image: ${CHR_IMAGE}
+      env:
+        COLLECTOR: 172.30.128.10
+  nodes:
+    syslog:
+      kind: linux
+      image: rsyslog/rsyslog@sha256:cac80b5513d78de76c301151e4d248547bcf2b5161d9c891a4b10c302f76dd56
+      user: "0"
+      privileged: false
+      mgmt-ipv4: 172.30.128.10
+      binds:
+        - ../../shared/rsyslog.conf:/etc/rsyslog.conf:ro
+        - __clabNodeDir__:/logs
+    switch1:
+      kind: mikrotik_chr
+      startup-config: switch.rsc
+    vrrp-primary:
+      kind: mikrotik_chr
+      startup-config: router.rsc
+      env:
+        LAN_ADDRESS: 10.0.20.101
+        VRRP_PRIORITY: "200"
+    vrrp-backup:
+      kind: mikrotik_chr
+      startup-config: router.rsc
+      env:
+        LAN_ADDRESS: 10.0.20.102
+        VRRP_PRIORITY: "100"
+    host3:
+      kind: linux
+      image: mlag-host:local
+      exec:
+        - ip address add 10.0.20.3/24 dev eth1
+      stages:
+        create:
+          wait-for:
+            - node: switch1
+              stage: healthy
+  links:
+    # CHR ethN maps to RouterOS ether(N+1) because ether1 is management.
+    - endpoints: [vrrp-primary:eth1, switch1:eth1]
+    - endpoints: [vrrp-backup:eth1, switch1:eth2]
+    - endpoints: [host3:eth1, switch1:eth3]
