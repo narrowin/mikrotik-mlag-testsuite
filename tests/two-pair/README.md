@@ -14,6 +14,15 @@ The [29 December 2026 calibration on RouterOS 7.26rc4 with Networka 0.10.1](../.
 
 The four pair A reboot tests also record [flood delivery](https://narrowin.github.io/networka/lab-tests/). Compare sequence numbers at the receiver and the sender to distinguish duplicate delivery from a frame returning to its sender. The timing records let you compare each observation with the reboot and MLAG state changes.
 
+## GitHub measurements on 29 December 2026
+
+The [comparison](../../docs/tests/2026-12-29-mlag-vrrp-freeze.md#two-pair) used RouterOS 7.26rc4 and [Networka 1832e2ce](https://github.com/narrowin/networka/commit/1832e2ceacf651051434c65613dd28d752c0ea56). The affected streams allow up to 5 s for the pause and 4 s for a silent member, with the same limits on return. The independent stream allows zero loss. Each verdict links to the report from a fresh deployment.
+
+| Test | Runs | Verdicts and reports |
+| --- | --- | --- |
+| [freeze-a-primary](tests/freeze-a-primary.yaml) | 3 | [FAIL 52521722450](runs/gh-52521722450-726rc4/freeze-a-primary/report.md) · [FAIL 52522713183](runs/gh-52522713183-726rc4/freeze-a-primary/report.md) · [FAIL 52522734356](runs/gh-52522734356-726rc4/freeze-a-primary/report.md) |
+| [inter-pair-member-two-way-loss](tests/inter-pair-member-two-way-loss.yaml) | 3 | [FAIL 52521731633](runs/gh-52521731633-726rc4/inter-pair-member-two-way-loss/report.md) · [FAIL 52522713183](runs/gh-52522713183-726rc4/inter-pair-member-two-way-loss/report.md) · [FAIL 52522734356](runs/gh-52522734356-726rc4/inter-pair-member-two-way-loss/report.md) |
+
 ## Live runs
 
 Run on 28 November 2026 with RouterOS 7.26beta7 in our CHR image `ghcr.io/narrowin/vrnetlab_mikrotik_routeros@sha256:dbd8a548b23d2009372ff20dcd8f345cc3eaf31b39422b0e659c1f72e2656f10` and Networka 0.5.2+chr.5. Each listed test ran once. Every replay produced byte-identical `result.json` and `report.md`. The links open the generated reports, and [image-proof.json](runs/live-20261128-image-dbd8a548/image-proof.json) records the image of every node; full evidence stays in `test-results/live-20261128-image-dbd8a548/two-pair/`.

@@ -16,6 +16,16 @@ Compare the two router role histories with the virtual MAC's host entries on the
 
 Compare those observations with the three traffic streams, the MLAG state, the collector log and the rate of MLAG sync frames on the peer link. The rate limit of 300 frames in 10 s and the extended 120 s and final 30 s windows match the independent-host comparison.
 
+## GitHub measurements on 29 December 2026
+
+The [comparison](../../docs/tests/2026-12-29-mlag-vrrp-freeze.md#vrrp-backup) used RouterOS 7.26rc4 and [Networka 1832e2ce](https://github.com/narrowin/networka/commit/1832e2ceacf651051434c65613dd28d752c0ea56). All streams allow zero loss. Both switches must retain the virtual MAC on the primary router's bond. Each verdict links to the report from a fresh deployment.
+
+| Test | Runs | Verdicts and reports |
+| --- | --- | --- |
+| [baseline](tests/baseline.yaml) | 1 | [PASS 52521708708](runs/gh-52521708708-726rc4/baseline/report.md) |
+| [backup-reboot](tests/backup-reboot.yaml) | 3 | [PASS 52521713346](runs/gh-52521713346-726rc4/backup-reboot/report.md) · [PASS 52522807465](runs/gh-52522807465-726rc4/backup-reboot/report.md) · [FAIL 52522820418](runs/gh-52522820418-726rc4/backup-reboot/report.md) |
+| [backup-member-loss](tests/backup-member-loss.yaml) | 3 | [FAIL 52521717915](runs/gh-52521717915-726rc4/backup-member-loss/report.md) · [PASS 52522812748](runs/gh-52522812748-726rc4/backup-member-loss/report.md) · [FAIL 52522825903](runs/gh-52522825903-726rc4/backup-member-loss/report.md) |
+
 ## Run the comparison
 
 Use [lab calibration](../../docs/tests/README.md#lab-calibration) with lab `small-rstp-vrrp` and `mlag-lacp-fallback=yes` to match the independent-host comparison. Use the same RouterOS image for all three tests. Start with `baseline` and verify both paths before running `backup-reboot` and `backup-member-loss` on fresh deployments.

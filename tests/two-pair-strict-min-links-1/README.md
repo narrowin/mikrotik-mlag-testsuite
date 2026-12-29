@@ -10,6 +10,17 @@ The [6 December Networka main power-loss check](runs/live-20261206-networka-main
 
 Compare [a paused primary](tests/freeze-a-primary.yaml) with [one silent inter-pair member](tests/inter-pair-member-two-way-loss.yaml). Both faults keep carrier up. Use [the same strict LACP setting with min-links=0](../two-pair-strict/README.md) to isolate the minimum and [the other strict LACP setting with min-links=1](../two-pair-min-links-1/README.md) to isolate strict LACP.
 
+## GitHub measurements on 29 December 2026
+
+The [comparison](../../docs/tests/2026-12-29-mlag-vrrp-freeze.md#two-pair) used RouterOS 7.26rc4 and [Networka 1832e2ce](https://github.com/narrowin/networka/commit/1832e2ceacf651051434c65613dd28d752c0ea56). The affected streams allow up to 5 s for the pause and 4 s for a silent member, with the same limits on return. The independent stream allows zero loss. Each verdict links to the report from a fresh deployment.
+
+| Test | Runs | Verdicts and reports |
+| --- | --- | --- |
+| [freeze-a-primary](tests/freeze-a-primary.yaml) | 3 | [PASS 52522708362](runs/gh-52522708362-726rc4/freeze-a-primary/report.md) · [PASS 52522728912](runs/gh-52522728912-726rc4/freeze-a-primary/report.md) · [PASS 52522750908](runs/gh-52522750908-726rc4/freeze-a-primary/report.md) |
+| [inter-pair-member-two-way-loss](tests/inter-pair-member-two-way-loss.yaml) | 3 | [PASS 52522708362](runs/gh-52522708362-726rc4/inter-pair-member-two-way-loss/report.md) · [PASS 52522728912](runs/gh-52522728912-726rc4/inter-pair-member-two-way-loss/report.md) · [PASS 52522750908](runs/gh-52522750908-726rc4/inter-pair-member-two-way-loss/report.md) |
+
+## Run the lab
+
 ```sh
 LAB=tests/two-pair-strict-min-links-1
 NAME=two-pair-strict-min-links-1

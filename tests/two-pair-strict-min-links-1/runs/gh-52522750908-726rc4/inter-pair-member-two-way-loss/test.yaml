@@ -1,0 +1,93 @@
+name: inter-pair-member-two-way-loss
+purpose: >-
+  Drop every frame in both directions on the inter-pair bond member between switch-a1 and switch-b1
+  while carrier stays up. Measure failover to the surviving member and any outage when the impaired member returns.
+source: https://forum.mikrotik.com/t/ros-mlag-use-cases-known-issues-and-fixes/274744/97
+lab: ../lab/lab.yaml
+watch_mlag_state:
+  interval_s: 1  # Sample MLAG state and interface counters once a second during the fault.
+  bridge: bridge
+  devices: [switch-a1, switch-a2, switch-b1, switch-b2]
+log:
+  must_not:
+    - switch: switch-a1
+      text: ether3 link down  # Carrier must stay up at both ends of the impaired member.
+    - switch: switch-b1
+      text: ether3 link down
+    - switch: every
+      text: heartbeat timeout  # The fault leaves both peer links intact.
+steps:
+  - name: Baseline
+    action: {observe: true}
+    hold_s: &observe-hold 4  # Observe steady delivery for one interval beyond the three-second fast LACP timeout.
+    max_outage_s: &loss-free  # All streams must deliver in the steady state.
+      host1-to-host2: 0
+      host2-to-host1: 0
+      host1-via-secondaries-to-host2: 0
+    path: &paths
+      host1-to-host2:
+        requests: &primaries [host1:eth1, switch-b1:eth2, switch-a1:eth2, host2:eth1]
+        replies: *primaries
+      host2-to-host1:
+        requests: *primaries
+        replies: *primaries
+      host1-via-secondaries-to-host2:
+        requests: &secondaries [host1:eth2, switch-b2:eth2, switch-a2:eth2, host2:eth2]
+        replies: *secondaries
+    check_state:
+      - &carrier
+        name: The inter-pair bond member between switch-a1 and switch-b1 has carrier at both ends.
+        checks:
+          - device: switch-a1
+            check: interface_up
+            params: &ether3 {interface: ether3}
+            expected: true
+          - device: switch-b1
+            check: interface_up
+            params: *ether3
+            expected: true
+    expected: Every ping arrives over its named inter-pair bond member.
+  - name: Inter-pair member loses frames in both directions
+    action:
+      impair: &cable switch-a1:eth2
+      direction: both
+      loss_percent: 100  # Drop all frames, including LACPDUs, with netem at both cable ends.
+    hold_s: 25  # Match the Small cable impairment and observe sustained loss beyond fast LACP detection.
+    max_outage_s:
+      host1-to-host2: &failover-limit 4  # Allow one three-second fast LACP timeout and one message interval for failover.
+      host2-to-host1: *failover-limit  # Requests and replies both use the impaired member before failover.
+      host1-via-secondaries-to-host2: 0  # Requests and replies use the surviving member of the inter-pair bond.
+    check_state:
+      - *carrier
+      - name: Both MLAG pairs remain connected and the surviving inter-pair bond member is in use at both ends.
+        checks:
+          - {device: switch-a1, check: mlag, params: &bridge {bridge: bridge}, expected: &connected {connected: true}}
+          - {device: switch-a2, check: mlag, params: *bridge, expected: *connected}
+          - {device: switch-b1, check: mlag, params: *bridge, expected: *connected}
+          - {device: switch-b2, check: mlag, params: *bridge, expected: *connected}
+          - device: switch-a2
+            check: lacp_member
+            params: &inter-pair {bond: inter-pair, member: ether3}
+            expected: &in-use {synchronization: true, collecting: true, distributing: true}
+          - device: switch-b2
+            check: lacp_member
+            params: *inter-pair
+            expected: *in-use
+    expected: >-
+      Both ends keep carrier and report netem drops. The streams through the MLAG primaries move to the surviving
+      inter-pair bond member while the stream through the secondaries keeps delivering.
+  - name: Inter-pair impairment cleared
+    action: {impair: *cable, clear: true}
+    recovery_deadline_s: 30  # Allow rejoin at both ends and repeated full state checks across both MLAG pairs.
+    hold_s: 5  # Keep measuring beyond one fast LACP timeout after both members are in use again.
+    max_outage_s:
+      host1-to-host2: &return-limit 4  # Allow three fast LACP intervals and one further interval as traffic returns to the member.
+      host2-to-host1: *return-limit  # This stream also returns to the cleared member.
+      host1-via-secondaries-to-host2: 0  # The surviving member continues forwarding during rejoin.
+    expected: The default queues return at both ends and the returning member rejoins at both switches.
+  - name: Inter-pair bond recovery
+    action: {observe: true}
+    hold_s: *observe-hold
+    max_outage_s: *loss-free
+    path: *paths
+    expected: Every stream delivers on its original inter-pair bond member.
