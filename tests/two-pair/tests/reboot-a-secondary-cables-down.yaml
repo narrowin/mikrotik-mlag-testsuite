@@ -64,9 +64,16 @@ steps:
       host1-to-host2: &reboot-limit 5  # Local availability limit retained from the original tests, not a RouterOS maximum; see docs/adr/0003.
       host2-to-host1: *reboot-limit  # Crosses the same cables in the other direction.
       host1-via-secondaries-to-host2: *reboot-limit  # This stream crosses switch-a2 both ways; the same availability limit.
+    # A working path should stay available when the last cable returns. Flag even one unanswered ping
+    # after that point, separately from the 5 s limit. This is a local check, not a RouterOS guarantee.
+    max_rejoin_outage_s:
+      host1-to-host2: 0
+      host2-to-host1: 0
+      host1-via-secondaries-to-host2: 0
     expected: >-
       switch-a2 has a new boot. Its data cables stay up through shutdown, go down at the guest reset and come back as
-      RouterOS starts each port. Its peer keeps the shared LACP system ID, and every bond returns to service.
+      RouterOS starts each port. Its peer keeps the shared LACP system ID, every bond returns to service and
+      every ping sent after all cables are back receives a reply.
   - name: Reboot recovery
     action:
       observe: true
