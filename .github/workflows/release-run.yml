@@ -1,9 +1,9 @@
 # Runs every MLAG lab on one new RouterOS release, one lab per GitHub-hosted runner
 # (docs/adr/0021). release-watch.yml starts it; it can also be started by hand.
 # Every finished test goes to tests/releases/<version>/ on main with its verdict, ERROR
-# included, and tests/releases/README.md lists it; a broken run (missing result or lost
-# switch log) publishes nothing. Either way the issue "RouterOS <version> release run"
-# gets the evidence report and a maintainer notification.
+# included, and tests/releases/README.md lists it; a broken run (missing result, disagreeing
+# replay or lost switch log) publishes nothing. Either way the issue "RouterOS <version>
+# release run" gets the evidence report and a maintainer notification.
 name: Release run
 run-name: Release run ${{ inputs.version }}
 
@@ -177,7 +177,8 @@ jobs:
 
       # Every test with a result.json is published with its verdict, ERROR included.
       # The run is broken, and publishes nothing, when a test has no result.json (a lab job
-      # failed before producing it) or lost its switch log (docs/adr/0013, docs/adr/0021).
+      # failed before producing it), its replay disagrees with the run or it lost its switch
+      # log (docs/adr/0013, docs/adr/0021).
       - name: Judge and copy the results
         id: judge
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
@@ -195,6 +196,11 @@ jobs:
               t=$(basename "$test" .yaml); total=$((total + 1))
               result="$art/$t/result.json"
               if [ ! -f "$result" ]; then echo "- $lab/$t: no result.json" >> broken.md; broken=true; continue; fi
+              # lab-run.yml records both exit codes. A verdict that its replay does not confirm counts as none.
+              replay=$(awk -F '\t' -v t="$t" '$1 == t { print ($2 == $3 ? "agrees" : "run exit " $2 ", replay exit " $3) }' "$art/exit-codes.tsv") || replay=""
+              if [ "$replay" != agrees ]; then
+                echo "- $lab/$t: the replay does not confirm the result (${replay:-no exit codes saved})" >> broken.md; broken=true; continue
+              fi
               verdict=$(jq -r '.verdict' "$result")
               case "$verdict" in
                 pass) pass=$((pass + 1)) ;;
@@ -359,7 +365,7 @@ jobs:
           elif [ "$COMPLETE" = true ]; then
             outcome="Every test finished with a verdict, but publishing the results to main failed; see the workflow run."
           else
-            outcome="Publication is blocked because the run did not produce a complete set of results. See the workflow run for logs and available artifacts."
+            outcome="Publication is blocked because the run did not produce a complete set of confirmed results. See the workflow run for logs and available artifacts."
           fi
           notification=${notification:-blocked}
           render_links() {

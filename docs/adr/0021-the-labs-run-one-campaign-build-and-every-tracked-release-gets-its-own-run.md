@@ -51,3 +51,13 @@ The calibration gate in `lab-run.yml` still fails a lab job on ERROR, because ca
 On 26 December 2026 the operator ruled that every lab run uses the latest RouterOS release, 7.26rc4 or newer, but a run started without an image still tested 7.26beta7.
 The main results table keeps its 7.26beta7 results of 28 November 2026 and names that build in its caption, so the pin no longer says which build the table ran on.
 A person still changes the pin. The daily release watch compares it with the newest release of the testing channel and shows a warning in its workflow run when they differ.
+
+## Update: a replay that disagrees with its run blocks publishing, 29 December 2026
+
+Every lab job replays each run and saves both exit codes, but nothing compared them: the publish job read only `result.json` and would have published a PASS that its own replay did not confirm.
+An ERROR run hid such a difference completely, because `nw test replay` exits 2 both for a confirmed ERROR and for a result it does not reproduce.
+No published release is known to be affected.
+
+The lab job now records a replay that reports an error as not reproduced.
+A run whose two exit codes differ, or whose exit codes are missing, is broken: the release publishes nothing, and the issue names the test with both exit codes or says that none were saved.
+The lab job itself also fails when the two exit codes differ, in calibration and in release runs.

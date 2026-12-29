@@ -274,7 +274,10 @@ jobs:
               .venv/bin/nw test run "$test" --lab "$LAB/lab/clab-$name" --config "$config" --save "$RUN_DIR" \
               && run=0 || run=$?
             if sudo test -f "$RUN_DIR/$t/result.json"; then
-              sudo env "PATH=$PATH" .venv/bin/nw test replay "$RUN_DIR/$t" && replay=0 || replay=$?
+              sudo env "PATH=$PATH" .venv/bin/nw test replay "$RUN_DIR/$t" 2> replay-errors.txt && replay=0 || replay=$?
+              cat replay-errors.txt >&2
+              # Exit 2 is also the exit of an ERROR verdict that the replay confirms. Only an error line tells them apart.
+              if grep -q '^error:' replay-errors.txt; then replay="$replay (not reproduced)"; fi
             else
               replay=none
             fi
@@ -394,13 +397,18 @@ jobs:
           if-no-files-found: warn
 
       # A FAIL verdict is a test result. An ERROR verdict, a test without a
-      # result.json or a switch log that was not saved (docs/adr/0013) is not.
-      - name: Fail on an error, a missing result or a lost switch log
+      # result.json, a replay that disagrees with its run or a switch log that was
+      # not saved (docs/adr/0013) is not.
+      - name: Fail on an error, a missing result, a disagreeing replay or a lost switch log
         env:
           FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
         run: |
           bad=0
-          while IFS="$(printf '\t')" read -r t run _; do
+          while IFS="$(printf '\t')" read -r t run replay; do
+            if [ "$run" != "$replay" ]; then
+              echo "::error::$t run exit $run and replay exit $replay disagree"
+              bad=1
+            fi
             result="$RUN_DIR/$t/result.json"
             if ! sudo test -f "$result"; then
               echo "::error::$t wrote no result.json (run exit $run)"
