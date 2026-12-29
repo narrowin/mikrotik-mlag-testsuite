@@ -153,6 +153,8 @@ Every MLAG lab runs with spanning tree off unless its row says RSTP.
 | [Two-pair with min-links=1](tests/two-pair-min-links-1/README.md) | Change the inter-pair minimum while keeping strict LACP off during a secondary reboot. |
 | [Two-pair strict, min-links=1](tests/two-pair-strict-min-links-1/README.md) | The two-pair strict lab with a minimum of one active local inter-pair bond member. |
 | [Two-pair with strict LACP on all MLAG bonds](tests/two-pair-all-strict-min-links-1/README.md) | Compare a secondary reboot with the same settings on the inter-pair and host bonds. |
+| [Two-pair with strict LACP on host-facing MLAG bonds](tests/two-pair-host-strict-min-links-1/README.md) | Change only the switch bonds facing the hosts to `lacp-strict=yes min-links=1`. |
+| [Two-pair with host2 accepting frames on inactive members](tests/two-pair-host-rx-all/README.md) | Check whether Linux discards requests that reach host2 during a secondary reboot. |
 | [Two-pair RSTP](tests/two-pair-rstp/README.md) | The two-pair lab with RSTP and pair A as root. |
 | [Two-pair RSTP strict](tests/two-pair-rstp-strict/README.md) | The two-pair RSTP lab with `lacp-strict=yes min-links=0` on the bond between the pairs. |
 | [Two-pair RSTP strict, min-links=1](tests/two-pair-rstp-strict-min-links-1/README.md) | The two-pair RSTP lab with `lacp-strict=yes min-links=1` on the bond between the pairs. |

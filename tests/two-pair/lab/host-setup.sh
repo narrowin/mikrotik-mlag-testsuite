@@ -9,6 +9,18 @@ n=1${n#host}
 # The default MACs and addresses use the primary path. The strict labs can set host1 to .10
 # to select the secondary path with the same links, MACs and layer2+3 hash.
 ip link add bond0 address "02:00:00:11:00:$n" type bond mode 802.3ad miimon 100 lacp_rate fast xmit_hash_policy layer2+3
+expected=0
+if [ "${1:-}" = rx-all ] && [ "$n" = 12 ]; then
+    expected=1
+    ip link set bond0 type bond all_slaves_active 1
+fi
+# Verify the default in the comparison labs too, before adding members or addresses.
+actual=$(cat /sys/class/net/bond0/bonding/all_slaves_active)
+if [ "$actual" != "$expected" ]; then
+    echo "$(hostname) bond0 all_slaves_active=$actual, expected $expected" >&2
+    exit 1
+fi
+echo "$(hostname) bond0 all_slaves_active=$actual"
 # A cable joins a bond only while it is down.
 for cable in eth1 eth2; do
     ip link set "$cable" down
