@@ -8,6 +8,8 @@ The folder holds only what differs: [topology.clab.yml](lab/topology.clab.yml), 
 Each test in `tests/` is a symbolic link to the two-pair test of the same name, and Networka resolves its `lab: ../lab/lab.yaml` from the link's folder, so it runs with this lab's `lab.yaml`.
 The startup config, host setup and inventory are the two-pair lab's files in [tests/two-pair/lab](../two-pair/lab).
 
+The [secondary reboot with cables down](tests/reboot-a-secondary-cables-down.yaml) keeps the host bonds at their defaults. Compare it with the [same reboot with min-links=1](../two-pair-strict-min-links-1/README.md) to isolate the minimum on the inter-pair bond.
+
 ## Live runs
 
 Run on 28 November 2026 with RouterOS 7.26beta7 in our CHR image `ghcr.io/narrowin/vrnetlab_mikrotik_routeros@sha256:dbd8a548b23d2009372ff20dcd8f345cc3eaf31b39422b0e659c1f72e2656f10` and Networka 0.5.2+chr.5. Each listed test ran once. Every replay produced byte-identical `result.json` and `report.md`. The links open the generated reports, and [image-proof.json](runs/live-20261128-image-dbd8a548/image-proof.json) records the image of every node; full evidence stays in `test-results/live-20261128-image-dbd8a548/two-pair-strict/`.

@@ -73,22 +73,37 @@ Generate the README table and its SVG together from the repository root.
 uv run --locked nw test summary tests/results.yaml
 ```
 
+## How to verify link saturation
+
+Check both directions at each bond member before the fault. A bond can report that it collects and distributes while every stream uses the other cable. A successful exchange between the endpoints alone cannot show which member carried it.
+
+- In [Small with the layer 3+4 hash](../../tests/small-l34/README.md#streams), the Linux hosts select different cables using ICMP identifiers and TCP and UDP port pairs. Six ping streams and twelve transport streams cover the three host pairs through each switch. Networka 0.10.1 checks ping paths and transport delivery. The packet counts on each member provide the separate proof of TCP and UDP placement.
+- In [Two-pair](../../tests/two-pair/tests/reboot-a-secondary-cables-down.yaml), a second source address selects the path through the MLAG secondaries. Requests and replies must appear on the two host cables and the inter-pair cable of each path.
+- In [Small with two independent hosts](../../tests/small-shared-mac-bystanders/README.md), host4 and host5 exercise both switches. The senders with a shared MAC deliberately use a selected ingress. Spreading their traffic over both switches would change the experiment.
+
+These are low-rate checks. See [the coverage exceptions](../../tests/releases/7.26rc4-rerun-20261226/README.md#which-bond-members-carry-traffic) before assuming a different lab exercises every cable.
+
 ## Lab calibration
 
 The [29 December 2026 calibration](2026-12-29-mlag-calibration.md) compares cable behaviour on reboot, silent bond members and duplicate MAC bursts on RouterOS 7.26rc4.
 
-[lab-calibration.yml](../../.github/workflows/lab-calibration.yml) runs and replays every test of one lab on a GitHub-hosted runner through [lab-run.yml](../../.github/workflows/lab-run.yml), the same lab job as release runs. It is started by hand with the lab folder and these optional inputs:
+The [follow-up measurements](2026-12-29-mlag-follow-up.md) compare strict LACP settings and check whether a duplicate MAC burst interrupts traffic between two other hosts.
 
-- `image` and `version` run another CHR image than the campaign version, as in a release run; empty `version` takes it from the image tag.
-- `mlag-lacp-fallback` is `default`, `yes` or `no` for the bridge `mlag-lacp-fallback` of the MLAG switches. With `yes` or `no`, the labs write that value. With `default`, the labs on the startup configs of Small, Medium and Two-pair leave the setting out and keep the RouterOS default, which is `yes` before 7.26rc4 and `no` from it on; the MAC-move, bonded peer link and layer 3+4 hash labs write `yes`. The Large and VRRP labs do not read the input and stop with `yes` or `no`. RouterOS 7.24.8 does not know the setting, so run it with `default`.
+[Lab calibration](../../.github/workflows/lab-calibration.yml) resolves the current [RouterOS testing build](https://upgrade.mikrotik.com/routeros/NEWESTa7.testing) and checks that the [CHR testing tag](https://hub.docker.com/v2/repositories/mikrotik/chr/tags/testing) and the version tag have the same digest. The job stops if the two disagree. For a comparison, keep the same build and digest throughout. If testing changes, start a new comparison.
+
+[Lab run](../../.github/workflows/lab-run.yml) starts a fresh lab for each selected test on a GitHub-hosted runner. [The deployment script](../../tests/shared/lab-deployment.sh) selects the wiring and MAC ageing timer, then removes that deployment after the test and replay. Replay checks the same evidence. For an independent measurement, start another calibration.
+
+Choose the lab folder with `lab`. The remaining inputs are optional.
+
+- `image` and `version` stop the run if the current testing image or version differs from the value you supplied.
+- `mlag-lacp-fallback` is `default`, `yes` or `no` for the bridge `mlag-lacp-fallback` of the MLAG switches. With `yes` or `no`, the labs write that value. With `default`, the labs on the startup configs of Small, Medium and Two-pair leave the setting out and keep the RouterOS default, which is `yes` before 7.26rc4 and `no` from it on; the MAC-move, bonded peer link and layer 3+4 hash labs write `yes`. The [Small lab with two independent hosts](../../tests/small-shared-mac-bystanders/README.md) writes `no` by default. The Large and VRRP labs do not read the input and stop with `yes` or `no`.
 - `tests` names the tests to run, separated by spaces and without `.yaml`; empty runs every test.
 - `diagnose` prints packet-path, firewall, AppArmor and collector facts to the job log.
 
 The job summary names the image and the `mlag-lacp-fallback` input. Release runs use `default`.
 
 ```sh
-gh workflow run lab-calibration.yml -f lab=small -f mlag-lacp-fallback=no -f tests=switch-reboot \
-  -f image="mikrotik/chr:<version>@sha256:<digest>"
+gh workflow run lab-calibration.yml -f lab=small -f mlag-lacp-fallback=no -f tests=switch-reboot
 ```
 
 A local deploy and `lab_nw` take the same value from the environment. Export it before you start the lab, because the layer 3+4 hash lab checks it during the test too:
@@ -104,7 +119,7 @@ A release run runs every MLAG lab on one new RouterOS release from the stable, l
 [release-watch.yml](../../.github/workflows/release-watch.yml) checks the channels daily and starts [release-run.yml](../../.github/workflows/release-run.yml) for every version missing from [tests/releases.yaml](../../tests/releases.yaml). It can also be started by hand with the version, the image as `mikrotik/chr:<version>@sha256:<digest>` and the channel.
 A version already in `tests/releases.yaml` runs again only when started with `rerun`; its published results and its entry are then replaced, for example after a test fix.
 
-Each lab job runs [lab-run.yml](../../.github/workflows/lab-run.yml), the same steps as [lab calibration](../../.github/workflows/lab-calibration.yml), with `CHR_IMAGE` and `CHR_VERSION` set to the release instead of the campaign version. The MAC-move lab runs `mac-age-relearn` last, on a second deploy with the `age` profile. [Small with one MAC on two MLAG bonds](../../tests/small-shared-mac/README.md#burst-duration-and-ingress) deploys fresh for each test to isolate the host tables and select the ingress peer.
+Each release job uses [the same per-test deployment](../../.github/workflows/lab-run.yml) with the release image. Only `mac-age-relearn` uses the `age` profile. The [duplicate MAC burst tests](../../tests/small-shared-mac/README.md#burst-duration-and-ingress) select the ingress peer separately for each deployment.
 
 The VRRP lab keeps its own pin and is not part of release runs.
 A lab whose switch config or lab checks use a setting that older releases lack names its oldest release, as major.minor, in [tests/releases/needs.yaml](../../tests/releases/needs.yaml): `lacp-strict` needs 7.26 and `mlag-lacp-fallback` 7.25. A release run skips such a lab on an older release; the issue lists it as skipped with the release it needs, and its row or cell leaves the results table.

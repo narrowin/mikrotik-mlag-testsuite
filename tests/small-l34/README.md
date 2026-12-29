@@ -24,7 +24,7 @@ The inventory is the Small lab's [devices.yml](../small/lab/devices.yml).
 | host1 and host3 | `eth1` to switch1 | 6 | 41008, 42050 |
 | host1 and host3 | `eth2` to switch2 | 5 | 41009, 42060 |
 
-Networka numbers the ping streams in the order of the file, so a new ping stream goes to the end. The Baseline step of every test proves the cables of the ping streams with a path check. A path check follows pings only; [Cover every member of an LACP bond](https://narrowin.github.io/networka/bond-member-coverage/) shows how to choose ports and how to count UDP and TCP on each cable.
+Networka numbers the ping streams in the order of the file, so a new ping stream goes to the end. The Baseline step of every test proves the cables of the ping streams with a path check. With Networka 0.10.1, the automatic path check covers pings. The TCP and UDP results measure delivery. [Cover every member of an LACP bond](https://narrowin.github.io/networka/bond-member-coverage/) shows how to choose ports and how to count UDP and TCP on each cable.
 
 ## Tests
 
