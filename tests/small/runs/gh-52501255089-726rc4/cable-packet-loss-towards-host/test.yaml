@@ -1,0 +1,91 @@
+name: cable-packet-loss-towards-host
+purpose: >-
+  Drop every frame that switch2 sends towards host1 on the cable to host1:eth2 while carrier stays up.
+  Measure failover and rejoin with the reverse impairment of cable-packet-loss.
+source: https://forum.mikrotik.com/t/ros-mlag-use-cases-known-issues-and-fixes/274744/97
+lab: ../lab/lab.yaml
+watch_mlag_state:
+  interval_s: 1  # Sample MLAG state and interface counters once a second during the fault.
+  bridge: bridge
+  devices: [switch1, switch2]
+watch_host_bonds:
+  interval_s: 1  # Sample host1's carrier, eligibility and packet counters on the same interval.
+  bond: bond0
+  devices: [host1]
+log:
+  must_not:
+    - switch: switch2
+      text: ether3 link down  # The switch end of the impaired cable must keep carrier.
+    - switch: every
+      text: heartbeat timeout  # The fault leaves the peer link intact.
+steps:
+  - name: Baseline
+    action: {observe: true}
+    hold_s: &observe-hold 4  # Observe steady delivery for one interval beyond the three-second fast LACP timeout.
+    max_outage_s: &loss-free  # All streams must deliver in the steady state.
+      host1-to-host2: 0
+      host2-to-host3: 0
+      host1-to-host3: 0
+      host2-via-switch1-to-host3: 0
+    path: &paths
+      host1-to-host2:
+        requests: &host1-switch2 [host1:eth2, switch2:eth2, host2:eth2]
+        replies: *host1-switch2
+      host2-to-host3:
+        requests: &switch2 [host2:eth2, host3:eth2]
+        replies: *switch2
+      host1-to-host3:
+        requests: &host1-switch1 [host1:eth1, switch1:eth2, host3:eth1]
+        replies: *host1-switch1
+      host2-via-switch1-to-host3:
+        requests: &switch1 [host2:eth1, host3:eth1]
+        replies: *switch1
+    check_state:
+      - &carrier
+        name: The cable between switch2 and host1 has carrier at both ends.
+        checks:
+          - device: switch2
+            check: interface_up
+            params: {interface: ether3}
+            expected: true
+          - device: host1
+            check: interface_up
+            params: {interface: eth2}
+            expected: true
+    expected: Every ping arrives, and the host1-to-host2 stream crosses the cable from switch2 to host1.
+  - name: Cable loses frames towards host1
+    action:
+      impair: &cable host1:eth2
+      direction: in
+      loss_percent: 100  # Drop all frames leaving switch2 towards host1, including LACPDUs.
+    hold_s: 25  # Match the host-to-switch test and observe sustained loss beyond fast LACP detection.
+    max_outage_s: &limits
+      host1-to-host2: 4  # Match the outbound test's limit of one fast LACP timeout and one message interval.
+      host2-to-host3: 0  # The stream uses switch2 and crosses neither host1 cable.
+      host1-to-host3: 0  # The stream uses host1's cable to switch1 in both directions.
+      host2-via-switch1-to-host3: 0  # The stream uses switch1 and crosses neither host1 cable.
+    check_state:
+      - *carrier
+      - name: The MLAG pair remains connected and host1's surviving bond member is eligible.
+        checks:
+          - {device: switch1, check: mlag, params: &bridge {bridge: bridge}, expected: &connected {connected: true}}
+          - {device: switch2, check: mlag, params: *bridge, expected: *connected}
+          - device: host1
+            check: bond_member
+            params: {bond: bond0, member: eth1}
+            expected: {carrier: true, eligible: true}
+    expected: >-
+      Both ends keep carrier and switch2 reports netem drops. The host1-to-host2 stream moves to host1's surviving
+      bond member and all three other streams keep delivering.
+  - name: Cable impairment cleared
+    action: {impair: *cable, clear: true}
+    recovery_deadline_s: 30  # Match the state recovery deadline in the host-to-switch test for the same bond.
+    hold_s: 5  # Match the host-to-switch test and watch for delayed loss after one fast LACP timeout.
+    max_outage_s: *limits  # Apply the same rejoin limit as cable-packet-loss while the unaffected streams deliver.
+    expected: Switch2's default queue returns and host1's cable to switch2 rejoins its bond.
+  - name: Host bond recovery
+    action: {observe: true}
+    hold_s: *observe-hold
+    max_outage_s: *loss-free
+    path: *paths
+    expected: Every stream delivers on its original host bond members.
