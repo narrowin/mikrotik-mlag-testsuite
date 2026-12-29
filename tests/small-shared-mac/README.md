@@ -5,7 +5,9 @@ The lab exists to show that the frame-rate check finds an MLAG sync storm: with 
 It has two tests, and FAIL is the verdict of a storm in both:
 
 - [duplicate-burst](tests/duplicate-burst.yaml): host2 sends 96 frames from host1's MAC within about 1 s and then none. It asks whether a short duplicate is enough and whether the storm ends.
-- [shared-mac](tests/shared-mac.yaml): host1 and host2 both send from the MAC for the whole test. FAIL is its correct verdict.
+- [shared-mac](tests/shared-mac.yaml): host1 and host2 both send from the MAC for the whole test.
+
+One PASS does not prove a fix, because the storm does not start in every run of either test.
 
 The lab has its own name, `small-shared-mac`, and management subnet, `172.30.104.0/24`, so it can run next to the Small lab.
 
@@ -23,8 +25,10 @@ Its name puts it before `shared-mac` when a run takes every test of the lab, bec
 
 ## The limits
 
-The frame-rate check allows at most 300 sync frames in any 10 s at a peer port.
-On 26 December 2026 the highest window in 220 saved captures of labs without a storm held 128 frames, and the lowest window of a sync storm held 2,224.
+The frame-rate check allows at most 300 sync frames in any second at a peer port. The labs without a shared MAC allow 300 in any 10 s.
+That limit is too strict here, because two senders that take turns with one MAC make the MLAG peers exchange about 80 sync frames a second without a storm. The [run of `shared-mac` on 7.25.3 of 26 December 2026](../releases/7.26rc4-rerun-20261226/7.25.3/small-shared-mac/shared-mac/report.md) held 784 in 10 s that way, at most 84 in any second, and lost no ping.
+In the reports saved in this repository on 29 December 2026, the 15 runs with a storm held 571 to 4,247 sync frames in their busiest second, and all other runs at most 110.
+The runs below were judged with 300 in any 10 s, and the new limit gives each of their frame-rate checks the same verdict.
 
 In `duplicate-burst`, host1 may lose pings for up to 5 s while host2 sends, because host3's replies follow the MAC to host2. After that no ping may be lost: the MAC has one sender again and no cable changes.
 

@@ -146,7 +146,7 @@ Why some runs escape the cut is not proven. With `yes`, all 6 runs passed.
 
 ## New checks
 
-- **Sync frames on the peer link, at most 300 in any 10 s.** Failed in Small with one MAC on two MLAG bonds (784, 5,076 and 10,111 in three runs) and in the one Large deployment above, nowhere else in the first pass. In the second pass it failed in the same lab and in the three Large deployments of finding 1, and on 7.25.3 in the same lab and in the one Large deployment of finding 1. The highest healthy count over both passes is 206, in a Large `core-reboot`, and the lowest storm is 784, so 300 separates both groups. Keep it.
+- **Sync frames on the peer link, at most 300 in any 10 s.** Failed in Small with one MAC on two MLAG bonds (784, 5,076 and 10,111 in three runs) and in the one Large deployment above, nowhere else in the first pass. In the second pass it failed in the same lab and in the three Large deployments of finding 1, and on 7.25.3 in the same lab and in the one Large deployment of finding 1. The highest healthy count over both passes is 206, in a Large `core-reboot`, and the lowest storm in a lab without a shared MAC is 2,937, so 300 separates both groups. Keep it there. The runs with 784 in Small with one MAC on two MLAG bonds are not counted as storms since 29 December 2026: the saved one never held more than 84 in a second. That lab now allows [300 in any second](../../small-shared-mac/README.md#the-limits).
 - **No `heartbeat timeout` in the switch log.** Every reboot and power loss test of an MLAG lab has the rule, 92 of the 118 tests in all, counted per lab. They come from 37 test files, because the variant labs link to the files of their base lab; this branch added the rule to 28 of them. It failed only in the two tests of [Small bonded peer link, production settings](../../small-bonded-peer-link-production/README.md) that drop frames on one peer link member, in every run, as before. Two single runs failed it as well: `site-power-loss` in a Large storm deployment ([51950026622](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51950026622)), and `switch-reboot` in Small on 7.25.3 with `yes` ([51947556279](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/51947556279)).
 
 ## VRRP lab
@@ -194,7 +194,7 @@ Labs that need 7.26 cannot be compared: Small strict, both bonded peer link labs
 - **Worse on 7.26rc4:** `primary-reboot` and `secondary-reboot` with spanning tree off, findings 5 and 6. `switch-reboot` in Small and Small RSTP follows: with switch1 as MLAG primary it passed in 5 of 6 runs on 7.25.3 and failed in 9 of 9 on 7.26rc4. `primary-reboot-cables-down` in Medium with `yes` lost no ping on a stream with a 0 s limit and now loses 0.52 to 0.73 s.
 - **Better on 7.26rc4, with the setting `no`:** Medium RSTP. A power loss of the MLAG primary costs 1.46 to 1.56 s instead of 9.15 to 11.02 s, and a reboot with its cables down 0.94 to 1.67 s instead of 9.26 to 13.89 s. In 3 of the 5 power loss runs on 7.25.3 a sender paused; the other 2 took 9.15 and 10.82 s. With `yes` there is no clear gain.
 - **Runs only on 7.26rc4:** Medium RSTP with the access switch as root. On 7.25.3 the port `uplink` of the access switch never forwarded, so all 70 results there are FAIL at the start deadline.
-- **The same:** the storm of one MAC on two MLAG bonds, with 784, 9,513 and 13,377 sync frames in 10 s on 7.25.3, and the Large storm without a shared host MAC, in 1 of 28 fresh deployments on 7.25.3 and 4 of 20 on 7.26rc4 (finding 1).
+- **The same:** the storm of one MAC on two MLAG bonds, with 9,513 and 13,377 sync frames in 10 s in two of three runs on 7.25.3, and the Large storm without a shared host MAC, in 1 of 28 fresh deployments on 7.25.3 and 4 of 20 on 7.26rc4 (finding 1).
 - **Large** fails the same two tests on both. `core-reboot` took 6.45 to 8.84 s on 7.25.3 and 8.11 to 17.47 s on 7.26rc4, `distribution-reboot` 8.11 to 11.44 s and 13.83 to 20.07 s, but the setting of `mlag-lacp-fallback` differs.
 
 The 10 ERRORs on 7.25.3 are explained: 5 are outages that straddle their limit, and 5 are runs that a stream cut by the test before disturbed or stopped.
@@ -348,7 +348,7 @@ Setting compared: `mlag-lacp-fallback=no`, the default of 7.26rc4. It was not ru
 
 | Test | 25 Dec, release run | 25 Dec, calibration | 26 Dec | Longest outage, 25 → 26 Dec | Opposite setting, 25 → 26 Dec | Most sync frames in 10 s | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [shared-mac](small-shared-mac/shared-mac/report.md) | — | — | 3 FAIL | — → 0.00 to 0.21 s | — | 10,111 | New test. FAIL is its correct verdict: the storm is there in every run. |
+| [shared-mac](small-shared-mac/shared-mac/report.md) | — | — | 3 FAIL | — → 0.00 to 0.21 s | — | 10,111 | New test. Two of the three runs hold a storm. The third, with 784, failed the limit of 300 in any 10 s, which this lab no longer uses. |
 
 ### small-strict
 

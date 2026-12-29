@@ -9,10 +9,12 @@ MikroTik's forum has reports of such a storm that pins the CPU and ends in heart
 
 - The lab is [Small with one MAC on two MLAG bonds](../../tests/small-shared-mac/README.md): host2 has a second interface with host1's MAC, and both hosts ping host3 ten times a second.
 - Three local runs of its test [shared-mac](../../tests/small-shared-mac/tests/shared-mac.yaml) on 26 December 2026, RouterOS 7.26rc4, spanning tree off: FAIL in 3 of 3. The [lab README](../../tests/small-shared-mac/README.md#runs) lists the counts per run.
-- Three GitHub runs of the same test on the same day and release: FAIL in 3 of 3, with 784, 5,076 and 10,111 sync frames in 10 s ([full rerun](../../tests/releases/7.26rc4-rerun-20261226/README.md)).
-- Three GitHub runs on RouterOS 7.25.3: FAIL in 3 of 3, with 784, 9,513 and 13,377 sync frames in 10 s. The storm is not new in 7.26.
+- Three GitHub runs of the same test on the same day and release held 784, 5,076 and 10,111 sync frames in 10 s ([full rerun](../../tests/releases/7.26rc4-rerun-20261226/README.md)). The last two are storms.
+- Three GitHub runs on RouterOS 7.25.3 held 784, 9,513 and 13,377 sync frames in 10 s. The last two are storms, so the storm is not new in 7.26.
+- The [7.25.3 run with 784](../../tests/releases/7.26rc4-rerun-20261226/7.25.3/small-shared-mac/shared-mac/report.md) is not a storm. It held at most 84 sync frames in any second and lost no ping: the switches only reported each move of the MAC between its two senders. The report of the 7.26rc4 run with 784 is not saved here, so the same is likely but not proven for it.
+- Both runs with 784 were FAIL, because the limit was 300 in any 10 s until 29 December 2026. This page counted them as storms until then.
 - Three runs of an unchanged Small lab on the same day and release: PASS in 3 of 3, at most 48 to 50 sync frames in any 10 s.
-- The storm starts with the lab, so pings are already lost before the test's one step, and the run stops there.
+- The storm can start with the lab or later. In the three local runs, pings were already lost before the test's one step, and the run stopped there. In the [7.26rc4 run with 5,076](../../tests/releases/7.26rc4-rerun-20261226/small-shared-mac/shared-mac/report.md) no ping was lost before the step, and the sync frames peaked 25 s after the start of the quiet window.
 
 ## A short duplicate can be enough
 
@@ -49,9 +51,9 @@ The captures are not published ([ADR 0012](../adr/0012-a-run-keeps-only-the-capt
 ## How the tests find it
 
 - Every lab with an MLAG pair counts the sync frames at both ends of each peer link, under `frame_rate` in its lab file. More than 300 in any 10 s fails the test, also when no ping is lost.
+- The lab with one MAC on two MLAG bonds allows 300 in any second instead, because two senders that take turns with one MAC cause about 80 sync frames a second without a storm. Its [README](../../tests/small-shared-mac/README.md#the-limits) gives the counts behind the limit.
 - Every test that reboots a switch or cuts its power also fails when a switch logs `heartbeat timeout`.
-- FAIL is the correct verdict of `shared-mac` while RouterOS storms. A PASS means that MikroTik fixed it, or that the check no longer works.
-- FAIL of `duplicate-burst` is a storm too. One PASS does not prove a fix, because a short duplicate does not start a storm in every run.
+- When `shared-mac` or `duplicate-burst` fails its frame-rate check, RouterOS stormed. One PASS does not prove a fix, because the storm does not start in every run of either test.
 
 ## A storm without a shared host MAC
 
