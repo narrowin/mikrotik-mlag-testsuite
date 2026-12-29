@@ -1,8 +1,8 @@
 # Runs every test of one lab on a GitHub-hosted runner, to calibrate the runners
 # against the limits before release runs (docs/adr/0021). Started by hand. The optional
-# inputs compare another image, the bridge mlag-lacp-fallback or a few tests on the runners.
+# inputs pin a matched batch, compare mlag-lacp-fallback or select a few tests.
 name: Lab calibration
-run-name: Lab calibration ${{ inputs.lab }} ${{ inputs.image || 'campaign image' }} mlag-lacp-fallback=${{ inputs.mlag-lacp-fallback }}
+run-name: Lab calibration ${{ inputs.lab }} ${{ inputs.image || 'current testing image' }} mlag-lacp-fallback=${{ inputs.mlag-lacp-fallback }}
 
 on:
   workflow_dispatch:
@@ -12,12 +12,12 @@ on:
         required: true
         type: string
       image:
-        description: CHR image as mikrotik/chr:<version>@sha256:<digest>; empty runs the campaign version in tests/shared/chr-image
+        description: Optional expected testing image as mikrotik/chr:<version>@sha256:<digest>
         required: false
         type: string
         default: ""
       version:
-        description: RouterOS version of the image; empty takes it from the image tag
+        description: Optional expected testing version
         required: false
         type: string
         default: ""
@@ -42,18 +42,51 @@ permissions:
   contents: read
 
 jobs:
+  testing:
+    name: Resolve the current testing image
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.resolve.outputs.image }}
+      version: ${{ steps.resolve.outputs.version }}
+    steps:
+      - name: Match the CHR testing tag to the RouterOS testing channel
+        id: resolve
+        env:
+          EXPECTED_IMAGE: ${{ inputs.image }}
+          EXPECTED_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          fetch() { curl --fail --silent --show-error --location --retry 3 --max-time 30 "$1"; }
+          version=$(fetch https://upgrade.mikrotik.com/routeros/NEWESTa7.testing | awk 'NR == 1 {print $1}')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?((alpha|beta|rc)[0-9]+)?$ ]] || { echo "::error::Invalid testing version"; exit 1; }
+          tags=https://hub.docker.com/v2/repositories/mikrotik/chr/tags
+          digest=$(fetch "$tags/testing" | jq -er .digest)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::Invalid CHR testing digest"; exit 1; }
+          if [[ "$(fetch "$tags/$version" | jq -er .digest)" != "$digest" ]]; then
+            echo "::error::RouterOS testing and the CHR testing image disagree. Retry once both point to the same build."
+            exit 1
+          fi
+          image="mikrotik/chr:$version@$digest"
+          if [[ -n "$EXPECTED_IMAGE" && "$image" != "$EXPECTED_IMAGE" ]] || [[ -n "$EXPECTED_VERSION" && "$version" != "$EXPECTED_VERSION" ]]; then
+            echo "::error::The requested build differs from current testing ($image). Start a new comparison."
+            exit 1
+          fi
+          echo "Testing image $image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   containerlab:
     name: Containerlab
     uses: ./.github/workflows/containerlab-build.yml
 
   calibrate:
     name: Calibrate
-    needs: containerlab
+    needs: [testing, containerlab]
     uses: ./.github/workflows/lab-run.yml
     with:
       lab: ${{ inputs.lab }}
-      image: ${{ inputs.image }}
-      version: ${{ inputs.version }}
+      image: ${{ needs.testing.outputs.image }}
+      version: ${{ needs.testing.outputs.version }}
       mlag-lacp-fallback: ${{ inputs.mlag-lacp-fallback }}
       tests: ${{ inputs.tests }}
       containerlab-artifact: ${{ needs.containerlab.outputs.artifact }}
