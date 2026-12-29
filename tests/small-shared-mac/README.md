@@ -2,31 +2,48 @@
 
 This is the [Small lab](../small/README.md) with a second interface on host2 that has host1's MAC, `02:00:00:00:00:01`, so both switches see that MAC on two MLAG bonds at once.
 The lab exists to show that the frame-rate check finds an MLAG sync storm: with the shared MAC the two switches exchange thousands of sync frames (EtherType `0x88B5`) over the peer link in 10 s, where the Small lab exchanges about 50.
-It has two tests, and FAIL is the verdict of a storm in both:
+
+Six tests vary the duration and ingress of a duplicate MAC. Two controls retain the original wiring.
 
 - [duplicate-burst](tests/duplicate-burst.yaml): host2 sends 96 frames from host1's MAC within about 1 s and then none. It asks whether a short duplicate is enough and whether the storm ends.
 - [shared-mac](tests/shared-mac.yaml): host1 and host2 both send from the MAC for the whole test. FAIL is its correct verdict.
 
 The lab has its own name, `small-shared-mac`, and management subnet, `172.30.104.0/24`, so it can run next to the Small lab.
 
-The folder holds only what differs: [topology.clab.yml](lab/topology.clab.yml), which sets `SHARED_MAC: "yes"` for the shared host setup, and [lab.yaml](lab/lab.yaml), which sends pings from both holders of the MAC to host3 and counts the sync frames at the peer port of both switches under `frame_rate`. [duplicate-burst-lab.yaml](lab/duplicate-burst-lab.yaml) is the same without host2's pings.
+The [topology](lab/topology.clab.yml) sets `SHARED_MAC: "yes"`. The [continuous test](lab/lab.yaml) sends pings from both holders of the MAC to host3 and counts the sync frames at both ends of the peer link. The [burst tests](lab/duplicate-burst-lab.yaml) omit host2's pings.
+
 The startup config, host setup and inventory are the Small lab's files in [tests/small/lab](../small/lab).
 With `SHARED_MAC: "yes"` the host setup leaves out the Small lab's `via-switch1` interface. host2's second interface sends only what a test sends from it: it has no IPv6, and host2 and host3 hold each other's MAC as fixed neighbour entries.
 Both streams of `shared-mac` use the `eth1` cables to switch1, and the `eth2` cables carry no stream, because the test counts the sync frames of one shared MAC.
+
+The [29 December 2026 calibration on RouterOS 7.26rc4 with Networka 0.10.1](../../docs/tests/2026-12-29-mlag-calibration.md#duplicate-mac-bursts) compares the six burst tests and both controls.
 
 ## The short duplicate
 
 `duplicate-burst` uses Networka's [distribution check](https://narrowin.github.io/networka/lab-tests/#distribution-check) as the sender, because it sends a fixed number of datagrams and stops: 12 flows in eight rounds, one datagram every 10 ms.
 Its report proves that all 96 left on one cable of host2's bond and reached host3 once.
 Only host1 pings host3 after that, for 160 s, the last 30 s as a step of their own. The packet counters of the peer port in that step show whether a storm still runs.
-Its name puts it before `shared-mac` when a run takes every test of the lab, because a storm can last into the next test.
+
+GitHub deploys a fresh lab for each test so a previous storm cannot affect the next observation.
+
+## Burst duration and ingress
+
+The six `duplicate-burst-*` tests start with a 10 s baseline. Host1 keeps pinging host3 while host2 sends 96 datagrams in about 1 s or 1,400 in about 14 s. The [wiring selector](lab/with-members.sh) changes which switch receives the frames on each host's `eth1`. Switch1 remains the MLAG primary.
+
+| Host1 and host2 ingress | About 1 s | About 14 s |
+| --- | --- | --- |
+| Both on the primary | [Short](tests/duplicate-burst-primary-short.yaml) | [Long](tests/duplicate-burst-primary-long.yaml) |
+| Both on the secondary | [Short](tests/duplicate-burst-secondary-short.yaml) | [Long](tests/duplicate-burst-secondary-long.yaml) |
+| Host1 on the primary and host2 on the secondary | [Short](tests/duplicate-burst-split-short.yaml) | [Long](tests/duplicate-burst-split-long.yaml) |
+
+Check host1's baseline path and host2's per-port totals before comparing runs. The distribution check requires every datagram to arrive once and only one switch port to carry the burst. Verify that the port with all the datagrams belongs to the intended peer. The peak counts only sync frames. The last 30 s of peer port counters include all packets and serve as a separate sign of continued activity.
 
 ## The limits
 
 The frame-rate check allows at most 300 sync frames in any 10 s at a peer port.
 On 26 December 2026 the highest window in 220 saved captures of labs without a storm held 128 frames, and the lowest window of a sync storm held 2,224.
 
-In `duplicate-burst`, host1 may lose pings for up to 5 s while host2 sends, because host3's replies follow the MAC to host2. After that no ping may be lost: the MAC has one sender again and no cable changes.
+All burst tests allow a 5 s outage during the burst step, which includes the next 10 s. The shared MAC can direct host3's replies to host2. The baseline and the remaining 150 s allow no lost ping. Check the frame count separately because an outage alone can fail a long burst.
 
 ## Runs
 
@@ -83,4 +100,11 @@ Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.
 LAB=tests/small-shared-mac NAME=small-shared-mac CONFIG=tests/small/lab/devices.yml TEST=duplicate-burst
 ```
 
-What the storm means and how the other labs watch for it: [One MAC on two MLAG bonds](../../docs/findings/one-mac-on-two-mlag-bonds.md).
+For a test with a placement in its name, set `TEST` to that name and use these commands for deployment and removal. Run the test and replay between them as above.
+
+```sh
+sudo "$LAB/lab/with-members.sh" "$TEST" tests/shared/start.sh "$LAB"
+sudo "$LAB/lab/with-members.sh" "$TEST" containerlab destroy -t "$LAB/lab/topology.clab.yml" --cleanup
+```
+
+See [One MAC on two MLAG bonds](../../docs/findings/one-mac-on-two-mlag-bonds.md).

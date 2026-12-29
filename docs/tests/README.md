@@ -75,6 +75,8 @@ uv run --locked nw test summary tests/results.yaml
 
 ## Lab calibration
 
+The [29 December 2026 calibration](2026-12-29-mlag-calibration.md) compares cable behaviour on reboot, silent bond members and duplicate MAC bursts on RouterOS 7.26rc4.
+
 [lab-calibration.yml](../../.github/workflows/lab-calibration.yml) runs and replays every test of one lab on a GitHub-hosted runner through [lab-run.yml](../../.github/workflows/lab-run.yml), the same lab job as release runs. It is started by hand with the lab folder and these optional inputs:
 
 - `image` and `version` run another CHR image than the campaign version, as in a release run; empty `version` takes it from the image tag.
@@ -101,7 +103,9 @@ sudo env MLAG_LACP_FALLBACK="$MLAG_LACP_FALLBACK" tests/shared/start.sh "$LAB"
 A release run runs every MLAG lab on one new RouterOS release from the stable, long-term or testing channel, one lab per GitHub-hosted runner ([ADR 0021](../adr/0021-the-labs-run-one-campaign-build-and-every-tracked-release-gets-its-own-run.md)).
 [release-watch.yml](../../.github/workflows/release-watch.yml) checks the channels daily and starts [release-run.yml](../../.github/workflows/release-run.yml) for every version missing from [tests/releases.yaml](../../tests/releases.yaml). It can also be started by hand with the version, the image as `mikrotik/chr:<version>@sha256:<digest>` and the channel.
 A version already in `tests/releases.yaml` runs again only when started with `rerun`; its published results and its entry are then replaced, for example after a test fix.
-Each lab job runs [lab-run.yml](../../.github/workflows/lab-run.yml), the same steps as [lab calibration](../../.github/workflows/lab-calibration.yml), with `CHR_IMAGE` and `CHR_VERSION` set to the release instead of the campaign version. The MAC-move lab runs `mac-age-relearn` last, on a second deploy with the `age` profile.
+
+Each lab job runs [lab-run.yml](../../.github/workflows/lab-run.yml), the same steps as [lab calibration](../../.github/workflows/lab-calibration.yml), with `CHR_IMAGE` and `CHR_VERSION` set to the release instead of the campaign version. The MAC-move lab runs `mac-age-relearn` last, on a second deploy with the `age` profile. [Small with one MAC on two MLAG bonds](../../tests/small-shared-mac/README.md#burst-duration-and-ingress) deploys fresh for each test to isolate the host tables and select the ingress peer.
+
 The VRRP lab keeps its own pin and is not part of release runs.
 A lab whose switch config or lab checks use a setting that older releases lack names its oldest release, as major.minor, in [tests/releases/needs.yaml](../../tests/releases/needs.yaml): `lacp-strict` needs 7.26 and `mlag-lacp-fallback` 7.25. A release run skips such a lab on an older release; the issue lists it as skipped with the release it needs, and its row or cell leaves the results table.
 
