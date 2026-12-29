@@ -1,0 +1,3515 @@
+{
+  "name": "duplicate-burst-secondary-long-continuing",
+  "purpose": "Measure how long the sync exchange and any interruption between independent hosts last when host1 continues sending after host2's burst stops.",
+  "source": "https://forum.mikrotik.com/t/ros-mlag-use-cases-known-issues-and-fixes/274744/123",
+  "verdict": "fail",
+  "reasons": [
+    "Step Only host1 sends from the shared MAC, next 120 s is fail.",
+    "Frame-rate check peer-link-sync: switch1:eth1: 16141 frames in 10 s, above the limit of 300, switch2:eth1: 16141 frames in 10 s, above the limit of 300."
+  ],
+  "state": {
+    "before": {
+      "verdict": "pass",
+      "state_checks": [
+        {
+          "name": "Switch1 is the connected MLAG primary and switch2 the connected MLAG secondary.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "primary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "primary"
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both switches run with spanning tree off.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "none",
+              "observed": "none",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "none",
+              "observed": "none",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both bridges have mlag-lacp-fallback set to yes.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both bond members of host1, host2 and host3 are eligible.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "host1",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host1",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host3",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host3",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both bond members of host4 and host5 collect and distribute.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "host4",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host4",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host5",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host5",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        }
+      ]
+    },
+    "after": {
+      "verdict": "pass",
+      "state_checks": [
+        {
+          "name": "Switch1 is the connected MLAG primary and switch2 the connected MLAG secondary.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "primary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "primary"
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both switches run with spanning tree off.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "none",
+              "observed": "none",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "none",
+              "observed": "none",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both bridges have mlag-lacp-fallback set to yes.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both bond members of host1, host2 and host3 are eligible.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "host1",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host1",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host2",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host3",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host3",
+              "check": "bond_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "eligible": true
+              },
+              "observed": {
+                "eligible": true
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both bond members of host4 and host5 collect and distribute.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "host4",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host4",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host5",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host5",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiet": {
+    "window": "quiet window",
+    "start_s": 0.0,
+    "end_s": 3.912512,
+    "verdict": "pass",
+    "streams": {
+      "host4-to-host5-via-switch1": {
+        "delivered": 37,
+        "min_delivered": 34,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host4-to-host5-via-switch2": {
+        "delivered": 37,
+        "min_delivered": 34,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "Baseline before either shared MAC sender starts",
+      "expected": "Every ping arrives. One stream uses each bond member in both directions.",
+      "frame_counts": [
+        {
+          "point": "switch1:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 48,
+          "first_s": 4.702924,
+          "last_s": 13.703946,
+          "last_before_end_s": 13.703946,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 48,
+          "first_s": 4.702936,
+          "last_s": 13.703953,
+          "last_before_end_s": 13.703953,
+          "verdict": "pass"
+        }
+      ],
+      "hold_s": 10.0,
+      "start_s": 3.912512,
+      "end_s": 13.912736,
+      "verdict": "pass",
+      "streams": {
+        "host4-to-host5-via-switch1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host4-to-host5-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "Both hosts send the shared MAC through the MLAG secondary",
+      "expected": "Both senders use the MLAG secondary and every ping between host4 and host5 arrives.",
+      "frame_counts": [
+        {
+          "point": "switch2:eth2",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": 1,
+          "max_frames": null,
+          "frames": 147,
+          "first_s": 13.942166,
+          "last_s": 29.128117,
+          "last_before_end_s": 29.128117,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth2",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 1,
+          "first_s": 14.048829,
+          "last_s": 14.048829,
+          "last_before_end_s": 14.048829,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth3",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": 1400,
+          "max_frames": null,
+          "frames": 1400,
+          "first_s": 13.969016,
+          "last_s": 28.137683,
+          "last_before_end_s": 28.137683,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth3",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 1,
+          "first_s": 14.049088,
+          "last_s": 14.049088,
+          "last_before_end_s": 14.049088,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 8733,
+          "first_s": 13.969424,
+          "last_s": 28.652005,
+          "last_before_end_s": 28.652005,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 8733,
+          "first_s": 13.969415,
+          "last_s": 28.652003,
+          "last_before_end_s": 28.652003,
+          "verdict": "pass"
+        }
+      ],
+      "hold_s": 1.0,
+      "start_s": 13.912736,
+      "end_s": 29.158521,
+      "verdict": "pass",
+      "streams": {
+        "host4-to-host5-via-switch1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 147,
+          "delivered": 147,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host4-to-host5-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 147,
+          "delivered": 147,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "Only host1 sends from the shared MAC, first 10 s",
+      "expected": "Host1 continues sending from the shared MAC, host2's burst stays stopped and every ping between host4 and host5 arrives.",
+      "frame_counts": [
+        {
+          "point": "switch1:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 11955,
+          "first_s": 29.633645,
+          "last_s": 39.000963,
+          "last_before_end_s": 39.000963,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 11955,
+          "first_s": 29.633654,
+          "last_s": 39.00096,
+          "last_before_end_s": 39.00096,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth1",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth2",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": 14.048829,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth3",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": 14.049088,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth4",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth5",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth6",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth1",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth2",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": 1,
+          "max_frames": null,
+          "frames": 96,
+          "first_s": 29.2321,
+          "last_s": 39.112104,
+          "last_before_end_s": 39.112104,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth3",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": 28.137683,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth4",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 96,
+          "first_s": 29.232227,
+          "last_s": 39.112246,
+          "last_before_end_s": 39.112246,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth5",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth6",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "host2:shared-mac",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": 0,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": 28.137675,
+          "verdict": "pass"
+        }
+      ],
+      "hold_s": 10.0,
+      "start_s": 29.158521,
+      "end_s": 39.158765,
+      "verdict": "pass",
+      "streams": {
+        "host4-to-host5-via-switch1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host4-to-host5-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "Only host1 sends from the shared MAC, next 120 s",
+      "expected": "Host1 continues sending from the shared MAC, host2's burst stays stopped and every ping between host4 and host5 arrives.",
+      "frame_counts": [
+        {
+          "point": "switch1:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 106982,
+          "first_s": 39.983368,
+          "last_s": 158.734014,
+          "last_before_end_s": 158.734014,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 106982,
+          "first_s": 39.98338,
+          "last_s": 158.73402,
+          "last_before_end_s": 158.73402,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth1",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth2",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 10,
+          "first_s": 137.080087,
+          "last_s": 138.017104,
+          "last_before_end_s": 138.017104,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth3",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": 14.049088,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth4",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 10,
+          "first_s": 137.080261,
+          "last_s": 138.017245,
+          "last_before_end_s": 138.017245,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth5",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth6",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth1",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth2",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": 1,
+          "max_frames": null,
+          "frames": 1144,
+          "first_s": 39.216116,
+          "last_s": 159.128091,
+          "last_before_end_s": 159.128091,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth3",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": 28.137683,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth4",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 1141,
+          "first_s": 39.216257,
+          "last_s": 159.12822,
+          "last_before_end_s": 159.12822,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth5",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth6",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "host2:shared-mac",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": 0,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": 28.137675,
+          "verdict": "pass"
+        }
+      ],
+      "hold_s": 120.0,
+      "start_s": 39.158765,
+      "end_s": 159.158964,
+      "verdict": "fail",
+      "streams": {
+        "host4-to-host5-via-switch1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 1154,
+          "delivered": 1154,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host4-to-host5-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.104039,
+          "upper_s": 0.312011,
+          "lost": 4,
+          "summary": "4 pings lost in total at one ping every 100 ms, longest measured outage 0.104039 to 0.312011 s",
+          "duplicates": 0,
+          "sent": 1154,
+          "delivered": 1150,
+          "verdict": "fail",
+          "reason": "4 pings lost in total at one ping every 100 ms, longest measured outage 0.104039 to 0.312011 s, and a 0 s limit allows no lost or late ping"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "Only host1 sends from the shared MAC, last 30 s",
+      "expected": "Host1 continues sending from the shared MAC, host2's burst stays stopped and every ping between host4 and host5 arrives.",
+      "frame_counts": [
+        {
+          "point": "switch1:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 144,
+          "first_s": 159.732931,
+          "last_s": 188.73436,
+          "last_before_end_s": 188.73436,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 144,
+          "first_s": 159.732942,
+          "last_s": 188.734371,
+          "last_before_end_s": 188.734371,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth1",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth2",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": 138.017104,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth3",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": 14.049088,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth4",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": 138.017245,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth5",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch1:eth6",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth1",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth2",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": 1,
+          "max_frames": null,
+          "frames": 288,
+          "first_s": 159.232099,
+          "last_s": 189.080116,
+          "last_before_end_s": 189.080116,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth3",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": 28.137683,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth4",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 288,
+          "first_s": 159.232239,
+          "last_s": 189.080268,
+          "last_before_end_s": 189.080268,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth5",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth6",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": null,
+          "verdict": "pass"
+        },
+        {
+          "point": "host2:shared-mac",
+          "selector": "eth.src == 02:00:00:00:00:01",
+          "min_frames": null,
+          "max_frames": 0,
+          "frames": 0,
+          "first_s": null,
+          "last_s": null,
+          "last_before_end_s": 28.137675,
+          "verdict": "pass"
+        }
+      ],
+      "hold_s": 30.0,
+      "start_s": 159.158964,
+      "end_s": 189.171303,
+      "verdict": "pass",
+      "streams": {
+        "host4-to-host5-via-switch1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 288,
+          "delivered": 288,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host4-to-host5-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 288,
+          "delivered": 288,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    }
+  ],
+  "log": [],
+  "switch_log": {
+    "file": "syslog/switches.log",
+    "saved": true,
+    "lines": {
+      "switch1": 4,
+      "switch2": 4
+    },
+    "markers": {
+      "switch1": {
+        "start": -0.508619,
+        "end": 190.617467
+      },
+      "switch2": {
+        "start": -0.472632,
+        "end": 190.648014
+      }
+    }
+  },
+  "validity": [
+    {
+      "check": "capture at host4:bond0 is complete and dropped no packet",
+      "ok": true
+    },
+    {
+      "check": "capture at host5:bond0 is complete and dropped no packet",
+      "ok": true
+    },
+    {
+      "check": "every stream and its captures stayed up",
+      "ok": true
+    },
+    {
+      "check": "every cable set down was set up again",
+      "ok": true
+    },
+    {
+      "check": "the wall clock and the monotonic clock of the lab host agree within 50 ms",
+      "ok": true
+    },
+    {
+      "check": "host4-to-host5-via-switch1 sent a ping at least every 450 ms",
+      "ok": true
+    },
+    {
+      "check": "host4-to-host5-via-switch1 shows the same replies at both capture points",
+      "ok": true
+    },
+    {
+      "check": "host4-to-host5-via-switch2 sent a ping at least every 450 ms",
+      "ok": true
+    },
+    {
+      "check": "host4-to-host5-via-switch2 shows the same replies at both capture points",
+      "ok": true
+    },
+    {
+      "check": "host4-to-host5-via-switch1 delivered 34 pings or more in the quiet window at one ping every 100 ms, none lost or duplicated",
+      "ok": true
+    },
+    {
+      "check": "host4-to-host5-via-switch2 delivered 34 pings or more in the quiet window at one ping every 100 ms, none lost or duplicated",
+      "ok": true
+    }
+  ],
+  "traffic": {
+    "start_ns": 1798546102583923000,
+    "end_ns": 1798546292644651348,
+    "interval_s": 0.1,
+    "streams": {
+      "host4-to-host5-via-switch1": {
+        "ident": 1,
+        "source": "host4:bond0",
+        "destination": "host5:bond0",
+        "sent": 1827,
+        "delivered": 1827,
+        "lost_seqs": [],
+        "duplicates": [],
+        "capture_mismatches": [],
+        "outages": [],
+        "max_send_interval_s": 0.10876,
+        "send_gap_limit_s": 0.45,
+        "send_pauses": [],
+        "cadence_ok": true
+      },
+      "host4-to-host5-via-switch2": {
+        "ident": 2,
+        "source": "host4:bond0",
+        "destination": "host5:bond0",
+        "sent": 1827,
+        "delivered": 1823,
+        "lost_seqs": [
+          1318,
+          1319,
+          1329,
+          1330
+        ],
+        "duplicates": [],
+        "capture_mismatches": [],
+        "outages": [
+          {
+            "first_seq": 1318,
+            "last_seq": 1319,
+            "lost": 2,
+            "lower_s": 0.103028,
+            "upper_s": 0.311996,
+            "summary": "2 pings lost at one ping every 100 ms, traffic stopped for 0.103 to 0.312 s",
+            "begins_s": 136.969088,
+            "ends_s": 137.072116,
+            "windows": [
+              "Only host1 sends from the shared MAC, next 120 s"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host4:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host4:eth2",
+                "requests": 2,
+                "replies": 0
+              },
+              {
+                "point": "host5:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host5:eth2",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          },
+          {
+            "first_seq": 1329,
+            "last_seq": 1330,
+            "lost": 2,
+            "lower_s": 0.104039,
+            "upper_s": 0.312011,
+            "summary": "2 pings lost at one ping every 100 ms, traffic stopped for 0.104 to 0.312 s",
+            "begins_s": 138.112091,
+            "ends_s": 138.21613,
+            "windows": [
+              "Only host1 sends from the shared MAC, next 120 s"
+            ],
+            "where": [
+              "request absent at destination"
+            ],
+            "seen_at": [
+              {
+                "point": "host4:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host4:eth2",
+                "requests": 2,
+                "replies": 0
+              },
+              {
+                "point": "host5:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host5:eth2",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          }
+        ],
+        "max_send_interval_s": 0.108861,
+        "send_gap_limit_s": 0.45,
+        "send_pauses": [],
+        "cadence_ok": true
+      }
+    }
+  },
+  "path": {
+    "Baseline before either shared MAC sender starts": {
+      "verdict": "pass",
+      "streams": {
+        "host4-to-host5-via-switch1": {
+          "delivered": 96,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host4:eth1",
+              "seen": 96
+            },
+            {
+              "kind": "requests",
+              "point": "host5:eth1",
+              "seen": 96
+            },
+            {
+              "kind": "replies",
+              "point": "host5:eth1",
+              "seen": 96
+            },
+            {
+              "kind": "replies",
+              "point": "host4:eth1",
+              "seen": 96
+            }
+          ]
+        },
+        "host4-to-host5-via-switch2": {
+          "delivered": 96,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host4:eth2",
+              "seen": 96
+            },
+            {
+              "kind": "requests",
+              "point": "host5:eth2",
+              "seen": 96
+            },
+            {
+              "kind": "replies",
+              "point": "host5:eth2",
+              "seen": 96
+            },
+            {
+              "kind": "replies",
+              "point": "host4:eth2",
+              "seen": 96
+            }
+          ]
+        }
+      }
+    }
+  },
+  "closing": {
+    "window": "after the steps",
+    "start_s": 189.171303,
+    "end_s": 190.060728,
+    "verdict": "pass",
+    "streams": {
+      "host4-to-host5-via-switch1": {
+        "delivered": 9,
+        "min_delivered": 7,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host4-to-host5-via-switch2": {
+        "delivered": 9,
+        "min_delivered": 7,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      }
+    }
+  },
+  "frame_rate": [
+    {
+      "name": "peer-link-sync",
+      "ethertype": "0x88b5",
+      "max_frames": 300,
+      "window_s": 10.0,
+      "points": [
+        {
+          "point": "switch1:eth1",
+          "frames": 127886,
+          "highest_window": 16141,
+          "highest_second": 5164,
+          "sources": {
+            "52:54:00:1c:e8:01": 61227,
+            "52:54:00:97:3e:01": 66659
+          },
+          "verdict": "fail",
+          "reason": "16141 frames in 10 s, above the limit of 300",
+          "highest_window_starts_s": 26.013103,
+          "highest_window_during": "Both hosts send the shared MAC through the MLAG secondary"
+        },
+        {
+          "point": "switch2:eth1",
+          "frames": 127886,
+          "highest_window": 16141,
+          "highest_second": 5164,
+          "sources": {
+            "52:54:00:1c:e8:01": 61227,
+            "52:54:00:97:3e:01": 66659
+          },
+          "verdict": "fail",
+          "reason": "16141 frames in 10 s, above the limit of 300",
+          "highest_window_starts_s": 26.013109,
+          "highest_window_during": "Both hosts send the shared MAC through the MLAG secondary"
+        }
+      ],
+      "verdict": "fail",
+      "reason": "switch1:eth1: 16141 frames in 10 s, above the limit of 300, switch2:eth1: 16141 frames in 10 s, above the limit of 300"
+    }
+  ],
+  "distribution": {
+    "Both hosts send the shared MAC through the MLAG secondary": {
+      "verdict": "pass",
+      "lost": 0,
+      "duplicates": 0,
+      "groups": [
+        {
+          "members": [
+            {
+              "point": "switch1:eth3",
+              "flows": 0,
+              "packets": 0,
+              "payload_bytes": 0,
+              "share_percent": 0.0
+            },
+            {
+              "point": "switch2:eth3",
+              "flows": 175,
+              "packets": 1400,
+              "payload_bytes": 15400,
+              "share_percent": 100.0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "mlag_watch": {
+    "interval_s": 0.5,
+    "devices": {
+      "switch1": {
+        "samples": 379,
+        "unreachable": 0,
+        "max_sample_interval_s": 0.500559,
+        "changes": [
+          {
+            "time_s": -0.191623,
+            "detail": "mlag-state connected, mlag-active-role primary"
+          },
+          {
+            "time_s": 136.80847,
+            "detail": "mlag-state connecting, mlag-active-role \u2014"
+          },
+          {
+            "time_s": 137.808478,
+            "detail": "mlag-state connected, mlag-active-role primary"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "ether1": {
+              "from_s": -0.191623,
+              "to_s": 3.808498,
+              "tx_packets": 183,
+              "rx_packets": 138
+            },
+            "ether2": {
+              "from_s": -0.191623,
+              "to_s": 3.808498,
+              "tx_packets": 22,
+              "rx_packets": 19
+            },
+            "ether3": {
+              "from_s": -0.191623,
+              "to_s": 3.808498,
+              "tx_packets": 15,
+              "rx_packets": 6
+            },
+            "ether4": {
+              "from_s": -0.191623,
+              "to_s": 3.808498,
+              "tx_packets": 14,
+              "rx_packets": 7
+            },
+            "ether5": {
+              "from_s": -0.191623,
+              "to_s": 3.808498,
+              "tx_packets": 14,
+              "rx_packets": 7
+            },
+            "ether6": {
+              "from_s": -0.191623,
+              "to_s": 3.808498,
+              "tx_packets": 50,
+              "rx_packets": 43
+            },
+            "ether7": {
+              "from_s": -0.191623,
+              "to_s": 3.808498,
+              "tx_packets": 51,
+              "rx_packets": 44
+            },
+            "bridge": {
+              "from_s": -0.191623,
+              "to_s": 3.808498,
+              "tx_packets": 0,
+              "rx_packets": 3
+            },
+            "host1": {
+              "from_s": -0.191623,
+              "to_s": 3.808498,
+              "tx_packets": 15,
+              "rx_packets": 6
+            },
+            "host2": {
+              "from_s": -0.191623,
+              "to_s": 3.808498,
+              "tx_packets": 14,
+              "rx_packets": 7
+            },
+            "host3": {
+              "from_s": -0.191623,
+              "to_s": 3.808498,
+              "tx_packets": 14,
+              "rx_packets": 7
+            },
+            "host4": {
+              "from_s": -0.191623,
+              "to_s": 3.808498,
+              "tx_packets": 50,
+              "rx_packets": 43
+            },
+            "host5": {
+              "from_s": -0.191623,
+              "to_s": 3.808498,
+              "tx_packets": 51,
+              "rx_packets": 44
+            },
+            "lo": {
+              "from_s": -0.191623,
+              "to_s": 3.808498,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": -0.191623,
+              "to_s": 3.808498,
+              "tx_packets": 185,
+              "rx_packets": 135
+            }
+          },
+          "Baseline before either shared MAC sender starts": {
+            "ether1": {
+              "from_s": 3.808498,
+              "to_s": 13.808478,
+              "tx_packets": 177,
+              "rx_packets": 127
+            },
+            "ether2": {
+              "from_s": 3.808498,
+              "to_s": 13.808478,
+              "tx_packets": 28,
+              "rx_packets": 25
+            },
+            "ether3": {
+              "from_s": 3.808498,
+              "to_s": 13.808478,
+              "tx_packets": 13,
+              "rx_packets": 9
+            },
+            "ether4": {
+              "from_s": 3.808498,
+              "to_s": 13.808478,
+              "tx_packets": 12,
+              "rx_packets": 10
+            },
+            "ether5": {
+              "from_s": 3.808498,
+              "to_s": 13.808478,
+              "tx_packets": 12,
+              "rx_packets": 10
+            },
+            "ether6": {
+              "from_s": 3.808498,
+              "to_s": 13.808478,
+              "tx_packets": 109,
+              "rx_packets": 107
+            },
+            "ether7": {
+              "from_s": 3.808498,
+              "to_s": 13.808478,
+              "tx_packets": 108,
+              "rx_packets": 106
+            },
+            "bridge": {
+              "from_s": 3.808498,
+              "to_s": 13.808478,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 3.808498,
+              "to_s": 13.808478,
+              "tx_packets": 13,
+              "rx_packets": 9
+            },
+            "host2": {
+              "from_s": 3.808498,
+              "to_s": 13.808478,
+              "tx_packets": 12,
+              "rx_packets": 10
+            },
+            "host3": {
+              "from_s": 3.808498,
+              "to_s": 13.808478,
+              "tx_packets": 12,
+              "rx_packets": 10
+            },
+            "host4": {
+              "from_s": 3.808498,
+              "to_s": 13.808478,
+              "tx_packets": 109,
+              "rx_packets": 107
+            },
+            "host5": {
+              "from_s": 3.808498,
+              "to_s": 13.808478,
+              "tx_packets": 108,
+              "rx_packets": 106
+            },
+            "lo": {
+              "from_s": 3.808498,
+              "to_s": 13.808478,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 3.808498,
+              "to_s": 13.808478,
+              "tx_packets": 177,
+              "rx_packets": 126
+            }
+          },
+          "Both hosts send the shared MAC through the MLAG secondary": {
+            "ether1": {
+              "from_s": 13.808478,
+              "to_s": 28.808481,
+              "tx_packets": 265,
+              "rx_packets": 196
+            },
+            "ether2": {
+              "from_s": 13.808478,
+              "to_s": 28.808481,
+              "tx_packets": 4448,
+              "rx_packets": 4291
+            },
+            "ether3": {
+              "from_s": 13.808478,
+              "to_s": 28.808481,
+              "tx_packets": 161,
+              "rx_packets": 17
+            },
+            "ether4": {
+              "from_s": 13.808478,
+              "to_s": 28.808481,
+              "tx_packets": 147,
+              "rx_packets": 146
+            },
+            "ether5": {
+              "from_s": 13.808478,
+              "to_s": 28.808481,
+              "tx_packets": 17,
+              "rx_packets": 159
+            },
+            "ether6": {
+              "from_s": 13.808478,
+              "to_s": 28.808481,
+              "tx_packets": 162,
+              "rx_packets": 160
+            },
+            "ether7": {
+              "from_s": 13.808478,
+              "to_s": 28.808481,
+              "tx_packets": 162,
+              "rx_packets": 161
+            },
+            "bridge": {
+              "from_s": 13.808478,
+              "to_s": 28.808481,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 13.808478,
+              "to_s": 28.808481,
+              "tx_packets": 161,
+              "rx_packets": 17
+            },
+            "host2": {
+              "from_s": 13.808478,
+              "to_s": 28.808481,
+              "tx_packets": 147,
+              "rx_packets": 146
+            },
+            "host3": {
+              "from_s": 13.808478,
+              "to_s": 28.808481,
+              "tx_packets": 17,
+              "rx_packets": 159
+            },
+            "host4": {
+              "from_s": 13.808478,
+              "to_s": 28.808481,
+              "tx_packets": 162,
+              "rx_packets": 160
+            },
+            "host5": {
+              "from_s": 13.808478,
+              "to_s": 28.808481,
+              "tx_packets": 162,
+              "rx_packets": 161
+            },
+            "lo": {
+              "from_s": 13.808478,
+              "to_s": 28.808481,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 13.808478,
+              "to_s": 28.808481,
+              "tx_packets": 265,
+              "rx_packets": 196
+            }
+          },
+          "Only host1 sends from the shared MAC, first 10 s": {
+            "ether1": {
+              "from_s": 28.808481,
+              "to_s": 38.808478,
+              "tx_packets": 163,
+              "rx_packets": 124
+            },
+            "ether2": {
+              "from_s": 28.808481,
+              "to_s": 38.808478,
+              "tx_packets": 5959,
+              "rx_packets": 5446
+            },
+            "ether3": {
+              "from_s": 28.808481,
+              "to_s": 38.808478,
+              "tx_packets": 112,
+              "rx_packets": 9
+            },
+            "ether4": {
+              "from_s": 28.808481,
+              "to_s": 38.808478,
+              "tx_packets": 56,
+              "rx_packets": 50
+            },
+            "ether5": {
+              "from_s": 28.808481,
+              "to_s": 38.808478,
+              "tx_packets": 15,
+              "rx_packets": 106
+            },
+            "ether6": {
+              "from_s": 28.808481,
+              "to_s": 38.808478,
+              "tx_packets": 110,
+              "rx_packets": 106
+            },
+            "ether7": {
+              "from_s": 28.808481,
+              "to_s": 38.808478,
+              "tx_packets": 111,
+              "rx_packets": 105
+            },
+            "bridge": {
+              "from_s": 28.808481,
+              "to_s": 38.808478,
+              "tx_packets": 0,
+              "rx_packets": 3
+            },
+            "host1": {
+              "from_s": 28.808481,
+              "to_s": 38.808478,
+              "tx_packets": 112,
+              "rx_packets": 9
+            },
+            "host2": {
+              "from_s": 28.808481,
+              "to_s": 38.808478,
+              "tx_packets": 56,
+              "rx_packets": 50
+            },
+            "host3": {
+              "from_s": 28.808481,
+              "to_s": 38.808478,
+              "tx_packets": 15,
+              "rx_packets": 106
+            },
+            "host4": {
+              "from_s": 28.808481,
+              "to_s": 38.808478,
+              "tx_packets": 110,
+              "rx_packets": 106
+            },
+            "host5": {
+              "from_s": 28.808481,
+              "to_s": 38.808478,
+              "tx_packets": 111,
+              "rx_packets": 105
+            },
+            "lo": {
+              "from_s": 28.808481,
+              "to_s": 38.808478,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 28.808481,
+              "to_s": 38.808478,
+              "tx_packets": 165,
+              "rx_packets": 126
+            }
+          },
+          "Only host1 sends from the shared MAC, next 120 s": {
+            "ether1": {
+              "from_s": 38.808478,
+              "to_s": 158.808429,
+              "tx_packets": 2097,
+              "rx_packets": 1542
+            },
+            "ether2": {
+              "from_s": 38.808478,
+              "to_s": 158.808429,
+              "tx_packets": 56181,
+              "rx_packets": 51409
+            },
+            "ether3": {
+              "from_s": 38.808478,
+              "to_s": 158.808429,
+              "tx_packets": 1290,
+              "rx_packets": 130
+            },
+            "ether4": {
+              "from_s": 38.808478,
+              "to_s": 158.808429,
+              "tx_packets": 624,
+              "rx_packets": 607
+            },
+            "ether5": {
+              "from_s": 38.808478,
+              "to_s": 158.808429,
+              "tx_packets": 145,
+              "rx_packets": 1268
+            },
+            "ether6": {
+              "from_s": 38.808478,
+              "to_s": 158.808429,
+              "tx_packets": 1299,
+              "rx_packets": 1280
+            },
+            "ether7": {
+              "from_s": 38.808478,
+              "to_s": 158.808429,
+              "tx_packets": 1298,
+              "rx_packets": 1281
+            },
+            "bridge": {
+              "from_s": 38.808478,
+              "to_s": 158.808429,
+              "tx_packets": 4,
+              "rx_packets": 16
+            },
+            "host1": {
+              "from_s": 38.808478,
+              "to_s": 158.808429,
+              "tx_packets": 1290,
+              "rx_packets": 130
+            },
+            "host2": {
+              "from_s": 38.808478,
+              "to_s": 158.808429,
+              "tx_packets": 624,
+              "rx_packets": 607
+            },
+            "host3": {
+              "from_s": 38.808478,
+              "to_s": 158.808429,
+              "tx_packets": 145,
+              "rx_packets": 1268
+            },
+            "host4": {
+              "from_s": 38.808478,
+              "to_s": 158.808429,
+              "tx_packets": 1299,
+              "rx_packets": 1280
+            },
+            "host5": {
+              "from_s": 38.808478,
+              "to_s": 158.808429,
+              "tx_packets": 1298,
+              "rx_packets": 1281
+            },
+            "lo": {
+              "from_s": 38.808478,
+              "to_s": 158.808429,
+              "tx_packets": 4,
+              "rx_packets": 4
+            },
+            "mgmt": {
+              "from_s": 38.808478,
+              "to_s": 158.808429,
+              "tx_packets": 2104,
+              "rx_packets": 1548
+            }
+          },
+          "Only host1 sends from the shared MAC, last 30 s": {
+            "ether1": {
+              "from_s": 158.808429,
+              "to_s": 188.808465,
+              "tx_packets": 544,
+              "rx_packets": 395
+            },
+            "ether2": {
+              "from_s": 158.808429,
+              "to_s": 188.808465,
+              "tx_packets": 76,
+              "rx_packets": 76
+            },
+            "ether3": {
+              "from_s": 158.808429,
+              "to_s": 188.808465,
+              "tx_packets": 322,
+              "rx_packets": 28
+            },
+            "ether4": {
+              "from_s": 158.808429,
+              "to_s": 188.808465,
+              "tx_packets": 32,
+              "rx_packets": 28
+            },
+            "ether5": {
+              "from_s": 158.808429,
+              "to_s": 188.808465,
+              "tx_packets": 32,
+              "rx_packets": 317
+            },
+            "ether6": {
+              "from_s": 158.808429,
+              "to_s": 188.808465,
+              "tx_packets": 321,
+              "rx_packets": 317
+            },
+            "ether7": {
+              "from_s": 158.808429,
+              "to_s": 188.808465,
+              "tx_packets": 320,
+              "rx_packets": 316
+            },
+            "bridge": {
+              "from_s": 158.808429,
+              "to_s": 188.808465,
+              "tx_packets": 0,
+              "rx_packets": 3
+            },
+            "host1": {
+              "from_s": 158.808429,
+              "to_s": 188.808465,
+              "tx_packets": 322,
+              "rx_packets": 28
+            },
+            "host2": {
+              "from_s": 158.808429,
+              "to_s": 188.808465,
+              "tx_packets": 32,
+              "rx_packets": 28
+            },
+            "host3": {
+              "from_s": 158.808429,
+              "to_s": 188.808465,
+              "tx_packets": 32,
+              "rx_packets": 317
+            },
+            "host4": {
+              "from_s": 158.808429,
+              "to_s": 188.808465,
+              "tx_packets": 321,
+              "rx_packets": 317
+            },
+            "host5": {
+              "from_s": 158.808429,
+              "to_s": 188.808465,
+              "tx_packets": 320,
+              "rx_packets": 316
+            },
+            "lo": {
+              "from_s": 158.808429,
+              "to_s": 188.808465,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 158.808429,
+              "to_s": 188.808465,
+              "tx_packets": 546,
+              "rx_packets": 396
+            }
+          }
+        }
+      },
+      "switch2": {
+        "samples": 379,
+        "unreachable": 0,
+        "max_sample_interval_s": 0.501198,
+        "changes": [
+          {
+            "time_s": -0.191358,
+            "detail": "mlag-state connected, mlag-active-role secondary"
+          },
+          {
+            "time_s": 136.80874,
+            "detail": "mlag-state connecting, mlag-active-role \u2014"
+          },
+          {
+            "time_s": 137.808744,
+            "detail": "mlag-state connected, mlag-active-role secondary"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "ether1": {
+              "from_s": -0.191358,
+              "to_s": 3.80883,
+              "tx_packets": 193,
+              "rx_packets": 136
+            },
+            "ether2": {
+              "from_s": -0.191358,
+              "to_s": 3.80883,
+              "tx_packets": 21,
+              "rx_packets": 24
+            },
+            "ether3": {
+              "from_s": -0.191358,
+              "to_s": 3.80883,
+              "tx_packets": 11,
+              "rx_packets": 8
+            },
+            "ether4": {
+              "from_s": -0.191358,
+              "to_s": 3.80883,
+              "tx_packets": 12,
+              "rx_packets": 7
+            },
+            "ether5": {
+              "from_s": -0.191358,
+              "to_s": 3.80883,
+              "tx_packets": 12,
+              "rx_packets": 7
+            },
+            "ether6": {
+              "from_s": -0.191358,
+              "to_s": 3.80883,
+              "tx_packets": 49,
+              "rx_packets": 43
+            },
+            "ether7": {
+              "from_s": -0.191358,
+              "to_s": 3.80883,
+              "tx_packets": 49,
+              "rx_packets": 44
+            },
+            "bridge": {
+              "from_s": -0.191358,
+              "to_s": 3.80883,
+              "tx_packets": 0,
+              "rx_packets": 3
+            },
+            "host1": {
+              "from_s": -0.191358,
+              "to_s": 3.80883,
+              "tx_packets": 11,
+              "rx_packets": 8
+            },
+            "host2": {
+              "from_s": -0.191358,
+              "to_s": 3.80883,
+              "tx_packets": 12,
+              "rx_packets": 7
+            },
+            "host3": {
+              "from_s": -0.191358,
+              "to_s": 3.80883,
+              "tx_packets": 12,
+              "rx_packets": 7
+            },
+            "host4": {
+              "from_s": -0.191358,
+              "to_s": 3.80883,
+              "tx_packets": 49,
+              "rx_packets": 43
+            },
+            "host5": {
+              "from_s": -0.191358,
+              "to_s": 3.80883,
+              "tx_packets": 49,
+              "rx_packets": 44
+            },
+            "lo": {
+              "from_s": -0.191358,
+              "to_s": 3.80883,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": -0.191358,
+              "to_s": 3.80883,
+              "tx_packets": 195,
+              "rx_packets": 133
+            }
+          },
+          "Baseline before either shared MAC sender starts": {
+            "ether1": {
+              "from_s": 3.80883,
+              "to_s": 13.808792,
+              "tx_packets": 179,
+              "rx_packets": 128
+            },
+            "ether2": {
+              "from_s": 3.80883,
+              "to_s": 13.808792,
+              "tx_packets": 25,
+              "rx_packets": 28
+            },
+            "ether3": {
+              "from_s": 3.80883,
+              "to_s": 13.808792,
+              "tx_packets": 9,
+              "rx_packets": 10
+            },
+            "ether4": {
+              "from_s": 3.80883,
+              "to_s": 13.808792,
+              "tx_packets": 10,
+              "rx_packets": 9
+            },
+            "ether5": {
+              "from_s": 3.80883,
+              "to_s": 13.808792,
+              "tx_packets": 10,
+              "rx_packets": 9
+            },
+            "ether6": {
+              "from_s": 3.80883,
+              "to_s": 13.808792,
+              "tx_packets": 106,
+              "rx_packets": 106
+            },
+            "ether7": {
+              "from_s": 3.80883,
+              "to_s": 13.808792,
+              "tx_packets": 106,
+              "rx_packets": 105
+            },
+            "bridge": {
+              "from_s": 3.80883,
+              "to_s": 13.808792,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 3.80883,
+              "to_s": 13.808792,
+              "tx_packets": 9,
+              "rx_packets": 10
+            },
+            "host2": {
+              "from_s": 3.80883,
+              "to_s": 13.808792,
+              "tx_packets": 10,
+              "rx_packets": 9
+            },
+            "host3": {
+              "from_s": 3.80883,
+              "to_s": 13.808792,
+              "tx_packets": 10,
+              "rx_packets": 9
+            },
+            "host4": {
+              "from_s": 3.80883,
+              "to_s": 13.808792,
+              "tx_packets": 106,
+              "rx_packets": 106
+            },
+            "host5": {
+              "from_s": 3.80883,
+              "to_s": 13.808792,
+              "tx_packets": 106,
+              "rx_packets": 105
+            },
+            "lo": {
+              "from_s": 3.80883,
+              "to_s": 13.808792,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 3.80883,
+              "to_s": 13.808792,
+              "tx_packets": 179,
+              "rx_packets": 128
+            }
+          },
+          "Both hosts send the shared MAC through the MLAG secondary": {
+            "ether1": {
+              "from_s": 13.808792,
+              "to_s": 28.808812,
+              "tx_packets": 269,
+              "rx_packets": 195
+            },
+            "ether2": {
+              "from_s": 13.808792,
+              "to_s": 28.808812,
+              "tx_packets": 4291,
+              "rx_packets": 4448
+            },
+            "ether3": {
+              "from_s": 13.808792,
+              "to_s": 28.808812,
+              "tx_packets": 13,
+              "rx_packets": 159
+            },
+            "ether4": {
+              "from_s": 13.808792,
+              "to_s": 28.808812,
+              "tx_packets": 14,
+              "rx_packets": 1415
+            },
+            "ether5": {
+              "from_s": 13.808792,
+              "to_s": 28.808812,
+              "tx_packets": 1557,
+              "rx_packets": 15
+            },
+            "ether6": {
+              "from_s": 13.808792,
+              "to_s": 28.808812,
+              "tx_packets": 159,
+              "rx_packets": 159
+            },
+            "ether7": {
+              "from_s": 13.808792,
+              "to_s": 28.808812,
+              "tx_packets": 160,
+              "rx_packets": 160
+            },
+            "bridge": {
+              "from_s": 13.808792,
+              "to_s": 28.808812,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host1": {
+              "from_s": 13.808792,
+              "to_s": 28.808812,
+              "tx_packets": 13,
+              "rx_packets": 159
+            },
+            "host2": {
+              "from_s": 13.808792,
+              "to_s": 28.808812,
+              "tx_packets": 14,
+              "rx_packets": 1415
+            },
+            "host3": {
+              "from_s": 13.808792,
+              "to_s": 28.808812,
+              "tx_packets": 1557,
+              "rx_packets": 15
+            },
+            "host4": {
+              "from_s": 13.808792,
+              "to_s": 28.808812,
+              "tx_packets": 159,
+              "rx_packets": 159
+            },
+            "host5": {
+              "from_s": 13.808792,
+              "to_s": 28.808812,
+              "tx_packets": 160,
+              "rx_packets": 160
+            },
+            "lo": {
+              "from_s": 13.808792,
+              "to_s": 28.808812,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 13.808792,
+              "to_s": 28.808812,
+              "tx_packets": 269,
+              "rx_packets": 194
+            }
+          },
+          "Only host1 sends from the shared MAC, first 10 s": {
+            "ether1": {
+              "from_s": 28.808812,
+              "to_s": 38.808925,
+              "tx_packets": 160,
+              "rx_packets": 122
+            },
+            "ether2": {
+              "from_s": 28.808812,
+              "to_s": 38.808925,
+              "tx_packets": 5446,
+              "rx_packets": 5959
+            },
+            "ether3": {
+              "from_s": 28.808812,
+              "to_s": 38.808925,
+              "tx_packets": 14,
+              "rx_packets": 106
+            },
+            "ether4": {
+              "from_s": 28.808812,
+              "to_s": 38.808925,
+              "tx_packets": 14,
+              "rx_packets": 9
+            },
+            "ether5": {
+              "from_s": 28.808812,
+              "to_s": 38.808925,
+              "tx_packets": 111,
+              "rx_packets": 9
+            },
+            "ether6": {
+              "from_s": 28.808812,
+              "to_s": 38.808925,
+              "tx_packets": 110,
+              "rx_packets": 106
+            },
+            "ether7": {
+              "from_s": 28.808812,
+              "to_s": 38.808925,
+              "tx_packets": 110,
+              "rx_packets": 105
+            },
+            "bridge": {
+              "from_s": 28.808812,
+              "to_s": 38.808925,
+              "tx_packets": 0,
+              "rx_packets": 3
+            },
+            "host1": {
+              "from_s": 28.808812,
+              "to_s": 38.808925,
+              "tx_packets": 14,
+              "rx_packets": 106
+            },
+            "host2": {
+              "from_s": 28.808812,
+              "to_s": 38.808925,
+              "tx_packets": 14,
+              "rx_packets": 9
+            },
+            "host3": {
+              "from_s": 28.808812,
+              "to_s": 38.808925,
+              "tx_packets": 111,
+              "rx_packets": 9
+            },
+            "host4": {
+              "from_s": 28.808812,
+              "to_s": 38.808925,
+              "tx_packets": 110,
+              "rx_packets": 106
+            },
+            "host5": {
+              "from_s": 28.808812,
+              "to_s": 38.808925,
+              "tx_packets": 110,
+              "rx_packets": 105
+            },
+            "lo": {
+              "from_s": 28.808812,
+              "to_s": 38.808925,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 28.808812,
+              "to_s": 38.808925,
+              "tx_packets": 162,
+              "rx_packets": 124
+            }
+          },
+          "Only host1 sends from the shared MAC, next 120 s": {
+            "ether1": {
+              "from_s": 38.808925,
+              "to_s": 158.808724,
+              "tx_packets": 1960,
+              "rx_packets": 1553
+            },
+            "ether2": {
+              "from_s": 38.808925,
+              "to_s": 158.808724,
+              "tx_packets": 51409,
+              "rx_packets": 56181
+            },
+            "ether3": {
+              "from_s": 38.808925,
+              "to_s": 158.808724,
+              "tx_packets": 132,
+              "rx_packets": 1263
+            },
+            "ether4": {
+              "from_s": 38.808925,
+              "to_s": 158.808724,
+              "tx_packets": 134,
+              "rx_packets": 118
+            },
+            "ether5": {
+              "from_s": 38.808925,
+              "to_s": 158.808724,
+              "tx_packets": 1274,
+              "rx_packets": 118
+            },
+            "ether6": {
+              "from_s": 38.808925,
+              "to_s": 158.808724,
+              "tx_packets": 1275,
+              "rx_packets": 1261
+            },
+            "ether7": {
+              "from_s": 38.808925,
+              "to_s": 158.808724,
+              "tx_packets": 1275,
+              "rx_packets": 1259
+            },
+            "bridge": {
+              "from_s": 38.808925,
+              "to_s": 158.808724,
+              "tx_packets": 4,
+              "rx_packets": 16
+            },
+            "host1": {
+              "from_s": 38.808925,
+              "to_s": 158.808724,
+              "tx_packets": 132,
+              "rx_packets": 1263
+            },
+            "host2": {
+              "from_s": 38.808925,
+              "to_s": 158.808724,
+              "tx_packets": 134,
+              "rx_packets": 118
+            },
+            "host3": {
+              "from_s": 38.808925,
+              "to_s": 158.808724,
+              "tx_packets": 1274,
+              "rx_packets": 118
+            },
+            "host4": {
+              "from_s": 38.808925,
+              "to_s": 158.808724,
+              "tx_packets": 1275,
+              "rx_packets": 1261
+            },
+            "host5": {
+              "from_s": 38.808925,
+              "to_s": 158.808724,
+              "tx_packets": 1275,
+              "rx_packets": 1259
+            },
+            "lo": {
+              "from_s": 38.808925,
+              "to_s": 158.808724,
+              "tx_packets": 4,
+              "rx_packets": 4
+            },
+            "mgmt": {
+              "from_s": 38.808925,
+              "to_s": 158.808724,
+              "tx_packets": 1967,
+              "rx_packets": 1559
+            }
+          },
+          "Only host1 sends from the shared MAC, last 30 s": {
+            "ether1": {
+              "from_s": 158.808724,
+              "to_s": 188.808728,
+              "tx_packets": 546,
+              "rx_packets": 395
+            },
+            "ether2": {
+              "from_s": 158.808724,
+              "to_s": 188.808728,
+              "tx_packets": 76,
+              "rx_packets": 76
+            },
+            "ether3": {
+              "from_s": 158.808724,
+              "to_s": 188.808728,
+              "tx_packets": 32,
+              "rx_packets": 317
+            },
+            "ether4": {
+              "from_s": 158.808724,
+              "to_s": 188.808728,
+              "tx_packets": 32,
+              "rx_packets": 28
+            },
+            "ether5": {
+              "from_s": 158.808724,
+              "to_s": 188.808728,
+              "tx_packets": 321,
+              "rx_packets": 28
+            },
+            "ether6": {
+              "from_s": 158.808724,
+              "to_s": 188.808728,
+              "tx_packets": 320,
+              "rx_packets": 317
+            },
+            "ether7": {
+              "from_s": 158.808724,
+              "to_s": 188.808728,
+              "tx_packets": 320,
+              "rx_packets": 316
+            },
+            "bridge": {
+              "from_s": 158.808724,
+              "to_s": 188.808728,
+              "tx_packets": 0,
+              "rx_packets": 3
+            },
+            "host1": {
+              "from_s": 158.808724,
+              "to_s": 188.808728,
+              "tx_packets": 32,
+              "rx_packets": 317
+            },
+            "host2": {
+              "from_s": 158.808724,
+              "to_s": 188.808728,
+              "tx_packets": 32,
+              "rx_packets": 28
+            },
+            "host3": {
+              "from_s": 158.808724,
+              "to_s": 188.808728,
+              "tx_packets": 321,
+              "rx_packets": 28
+            },
+            "host4": {
+              "from_s": 158.808724,
+              "to_s": 188.808728,
+              "tx_packets": 320,
+              "rx_packets": 317
+            },
+            "host5": {
+              "from_s": 158.808724,
+              "to_s": 188.808728,
+              "tx_packets": 320,
+              "rx_packets": 316
+            },
+            "lo": {
+              "from_s": 158.808724,
+              "to_s": 188.808728,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 158.808724,
+              "to_s": 188.808728,
+              "tx_packets": 548,
+              "rx_packets": 397
+            }
+          }
+        }
+      }
+    },
+    "after_actions": {}
+  },
+  "bond_watch": {
+    "interval_s": 0.2,
+    "devices": {
+      "host1": {
+        "samples": 947,
+        "unreachable": 0,
+        "max_sample_interval_s": 0.201163,
+        "changes": [
+          {
+            "time_s": -0.190819,
+            "member": "eth1",
+            "detail": "carrier yes, aggregator 1, eligible yes, partner system 52:54:00:97:3e:02"
+          },
+          {
+            "time_s": -0.190819,
+            "member": "eth2",
+            "detail": "carrier yes, aggregator 1, eligible yes, partner system 52:54:00:97:3e:02"
+          },
+          {
+            "time_s": 137.07685,
+            "member": "eth1",
+            "detail": "aggregator 1 \u2192 2, eligible yes \u2192 no, partner system 52:54:00:97:3e:02 \u2192 52:54:00:1c:e8:02; between 136.876 and 137.141 s"
+          },
+          {
+            "time_s": 138.077305,
+            "member": "eth1",
+            "detail": "aggregator 2 \u2192 1, partner system 52:54:00:1c:e8:02 \u2192 52:54:00:97:3e:02; between 137.877 and 138.123 s"
+          },
+          {
+            "time_s": 138.277402,
+            "member": "eth1",
+            "detail": "eligible no \u2192 yes; between 138.077 and 138.332 s"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "eth1": {
+              "from_s": -0.190819,
+              "to_s": 3.811036,
+              "tx_packets": 4,
+              "rx_packets": 9
+            },
+            "eth2": {
+              "from_s": -0.190819,
+              "to_s": 3.811036,
+              "tx_packets": 4,
+              "rx_packets": 9
+            }
+          },
+          "Baseline before either shared MAC sender starts": {
+            "eth1": {
+              "from_s": 3.811036,
+              "to_s": 13.816437,
+              "tx_packets": 10,
+              "rx_packets": 9
+            },
+            "eth2": {
+              "from_s": 3.811036,
+              "to_s": 13.816437,
+              "tx_packets": 9,
+              "rx_packets": 13
+            }
+          },
+          "Both hosts send the shared MAC through the MLAG secondary": {
+            "eth1": {
+              "from_s": 13.816437,
+              "to_s": 29.023254,
+              "tx_packets": 162,
+              "rx_packets": 14
+            },
+            "eth2": {
+              "from_s": 13.816437,
+              "to_s": 29.023254,
+              "tx_packets": 17,
+              "rx_packets": 165
+            }
+          },
+          "Only host1 sends from the shared MAC, first 10 s": {
+            "eth1": {
+              "from_s": 29.023254,
+              "to_s": 39.028098,
+              "tx_packets": 105,
+              "rx_packets": 14
+            },
+            "eth2": {
+              "from_s": 29.023254,
+              "to_s": 39.028098,
+              "tx_packets": 9,
+              "rx_packets": 110
+            }
+          },
+          "Only host1 sends from the shared MAC, next 120 s": {
+            "eth1": {
+              "from_s": 39.028098,
+              "to_s": 159.086975,
+              "tx_packets": 1265,
+              "rx_packets": 131
+            },
+            "eth2": {
+              "from_s": 39.028098,
+              "to_s": 159.086975,
+              "tx_packets": 130,
+              "rx_packets": 1293
+            }
+          },
+          "Only host1 sends from the shared MAC, last 30 s": {
+            "eth1": {
+              "from_s": 159.086975,
+              "to_s": 189.101038,
+              "tx_packets": 317,
+              "rx_packets": 32
+            },
+            "eth2": {
+              "from_s": 159.086975,
+              "to_s": 189.101038,
+              "tx_packets": 29,
+              "rx_packets": 320
+            }
+          }
+        }
+      },
+      "host2": {
+        "samples": 947,
+        "unreachable": 0,
+        "max_sample_interval_s": 0.201481,
+        "changes": [
+          {
+            "time_s": -0.190445,
+            "member": "eth1",
+            "detail": "carrier yes, aggregator 2, eligible yes, partner system 52:54:00:97:3e:03"
+          },
+          {
+            "time_s": -0.190445,
+            "member": "eth2",
+            "detail": "carrier yes, aggregator 2, eligible yes, partner system 52:54:00:97:3e:03"
+          },
+          {
+            "time_s": 137.077163,
+            "member": "eth1",
+            "detail": "aggregator 2 \u2192 1, eligible yes \u2192 no, partner system 52:54:00:97:3e:03 \u2192 52:54:00:1c:e8:03; between 136.877 and 137.142 s"
+          },
+          {
+            "time_s": 138.077591,
+            "member": "eth1",
+            "detail": "aggregator 1 \u2192 2, partner system 52:54:00:1c:e8:03 \u2192 52:54:00:97:3e:03; between 137.877 and 138.143 s"
+          },
+          {
+            "time_s": 138.277686,
+            "member": "eth1",
+            "detail": "eligible no \u2192 yes; between 138.077 and 138.342 s"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "eth1": {
+              "from_s": -0.190445,
+              "to_s": 3.811394,
+              "tx_packets": 4,
+              "rx_packets": 9
+            },
+            "eth2": {
+              "from_s": -0.190445,
+              "to_s": 3.811394,
+              "tx_packets": 4,
+              "rx_packets": 9
+            }
+          },
+          "Baseline before either shared MAC sender starts": {
+            "eth1": {
+              "from_s": 3.811394,
+              "to_s": 13.81666,
+              "tx_packets": 9,
+              "rx_packets": 10
+            },
+            "eth2": {
+              "from_s": 3.811394,
+              "to_s": 13.81666,
+              "tx_packets": 10,
+              "rx_packets": 12
+            }
+          },
+          "Both hosts send the shared MAC through the MLAG secondary": {
+            "eth1": {
+              "from_s": 13.81666,
+              "to_s": 29.023566,
+              "tx_packets": 1415,
+              "rx_packets": 15
+            },
+            "eth2": {
+              "from_s": 13.81666,
+              "to_s": 29.023566,
+              "tx_packets": 146,
+              "rx_packets": 148
+            }
+          },
+          "Only host1 sends from the shared MAC, first 10 s": {
+            "eth1": {
+              "from_s": 29.023566,
+              "to_s": 39.028416,
+              "tx_packets": 9,
+              "rx_packets": 14
+            },
+            "eth2": {
+              "from_s": 29.023566,
+              "to_s": 39.028416,
+              "tx_packets": 50,
+              "rx_packets": 55
+            }
+          },
+          "Only host1 sends from the shared MAC, next 120 s": {
+            "eth1": {
+              "from_s": 39.028416,
+              "to_s": 159.087281,
+              "tx_packets": 118,
+              "rx_packets": 133
+            },
+            "eth2": {
+              "from_s": 39.028416,
+              "to_s": 159.087281,
+              "tx_packets": 607,
+              "rx_packets": 624
+            }
+          },
+          "Only host1 sends from the shared MAC, last 30 s": {
+            "eth1": {
+              "from_s": 159.087281,
+              "to_s": 189.101562,
+              "tx_packets": 29,
+              "rx_packets": 32
+            },
+            "eth2": {
+              "from_s": 159.087281,
+              "to_s": 189.101562,
+              "tx_packets": 29,
+              "rx_packets": 32
+            }
+          }
+        }
+      },
+      "host4": {
+        "samples": 947,
+        "unreachable": 0,
+        "max_sample_interval_s": 0.201411,
+        "changes": [
+          {
+            "time_s": -0.189818,
+            "member": "eth1",
+            "detail": "carrier yes, aggregator 2, eligible yes, partner system 52:54:00:97:3e:05"
+          },
+          {
+            "time_s": -0.189818,
+            "member": "eth2",
+            "detail": "carrier yes, aggregator 2, eligible yes, partner system 52:54:00:97:3e:05"
+          },
+          {
+            "time_s": 137.077589,
+            "member": "eth2",
+            "detail": "aggregator 2 \u2192 1, eligible yes \u2192 no, partner system 52:54:00:97:3e:05 \u2192 52:54:00:1c:e8:05; between 136.877 and 137.132 s"
+          },
+          {
+            "time_s": 138.077939,
+            "member": "eth2",
+            "detail": "aggregator 1 \u2192 2, partner system 52:54:00:1c:e8:05 \u2192 52:54:00:97:3e:05; between 137.877 and 138.143 s"
+          },
+          {
+            "time_s": 138.278017,
+            "member": "eth2",
+            "detail": "eligible no \u2192 yes; between 138.077 and 138.343 s"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "eth1": {
+              "from_s": -0.189818,
+              "to_s": 3.812189,
+              "tx_packets": 41,
+              "rx_packets": 47
+            },
+            "eth2": {
+              "from_s": -0.189818,
+              "to_s": 3.812189,
+              "tx_packets": 41,
+              "rx_packets": 47
+            }
+          },
+          "Baseline before either shared MAC sender starts": {
+            "eth1": {
+              "from_s": 3.812189,
+              "to_s": 13.816969,
+              "tx_packets": 107,
+              "rx_packets": 108
+            },
+            "eth2": {
+              "from_s": 3.812189,
+              "to_s": 13.816969,
+              "tx_packets": 106,
+              "rx_packets": 106
+            }
+          },
+          "Both hosts send the shared MAC through the MLAG secondary": {
+            "eth1": {
+              "from_s": 13.816969,
+              "to_s": 29.023763,
+              "tx_packets": 162,
+              "rx_packets": 163
+            },
+            "eth2": {
+              "from_s": 13.816969,
+              "to_s": 29.023763,
+              "tx_packets": 161,
+              "rx_packets": 160
+            }
+          },
+          "Only host1 sends from the shared MAC, first 10 s": {
+            "eth1": {
+              "from_s": 29.023763,
+              "to_s": 39.028729,
+              "tx_packets": 105,
+              "rx_packets": 110
+            },
+            "eth2": {
+              "from_s": 29.023763,
+              "to_s": 39.028729,
+              "tx_packets": 105,
+              "rx_packets": 111
+            }
+          },
+          "Only host1 sends from the shared MAC, next 120 s": {
+            "eth1": {
+              "from_s": 39.028729,
+              "to_s": 159.08747,
+              "tx_packets": 1282,
+              "rx_packets": 1301
+            },
+            "eth2": {
+              "from_s": 39.028729,
+              "to_s": 159.08747,
+              "tx_packets": 1263,
+              "rx_packets": 1275
+            }
+          },
+          "Only host1 sends from the shared MAC, last 30 s": {
+            "eth1": {
+              "from_s": 159.08747,
+              "to_s": 189.101344,
+              "tx_packets": 317,
+              "rx_packets": 320
+            },
+            "eth2": {
+              "from_s": 159.08747,
+              "to_s": 189.101344,
+              "tx_packets": 317,
+              "rx_packets": 320
+            }
+          }
+        }
+      },
+      "host5": {
+        "samples": 947,
+        "unreachable": 0,
+        "max_sample_interval_s": 0.202326,
+        "changes": [
+          {
+            "time_s": -0.189126,
+            "member": "eth1",
+            "detail": "carrier yes, aggregator 1, eligible yes, partner system 52:54:00:97:3e:06"
+          },
+          {
+            "time_s": -0.189126,
+            "member": "eth2",
+            "detail": "carrier yes, aggregator 1, eligible yes, partner system 52:54:00:97:3e:06"
+          },
+          {
+            "time_s": 137.082069,
+            "member": "eth2",
+            "detail": "aggregator 1 \u2192 2, eligible yes \u2192 no, partner system 52:54:00:97:3e:06 \u2192 52:54:00:1c:e8:06; between 136.881 and 137.138 s"
+          },
+          {
+            "time_s": 138.082441,
+            "member": "eth2",
+            "detail": "aggregator 2 \u2192 1, partner system 52:54:00:1c:e8:06 \u2192 52:54:00:97:3e:06; between 137.882 and 138.147 s"
+          },
+          {
+            "time_s": 138.282512,
+            "member": "eth2",
+            "detail": "eligible no \u2192 yes; between 138.082 and 138.337 s"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "eth1": {
+              "from_s": -0.189126,
+              "to_s": 3.81309,
+              "tx_packets": 42,
+              "rx_packets": 47
+            },
+            "eth2": {
+              "from_s": -0.189126,
+              "to_s": 3.81309,
+              "tx_packets": 42,
+              "rx_packets": 47
+            }
+          },
+          "Baseline before either shared MAC sender starts": {
+            "eth1": {
+              "from_s": 3.81309,
+              "to_s": 13.818076,
+              "tx_packets": 106,
+              "rx_packets": 108
+            },
+            "eth2": {
+              "from_s": 3.81309,
+              "to_s": 13.818076,
+              "tx_packets": 105,
+              "rx_packets": 106
+            }
+          },
+          "Both hosts send the shared MAC through the MLAG secondary": {
+            "eth1": {
+              "from_s": 13.818076,
+              "to_s": 29.023995,
+              "tx_packets": 162,
+              "rx_packets": 164
+            },
+            "eth2": {
+              "from_s": 13.818076,
+              "to_s": 29.023995,
+              "tx_packets": 161,
+              "rx_packets": 161
+            }
+          },
+          "Only host1 sends from the shared MAC, first 10 s": {
+            "eth1": {
+              "from_s": 29.023995,
+              "to_s": 39.028881,
+              "tx_packets": 105,
+              "rx_packets": 110
+            },
+            "eth2": {
+              "from_s": 29.023995,
+              "to_s": 39.028881,
+              "tx_packets": 105,
+              "rx_packets": 110
+            }
+          },
+          "Only host1 sends from the shared MAC, next 120 s": {
+            "eth1": {
+              "from_s": 39.028881,
+              "to_s": 159.091079,
+              "tx_packets": 1282,
+              "rx_packets": 1299
+            },
+            "eth2": {
+              "from_s": 39.028881,
+              "to_s": 159.091079,
+              "tx_packets": 1260,
+              "rx_packets": 1276
+            }
+          },
+          "Only host1 sends from the shared MAC, last 30 s": {
+            "eth1": {
+              "from_s": 159.091079,
+              "to_s": 189.105289,
+              "tx_packets": 317,
+              "rx_packets": 320
+            },
+            "eth2": {
+              "from_s": 159.091079,
+              "to_s": 189.105289,
+              "tx_packets": 317,
+              "rx_packets": 320
+            }
+          }
+        }
+      }
+    }
+  }
+}

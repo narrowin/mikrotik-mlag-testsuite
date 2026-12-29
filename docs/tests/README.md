@@ -89,6 +89,8 @@ The [29 December 2026 calibration](2026-12-29-mlag-calibration.md) compares cabl
 
 The [follow-up measurements](2026-12-29-mlag-follow-up.md) compare strict LACP settings and check whether a duplicate MAC burst interrupts traffic between two other hosts.
 
+The [recovery measurements](2026-12-29-mlag-recovery.md) separate carrier return from forwarding, count sync frames after both senders stop, time duplicate delivery during a reboot and verify TCP and UDP paths.
+
 [Lab calibration](../../.github/workflows/lab-calibration.yml) resolves the current [RouterOS testing build](https://upgrade.mikrotik.com/routeros/NEWESTa7.testing) and checks that the [CHR testing tag](https://hub.docker.com/v2/repositories/mikrotik/chr/tags/testing) and the version tag have the same digest. The job stops if the two disagree. For a comparison, keep the same build and digest throughout. If testing changes, start a new comparison.
 
 [Lab run](../../.github/workflows/lab-run.yml) starts a fresh lab for each selected test on a GitHub-hosted runner. [The deployment script](../../tests/shared/lab-deployment.sh) selects the wiring and MAC ageing timer, then removes that deployment after the test and replay. Replay checks the same evidence. For an independent measurement, start another calibration.
