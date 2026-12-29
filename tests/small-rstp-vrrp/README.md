@@ -26,6 +26,18 @@ The [comparison](../../docs/tests/2026-12-29-mlag-vrrp-freeze.md#vrrp-backup) us
 | [backup-reboot](tests/backup-reboot.yaml) | 3 | [PASS 52521713346](runs/gh-52521713346-726rc4/backup-reboot/report.md) · [PASS 52522807465](runs/gh-52522807465-726rc4/backup-reboot/report.md) · [FAIL 52522820418](runs/gh-52522820418-726rc4/backup-reboot/report.md) |
 | [backup-member-loss](tests/backup-member-loss.yaml) | 3 | [FAIL 52521717915](runs/gh-52521717915-726rc4/backup-member-loss/report.md) · [PASS 52522812748](runs/gh-52522812748-726rc4/backup-member-loss/report.md) · [FAIL 52522825903](runs/gh-52522825903-726rc4/backup-member-loss/report.md) |
 
+## Incoming frames on 29 December 2026
+
+The [frame comparison](../../docs/tests/2026-12-29-vrrp-delayed-arp.md) used RouterOS 7.26rc4 with [Networka e0a84822](https://github.com/narrowin/networka/tree/e0a848222eb0a085a00a7c0ea967e029d6834e5a). We captured incoming frames on all eight switch ports in VLAN 20 and decoded the MLAG updates on the peer link. Both failures showed a gratuitous ARP from the backup after it had stepped down. The traffic limits and observation windows were unchanged.
+
+| Test | Runs | Verdicts and reports |
+| --- | --- | --- |
+| [baseline](tests/baseline.yaml) | 1 | [PASS 52526759543](runs/gh-52526759543-726rc4/baseline/report.md) |
+| [backup-reboot](tests/backup-reboot.yaml) | 3 | [PASS 52527490690](runs/gh-52527490690-726rc4/backup-reboot/report.md) · [FAIL 52527777451](runs/gh-52527777451-726rc4/backup-reboot/report.md) · [PASS 52527788981](runs/gh-52527788981-726rc4/backup-reboot/report.md) |
+| [backup-member-loss](tests/backup-member-loss.yaml) | 3 | [PASS 52526770257](runs/gh-52526770257-726rc4/backup-member-loss/report.md) · [PASS 52527783315](runs/gh-52527783315-726rc4/backup-member-loss/report.md) · [FAIL 52527794076](runs/gh-52527794076-726rc4/backup-member-loss/report.md) |
+
+The [excluded reboot run](runs/gh-52526764759-726rc4/backup-reboot/report.md) returned ERROR during the quiet window. The table counts only the fresh deployments that reached the test steps.
+
 ## Run the comparison
 
 Use [lab calibration](../../docs/tests/README.md#lab-calibration) with lab `small-rstp-vrrp` and `mlag-lacp-fallback=yes` to match the independent-host comparison. Use the same RouterOS image for all three tests. Start with `baseline` and verify both paths before running `backup-reboot` and `backup-member-loss` on fresh deployments.
