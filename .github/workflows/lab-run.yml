@@ -161,9 +161,24 @@ jobs:
 
       # A deploy takes a few minutes; the limit ends one that hangs for another reason
       # than a failed startup config, which start.sh stops by itself.
+      # Select the first test in file order so diagnostics see its wiring.
+      - name: Select the first shared MAC test
+        if: inputs.lab == 'small-shared-mac'
+        run: |
+          for test in "$LAB"/tests/*.yaml; do
+            t=$(basename "$test" .yaml)
+            if [[ -z "$INPUT_TESTS" || " $INPUT_TESTS " == *" $t "* ]]; then
+              echo "SHARED_MAC_TEST=$t" >> "$GITHUB_ENV"
+              break
+            fi
+          done
+
       - name: Deploy the lab
         timeout-minutes: 15
-        run: sudo env "CHR_IMAGE=$CHR_IMAGE" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" tests/shared/start.sh "$LAB"
+        run: |
+          wiring=()
+          if [ "$LAB_NAME" = small-shared-mac ]; then wiring=("$LAB/lab/with-members.sh" "$SHARED_MAC_TEST"); fi
+          sudo env "CHR_IMAGE=$CHR_IMAGE" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" "${wiring[@]}" tests/shared/start.sh "$LAB"
 
       # Diagnostic only: text summaries go to the job log; no pcap leaves the runner (docs/adr/0012).
       - name: Diagnose the lab before the tests
@@ -229,8 +244,8 @@ jobs:
           sudo rm -rf "$tmp"
           exit 0
 
-      # Every test, or every test named in the tests input, runs once, in file order, on this one deploy;
-      # a FAIL or ERROR does not stop the others.
+      # Run the selected tests in file order. A FAIL or ERROR does not stop the others.
+      # Each shared MAC test needs a fresh host table and its own cable placement.
       # MAC ageing in the MAC-move lab needs the age profile, so it runs last on a second deploy.
       - name: Run and replay every test
         run: |
@@ -284,7 +299,14 @@ jobs:
           selected() { [ -z "$INPUT_TESTS" ] || case " $INPUT_TESTS " in *" $1 "*) true ;; *) false ;; esac; }
           for test in "$LAB"/tests/*.yaml; do
             if [ "$LAB_NAME" = small-mac-move ] && [ "$(basename "$test")" = mac-age-relearn.yaml ]; then continue; fi
-            selected "$(basename "$test" .yaml)" || continue
+            t=$(basename "$test" .yaml)
+            selected "$t" || continue
+            if [ "$LAB_NAME" = small-shared-mac ] && [ "$t" != "$SHARED_MAC_TEST" ]; then
+              sudo env "CHR_IMAGE=$CHR_IMAGE" "$LAB/lab/with-members.sh" "$SHARED_MAC_TEST" containerlab destroy -t "$LAB/lab/topology.clab.yml" --cleanup
+              SHARED_MAC_TEST=$t
+              echo "SHARED_MAC_TEST=$t" >> "$GITHUB_ENV"
+              sudo env "CHR_IMAGE=$CHR_IMAGE" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" "$LAB/lab/with-members.sh" "$t" timeout 900 tests/shared/start.sh "$LAB"
+            fi
             run_test "$test"
           done
           if [ "$LAB_NAME" = small-mac-move ] && selected mac-age-relearn; then
@@ -318,7 +340,10 @@ jobs:
 
       - name: Destroy the lab
         if: always() && env.LAB != ''
-        run: sudo env "CHR_IMAGE=$CHR_IMAGE" "SMALL_MAC_MOVE_AGE=${SMALL_MAC_MOVE_AGE:-5m}" containerlab destroy -t "$LAB/lab/topology.clab.yml" --cleanup
+        run: |
+          wiring=()
+          if [ "$LAB_NAME" = small-shared-mac ]; then wiring=("$LAB/lab/with-members.sh" "$SHARED_MAC_TEST"); fi
+          sudo env "CHR_IMAGE=$CHR_IMAGE" "SMALL_MAC_MOVE_AGE=${SMALL_MAC_MOVE_AGE:-5m}" "${wiring[@]}" containerlab destroy -t "$LAB/lab/topology.clab.yml" --cleanup
 
       # Diagnostic only: AppArmor denials around the collector removal.
       - name: Diagnose the destroy
