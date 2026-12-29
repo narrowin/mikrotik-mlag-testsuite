@@ -117,7 +117,7 @@ sudo install "$(go env GOPATH)/bin/containerlab" /usr/local/bin/containerlab
 
 The MLAG topologies take the official [`mikrotik/chr`](https://hub.docker.com/r/mikrotik/chr) image as `${CHR_IMAGE}`; `tests/shared/start.sh` exports it from [`tests/shared/chr-image`](tests/shared/chr-image), which holds the tag and digest of the campaign version ([ADR 0020](docs/adr/0020-labs-run-on-upstream-containerlab-and-the-official-chr-image.md), [ADR 0021](docs/adr/0021-the-labs-run-one-campaign-build-and-every-tracked-release-gets-its-own-run.md)). A version change edits only that line; the lab files that check the version read it from `CHR_VERSION`. The standalone VRRP lab keeps its own pin.
 
-The suite uses [Networka 0.10.1 from PyPI](https://pypi.org/project/networka/0.10.1/). To change the release, update the version in [pyproject.toml](pyproject.toml), run `uv lock` and commit both `pyproject.toml` and `uv.lock`.
+The suite uses [Networka 0.10.2 from PyPI](https://pypi.org/project/networka/0.10.2/). To change the release, update the version in [pyproject.toml](pyproject.toml), run `uv lock` and commit both `pyproject.toml` and `uv.lock`.
 
 The live runs of 28 November 2026 used Networka 0.5.2+chr.5, a source archive of Networka commit `8b504ba`, which is on `main`. The kind joins each data port to its QEMU tap through a bridge with MAC learning off that forwards LACP and LLDP, and it provisions the management address. The labs need no QEMU wrapper, bridge-learning step or custom CHR mounts. Historical results retain the image and client used for those runs; they are not reclassified as results of this stack.
 

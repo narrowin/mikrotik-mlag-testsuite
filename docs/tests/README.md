@@ -77,7 +77,7 @@ uv run --locked nw test summary tests/results.yaml
 
 Check both directions at each bond member before the fault. A bond can report that it collects and distributes while every stream uses the other cable. A successful exchange between the endpoints alone cannot show which member carried it.
 
-- In [Small with the layer 3+4 hash](../../tests/small-l34/README.md#streams), the Linux hosts select different cables using ICMP identifiers and TCP and UDP port pairs. Six ping streams and twelve transport streams cover the three host pairs through each switch. Networka 0.10.1 checks ping paths and transport delivery. The packet counts on each member provide the separate proof of TCP and UDP placement.
+- In [Small with the layer 3+4 hash](../../tests/small-l34/README.md#streams), the Linux hosts select different cables using ICMP identifiers and TCP and UDP port pairs. Six ping streams and twelve transport streams cover the three host pairs through each switch. During Baseline, Networka checks the path of every ping stream, UDP datagram and TCP payload in both directions. Open the path results in the report to see which cables carried the traffic.
 - In [Two-pair](../../tests/two-pair/tests/reboot-a-secondary-cables-down.yaml), a second source address selects the path through the MLAG secondaries. Requests and replies must appear on the two host cables and the inter-pair cable of each path.
 - In [Small with two independent hosts](../../tests/small-shared-mac-bystanders/README.md), host4 and host5 exercise both switches. The senders with a shared MAC deliberately use a selected ingress. Spreading their traffic over both switches would change the experiment.
 

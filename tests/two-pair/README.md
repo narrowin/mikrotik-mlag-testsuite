@@ -12,6 +12,8 @@ To run a test, go to [Commands](#commands) and [Tests and their limits](#tests-a
 
 The [29 December 2026 calibration on RouterOS 7.26rc4 with Networka 0.10.1](../../docs/tests/2026-12-29-mlag-calibration.md#pair-a-reboots) compares pair A reboots with carrier up and down and [silent inter-pair bond members](../../docs/tests/2026-12-29-mlag-calibration.md#silent-bond-members).
 
+The four pair A reboot tests also record [flood delivery](https://narrowin.github.io/networka/lab-tests/). Compare sequence numbers at the receiver and the sender to distinguish duplicate delivery from a frame returning to its sender. The timing records let you compare each observation with the reboot and MLAG state changes.
+
 ## Live runs
 
 Run on 28 November 2026 with RouterOS 7.26beta7 in our CHR image `ghcr.io/narrowin/vrnetlab_mikrotik_routeros@sha256:dbd8a548b23d2009372ff20dcd8f345cc3eaf31b39422b0e659c1f72e2656f10` and Networka 0.5.2+chr.5. Each listed test ran once. Every replay produced byte-identical `result.json` and `report.md`. The links open the generated reports, and [image-proof.json](runs/live-20261128-image-dbd8a548/image-proof.json) records the image of every node; full evidence stays in `test-results/live-20261128-image-dbd8a548/two-pair/`.
