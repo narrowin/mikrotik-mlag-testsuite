@@ -157,6 +157,9 @@ Every MLAG lab runs with spanning tree off unless its row says RSTP.
 | [Two-pair RSTP strict](tests/two-pair-rstp-strict/README.md) | The two-pair RSTP lab with `lacp-strict=yes min-links=0` on the bond between the pairs. |
 | [Two-pair RSTP strict, min-links=1](tests/two-pair-rstp-strict-min-links-1/README.md) | The two-pair RSTP lab with `lacp-strict=yes min-links=1` on the bond between the pairs. |
 | [Large](tests/large/README.md) | Two sites, each with a core and a distribution MLAG pair, and a VRRP firewall at each site. |
+| [VRRP on a plain bridge](tests/vrrp-plain/README.md) | Two VRRP routers on individual Ethernet cables. Interrupt reception at the backup while the primary keeps forwarding. |
+| [VRRP on router bridges](tests/vrrp-bridge/README.md) | Repeat the same interruption with VRRP on a one-port bridge on each router. |
+| [VRRP with local LACP](tests/vrrp-lacp/README.md) | Repeat the backup reboot and cable return on one RSTP switch with two-member LACP bonds. |
 | [VRRP](tests/vrrp/README.md) | Two standalone VRRP routers, a LAN client and a WAN host on RouterOS 7.24.7 CHR. |
 
 ## Documentation and help

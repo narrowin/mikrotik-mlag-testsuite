@@ -32,7 +32,9 @@ The labs share the [host Dockerfile](../../tests/shared/host.Dockerfile) and [st
 These steps run any lab on a Linux machine. For a first run, the [quick start](../../README.md#quick-start) gives the same steps for the Small lab.
 The machine needs Docker, sudo, uv, tcpdump, tshark 4.4 or newer, ping, nsenter and `tc` from iproute2.
 The maintainers use the OrbStack VM `mlag-external` (`orb -m mlag-external`), where the repository has the same path. Only there, first run `export PATH=/var/tmp/pt1-tools:$PATH` to use its uv 0.13.10.
-The installed `containerlab` must be built from upstream `main` at commit `b58232c09` or later, as the [root README](../../README.md#containerlab-version) describes. The MLAG topologies take the official `mikrotik/chr` image as `${CHR_IMAGE}` from [tests/shared/chr-image](../../tests/shared/chr-image), the one pin of the campaign version; the VRRP topology pins its own image by digest.
+
+The installed `containerlab` must be built from upstream `main` at commit `b58232c09` or later, as the [root README](../../README.md#containerlab-version) describes. The MLAG topologies and the three single-switch VRRP controls take the official `mikrotik/chr` image as `${CHR_IMAGE}` from [tests/shared/chr-image](../../tests/shared/chr-image). The standalone VRRP topology pins its own image by digest.
+
 Lab files that check the RouterOS version expect `${CHR_VERSION}`, which [tests/shared/chr-version](../../tests/shared/chr-version) prints from the tag of that pin. `lab_nw` below passes it to `nw test run`, and `nw test check` needs it too: `CHR_VERSION=$(tests/shared/chr-version) uv run --locked nw test check "$LAB"/tests/*.yaml --config "$CONFIG"`.
 
 Run `uv sync --locked` to install the [Networka revision pinned by this branch](../../uv.lock). Networka uses `containerlab stop` and `containerlab start` for power loss. Replay historical runs with the Networka revision that recorded them if their evidence format differs. [Networka lab tests](https://narrowin.github.io/networka/lab-tests/).
@@ -95,6 +97,8 @@ The [VRRP and paused peer measurements](2026-12-29-mlag-vrrp-freeze.md) compare 
 
 The [VRRP frame captures](2026-12-29-vrrp-delayed-arp.md) identify the gratuitous ARP that moved the virtual MAC after the router returned to the backup role.
 
+The [VRRP tests without MLAG](2026-12-29-vrrp-without-mlag.md) separate the late ARP from its effect on pings to the virtual address.
+
 [Lab calibration](../../.github/workflows/lab-calibration.yml) resolves the current [RouterOS testing build](https://upgrade.mikrotik.com/routeros/NEWESTa7.testing) and checks that the [CHR testing tag](https://hub.docker.com/v2/repositories/mikrotik/chr/tags/testing) and the version tag have the same digest. The job stops if the two disagree. For a comparison, keep the same build and digest throughout. If testing changes, start a new comparison.
 
 [Lab run](../../.github/workflows/lab-run.yml) starts a fresh lab for each selected test on a GitHub-hosted runner. [The deployment script](../../tests/shared/lab-deployment.sh) selects the wiring and MAC ageing timer, then removes that deployment after the test and replay. Replay checks the same evidence. For an independent measurement, start another calibration.
@@ -102,7 +106,7 @@ The [VRRP frame captures](2026-12-29-vrrp-delayed-arp.md) identify the gratuitou
 Choose the lab folder with `lab`. The remaining inputs are optional.
 
 - `image` and `version` stop the run if the current testing image or version differs from the value you supplied.
-- `mlag-lacp-fallback` is `default`, `yes` or `no` for the bridge `mlag-lacp-fallback` of the MLAG switches. With `yes` or `no`, the labs write that value. With `default`, the labs on the startup configs of Small, Medium and Two-pair leave the setting out and keep the RouterOS default, which is `yes` before 7.26rc4 and `no` from it on; the MAC-move, bonded peer link and layer 3+4 hash labs write `yes`. The [Small lab with two independent hosts](../../tests/small-shared-mac-bystanders/README.md) writes `no` by default. The Large and VRRP labs do not read the input and stop with `yes` or `no`.
+- `mlag-lacp-fallback` is `default`, `yes` or `no` for the bridge `mlag-lacp-fallback` of the MLAG switches. With `yes` or `no`, the labs write that value. With `default`, the labs on the startup configs of Small, Medium and Two-pair leave the setting out and keep the RouterOS default, which is `yes` before 7.26rc4 and `no` from it on; the MAC-move, bonded peer link and layer 3+4 hash labs write `yes`. The [Small lab with two independent hosts](../../tests/small-shared-mac-bystanders/README.md) writes `no` by default. The Large lab and the VRRP labs without MLAG do not read the input and stop with `yes` or `no`.
 - `tests` names the tests to run, separated by spaces and without `.yaml`; empty runs every test.
 - `diagnose` prints packet-path, firewall, AppArmor and collector facts to the job log.
 
@@ -127,7 +131,8 @@ A version already in `tests/releases.yaml` runs again only when started with `re
 
 Each release job uses [the same per-test deployment](../../.github/workflows/lab-run.yml) with the release image. Only `mac-age-relearn` uses the `age` profile. The [duplicate MAC burst tests](../../tests/small-shared-mac/README.md#burst-duration-and-ingress) select the ingress peer separately for each deployment.
 
-The VRRP lab keeps its own pin and is not part of release runs.
+The four VRRP labs without an MLAG pair stay outside MLAG release runs. The standalone VRRP lab keeps its own pin. [VRRP on a plain bridge](../../tests/vrrp-plain/README.md), [VRRP on router bridges](../../tests/vrrp-bridge/README.md) and [VRRP with local LACP](../../tests/vrrp-lacp/README.md) use the testing image selected by lab calibration. Leave the MLAG fallback input at `default` for all three controls.
+
 A lab whose switch config or lab checks use a setting that older releases lack names its oldest release, as major.minor, in [tests/releases/needs.yaml](../../tests/releases/needs.yaml): `lacp-strict` needs 7.26 and `mlag-lacp-fallback` 7.25. A release run skips such a lab on an older release; the issue lists it as skipped with the release it needs, and its row or cell leaves the results table.
 
 When every test finished with a verdict, PASS, FAIL or ERROR, the publish job pushes the results to `main`:

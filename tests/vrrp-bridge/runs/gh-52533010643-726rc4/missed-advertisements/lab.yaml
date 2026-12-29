@@ -1,0 +1,67 @@
+streams:
+  - name: virtual-address
+    from: host3:eth1
+    to: 10.0.20.254
+  - name: primary-address
+    from: host3:eth1
+    to: 10.0.20.101
+state:
+  - name: All three CHRs run the selected RouterOS build.
+    checks:
+      - {device: switch1, check: version, expected: "7.26rc4"}
+      - {device: vrrp-primary, check: version, expected: "7.26rc4"}
+      - {device: vrrp-backup, check: version, expected: "7.26rc4"}
+  - name: The switch bridges the three Ethernet ports with spanning tree, VLAN filtering and MLAG off.
+    checks:
+      - {device: switch1, check: bridge_ports, params: &bridge {bridge: bridge}, expected: [ether2, ether3, ether4]}
+      - {device: switch1, check: stp_mode, params: *bridge, expected: none}
+      - device: switch1
+        check: property
+        params: {menu: /interface/bridge, where: {name: bridge}, name: mlag-peer-port}
+        expected: none
+      - device: switch1
+        check: property
+        params: {menu: /interface/bridge, where: {name: bridge}, name: vlan-filtering}
+        expected: false
+  - name: The CHRs have no bonds or VLAN interfaces.
+    checks:
+      - {device: switch1, check: property_count, params: &bond-interfaces {menu: /interface, where: {type: bond}}, expected: 0}
+      - {device: vrrp-primary, check: property_count, params: *bond-interfaces, expected: 0}
+      - {device: vrrp-backup, check: property_count, params: *bond-interfaces, expected: 0}
+      - {device: switch1, check: property_count, params: &vlan-interfaces {menu: /interface, where: {type: vlan}}, expected: 0}
+      - {device: vrrp-primary, check: property_count, params: *vlan-interfaces, expected: 0}
+      - {device: vrrp-backup, check: property_count, params: *vlan-interfaces, expected: 0}
+  - name: Each router bridges only ether2 with spanning tree and MLAG off.
+    checks:
+      - {device: vrrp-primary, check: bridge_ports, params: &lan {bridge: lan}, expected: [ether2]}
+      - {device: vrrp-backup, check: bridge_ports, params: *lan, expected: [ether2]}
+      - {device: vrrp-primary, check: stp_mode, params: *lan, expected: none}
+      - {device: vrrp-backup, check: stp_mode, params: *lan, expected: none}
+      - device: vrrp-primary
+        check: property
+        params: &peer {menu: /interface/bridge, where: {name: lan}, name: mlag-peer-port}
+        expected: none
+      - {device: vrrp-backup, check: property, params: *peer, expected: none}
+  - name: The VRRP primary owns the virtual address and the backup is ready, both on lan.
+    checks:
+      - device: vrrp-primary
+        check: property
+        params: &vrrp-parent {menu: /interface/vrrp, where: {name: vrrp-lan}, name: interface}
+        expected: lan
+      - {device: vrrp-backup, check: property, params: *vrrp-parent, expected: lan}
+      - device: vrrp-primary
+        check: property
+        params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: master}
+        expected: true
+      - device: vrrp-backup
+        check: property
+        params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: backup}
+        expected: true
+  - name: The switch has learned the virtual MAC on the primary router's port.
+    checks:
+      - device: switch1
+        check: host_entry
+        params: {bridge: bridge, mac: "00:00:5e:00:01:14"}
+        expected: ether2
+switch_log: syslog/switches.log
+start_deadline_s: 120

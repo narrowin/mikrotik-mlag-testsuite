@@ -85,8 +85,8 @@ jobs:
           labs=$(sed -n 's/^ *- \([a-z0-9-]*\)$/\1/p' "$TEMPLATE" | sort)
           for topology in tests/*/lab/topology.clab.yml; do
             lab=${topology#tests/}; lab=${lab%%/*}
-            # The VRRP lab keeps its own RouterOS pin and is not part of release runs.
-            [ "$lab" = vrrp ] && continue
+            # The standalone VRRP lab and the three single-switch controls have no MLAG pair.
+            case "$lab" in vrrp|vrrp-plain|vrrp-bridge|vrrp-lacp) continue ;; esac
             grep -qx "$lab" <<< "$labs" || { echo "::error::$TEMPLATE does not list the lab $lab"; exit 1; }
           done
           # A lab that tests/releases/needs.yaml gives a newer major.minor than the release is skipped.
@@ -270,7 +270,7 @@ jobs:
             .github/workflows/containerlab-build.yml .github/scripts/retry.sh \
             tests/shared tests/releases/needs.yaml tests/releases/results.template.yaml \
             ':(glob)tests/*/lab/**' ':(glob)tests/*/tests/**' \
-            ':(exclude)tests/shared/chr-image' ':(exclude)tests/vrrp' | sha256sum | cut -d ' ' -f 1)
+            ':(exclude)tests/shared/chr-image' ':(exclude)tests/vrrp' ':(exclude)tests/vrrp-plain' ':(exclude)tests/vrrp-bridge' ':(exclude)tests/vrrp-lacp' | sha256sum | cut -d ' ' -f 1)
           # Versions are quoted so 7.30 stays a string. The push step appends the entry to the current main.
           printf '%s\n' "- version: \"$VERSION\"" "  channel: $CHANNEL" "  image: $IMAGE" \
               "  status: tested" "  date: $date" "  setup: \"sha256:$setup\"" > "$RUNNER_TEMP/entry.yaml"
