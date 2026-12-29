@@ -95,6 +95,8 @@ The [VRRP and paused peer measurements](2026-12-29-mlag-vrrp-freeze.md) compare 
 
 The [VRRP frame captures](2026-12-29-vrrp-delayed-arp.md) identify the gratuitous ARP that moved the virtual MAC after the router returned to the backup role.
 
+The [secondary reboot measurements](2026-12-29-mlag-rejoin.md) separate failover from rejoin and compare strict LACP on each set of switch bonds with a change to Linux receive behavior.
+
 [Lab calibration](../../.github/workflows/lab-calibration.yml) resolves the current [RouterOS testing build](https://upgrade.mikrotik.com/routeros/NEWESTa7.testing) and checks that the [CHR testing tag](https://hub.docker.com/v2/repositories/mikrotik/chr/tags/testing) and the version tag have the same digest. The job stops if the two disagree. For a comparison, keep the same build and digest throughout. If testing changes, start a new comparison.
 
 [Lab run](../../.github/workflows/lab-run.yml) starts a fresh lab for each selected test on a GitHub-hosted runner. [The deployment script](../../tests/shared/lab-deployment.sh) selects the wiring and MAC ageing timer, then removes that deployment after the test and replay. Replay checks the same evidence. For an independent measurement, start another calibration.

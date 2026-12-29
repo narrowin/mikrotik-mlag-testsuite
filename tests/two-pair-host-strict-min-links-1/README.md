@@ -1,5 +1,7 @@
 # Two-pair lab with strict LACP on host-facing MLAG bonds
 
+On RouterOS 7.26rc4, the [baseline passed](https://github.com/narrowin/mikrotik-mlag-testsuite/actions/runs/52617608351). The [secondary reboots failed](../../docs/tests/2026-12-29-mlag-rejoin.md#github-evidence) because ping traffic stopped again after the cables returned and flooded frames came back to the sender.
+
 Run the [baseline](tests/baseline.yaml) to verify both paths. Run [reboot-a-secondary-cables-down](tests/reboot-a-secondary-cables-down.yaml) to measure the outage through the MLAG secondaries and check whether any flooded frame returns to its sender.
 
 The [lab file](lab/lab.yaml) checks `lacp-strict=yes min-links=1` on the host-facing MLAG bonds and `lacp-strict=no min-links=0` on the inter-pair bond on all four switches. Spanning tree is off, `mlag-lacp-fallback=no`, and the peer links use the two-pair wiring and startup config.

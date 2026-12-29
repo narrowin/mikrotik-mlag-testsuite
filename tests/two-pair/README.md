@@ -16,6 +16,8 @@ The four pair A reboot tests also record [flood delivery](https://narrowin.githu
 
 ## Secondary reboot with cables down
 
+The [7.26rc4 comparison](../../docs/tests/2026-12-29-mlag-rejoin.md) found a second interruption after the cables returned. Strict LACP and a minimum of one on the inter-pair bond prevented the multi-second interruption in these runs. Flooded traffic still returned to the sender.
+
 [Reboot switch-a2](tests/reboot-a-secondary-cables-down.yaml) checks the three ping streams against the same 5 s limit throughout the reboot. Networka also checks for unanswered pings sent from the time both ends of all three data cables are confirmed up. This local zero-loss check can catch an interruption shorter than 5 s. A cable being up does not establish that LACP has finished negotiating.
 
 Compare [strict LACP on the host-facing switch bonds](../two-pair-host-strict-min-links-1/README.md), [on the inter-pair bond](../two-pair-strict-min-links-1/README.md) and [on both](../two-pair-all-strict-min-links-1/README.md). Each uses `min-links=1` on the bonds with strict LACP. The [Linux receive diagnostic](../two-pair-host-rx-all/README.md) keeps the default switch settings and changes only which frames host2 accepts.
