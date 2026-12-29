@@ -8,6 +8,8 @@ The [6 December comparison](../two-pair-strict/min-links-comparison.md#results) 
 
 The [6 December Networka main power-loss check](runs/live-20261206-networka-main/power-loss-a-primary/report.md) passed with Networka `25f9a188`. The saved events confirm that containerlab stopped and started switch-a1, with the stopped node's PID at zero and a fresh process on return. The generated report still says the guest was paused. This run verified the lifecycle and endpoint streams. The earlier comparison has the separate wire-path evidence for both `min-links` values.
 
+Compare [a paused primary](tests/freeze-a-primary.yaml) with [one silent inter-pair member](tests/inter-pair-member-two-way-loss.yaml). Both faults keep carrier up. Use [the same strict LACP setting with min-links=0](../two-pair-strict/README.md) to isolate the minimum and [the other strict LACP setting with min-links=1](../two-pair-min-links-1/README.md) to isolate strict LACP.
+
 ```sh
 LAB=tests/two-pair-strict-min-links-1
 NAME=two-pair-strict-min-links-1

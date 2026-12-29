@@ -4,6 +4,8 @@ This lab reuses the [secondary reboot with cables down](tests/reboot-a-secondary
 
 Compare the [default lab](../two-pair/README.md) to isolate the minimum. Compare [strict LACP with the same minimum](../two-pair-strict-min-links-1/README.md) to isolate strict LACP.
 
+Compare [a paused primary](tests/freeze-a-primary.yaml) with [one silent inter-pair member](tests/inter-pair-member-two-way-loss.yaml). Both faults keep carrier up. Use [the same strict LACP setting with min-links=0](../two-pair/README.md) to isolate the minimum and [the other strict LACP setting with min-links=1](../two-pair-strict-min-links-1/README.md) to isolate strict LACP.
+
 ```sh
 LAB=tests/two-pair-min-links-1
 NAME=two-pair-min-links-1
