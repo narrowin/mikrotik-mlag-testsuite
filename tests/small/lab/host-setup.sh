@@ -15,6 +15,11 @@ for cable in eth1 eth2; do
 done
 ip address add "10.0.10.$n/24" dev bond0
 ip link set bond0 up
+# Small sets this only on host1 and host2. An unanswered ARP request during
+# prolonged one-way loss can pause the pinger and hide the recovery time.
+if [ -n "${PING_NEIGHBOUR:-}" ]; then
+    ip neigh replace "10.0.10.$PING_NEIGHBOUR" lladdr "02:00:00:00:00:0$PING_NEIGHBOUR" nud permanent dev bond0
+fi
 # SHARED_MAC, set to yes in Small shared MAC only, gives host2 a second interface with host1's MAC,
 # so both switches see that MAC on two MLAG bonds.
 # The interface sends only what a test sends from it: it has no IPv6, and host2 and host3 hold each other's MAC
