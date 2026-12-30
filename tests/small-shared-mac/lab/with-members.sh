@@ -8,10 +8,10 @@ export SHARED_MAC_HOST2_PRIMARY_MEMBER=eth1
 export SHARED_MAC_HOST2_SECONDARY_MEMBER=eth2
 export SHARED_MAC_HOST1_MACVLAN=no
 
-# The heartbeat experiments use the same two silent senders on the secondary.
+# Route the sequential move and the overlapping bursts through the same peer.
 test_name=${1:-}
 case "$test_name" in
-    heartbeat-control | heartbeat-interruption) test_name=duplicate-burst-secondary-long-silent ;;
+    heartbeat-control | heartbeat-interruption | sequential-move) test_name=duplicate-burst-secondary-long-silent ;;
 esac
 
 case "$test_name" in
