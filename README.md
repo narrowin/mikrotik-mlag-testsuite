@@ -146,6 +146,7 @@ Every MLAG lab runs with spanning tree off unless its row says RSTP.
 | [Small RSTP](tests/small-rstp/README.md) | The Small lab with RSTP and the MLAG pair as root. |
 | [Small RSTP with VRRP](tests/small-rstp-vrrp/README.md) | Two dual-connected VRRP routers, a host using the virtual address and two independent hosts on a separate VLAN. |
 | [Medium](tests/medium/README.md) | One MLAG pair, an access switch with one LACP bond to both peers, and two hosts. |
+| [Medium with a MAC-move host](tests/medium-mac-move/README.md) | One host moves between two access switches, each with its own MLAG bond to the same pair. |
 | [Medium RSTP](tests/medium-rstp/README.md) | The Medium lab with RSTP and the MLAG pair as root. |
 | [Medium RSTP with the access switch as root](tests/medium-rstp-access-root/README.md) | The Medium lab with RSTP and a switch outside the pair as root. |
 | [Two-pair](tests/two-pair/README.md) | Two MLAG pairs joined by one LACP bond. |

@@ -14,6 +14,12 @@ Both tests send 1,400 datagrams from host2 through the MLAG secondary while host
 
 Compare the sync frame counts on the peer link in the first 10 seconds, the next 120 seconds and the last 30 seconds. The silent test verifies zero frames from the shared MAC on every data cable in those windows and reports the last matching frame at each capture point. The continuing test verifies that host1 still appears on its selected cable in each window. Use the independent streams, MLAG state and switch log to compare any interruption with session changes.
 
+## Move one source MAC between bonds
+
+[Sequential move](tests/sequential-move.yaml) separates the two senders in time. Host1 sends a short UDP burst, both senders stop, then host2 sends through the same MLAG secondary. Both switches must learn the first bond, retain it during silence and then learn the second bond. Check the inactive cables for frames with that source MAC. The two hosts use different IP addresses.
+
+Select `sequential-move` with `mlag-lacp-fallback=yes` in lab calibration. Compare [the results](../../docs/tests/2026-12-30-mlag-handoffs.md) with the [single host](../medium-mac-move/README.md) that keeps its IP address through both moves.
+
 ## Compare heartbeat timeouts
 
 The [results on RouterOS 7.26rc4](../../docs/tests/2026-12-30-mlag-heartbeat.md) show why the sync rate matters even after both peers reconnect.

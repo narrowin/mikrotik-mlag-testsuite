@@ -306,15 +306,6 @@ jobs:
             fi
             printf '%s\t%s\t%s\n' "$t" "$run" "$replay" >> "$RUN_DIR/exit-codes.tsv"
             describe_sync_storm "$RUN_DIR/$t" || true
-            # Compare non-ping frames on the two access cables without publishing captures.
-            if [[ "$LAB_NAME" == medium-mac-move && "$t" == access-move ]]; then
-              for point in access1-eth3 access2-eth3; do
-                echo "Non-ping frames on $point from the moving MAC (both directions)"
-                sudo cat "$RUN_DIR/$t/captures/$point.pcap" | sudo tshark -n -r - \
-                  -Y 'eth.src == 02:00:00:11:00:50 && !icmp' -T fields -e frame.time_epoch -e eth.dst \
-                  -e _ws.col.Protocol -e arp.opcode -e arp.src.proto_ipv4 -e arp.dst.proto_ipv4 -e icmpv6.type | head -40 || true
-              done
-            fi
           }
           mapfile -t selected < "$RUNNER_TEMP/selected-tests"
           for t in "${selected[@]}"; do
