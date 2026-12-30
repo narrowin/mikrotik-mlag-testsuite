@@ -106,12 +106,12 @@ steps:
       impair: &peer-link switch1:eth1
       direction: both
       loss_percent: 100  # Drop all Ethernet traffic in both directions while keeping carrier up.
-    hold_s: 0  # Put the timed hold in the observe step so Networka can count frames.
+    hold_s: 0.5  # Allow five 100 ms ping intervals in the transition, within the 5 s comparison.
     max_outage_s: *independent
     expected: The impairment is applied at both ends and every independent ping arrives.
   - name: Observe with the peer link impaired
     action: {observe: true}
-    hold_s: 5  # Match the 5 s hold in the control.
+    hold_s: 4.5  # Complete the 5 s comparison after the 0.5 s transition.
     max_outage_s: *independent
     check_state: [*carrier]
     frame_counts: &after-burst
@@ -133,7 +133,7 @@ steps:
     expected: &after-burst-expected Both senders stay silent and every independent ping arrives.
   - name: Clear the peer link impairment
     action: {impair: *peer-link, clear: true}
-    hold_s: 0  # Measure from the next observe step after the queues are restored.
+    hold_s: 0.5  # Give each stream five ping intervals before the 120 s follow-up.
     max_outage_s: *independent
     expected: The impairment is cleared at both ends and every independent ping arrives.
   - name: Immediate observation after the impairment clears
