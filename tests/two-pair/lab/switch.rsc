@@ -11,7 +11,8 @@
 # Lower MLAG priority makes switch-a1 and switch-b1 the MLAG primaries. The bridge settings follow the old two-pair suite, including its fixed bridge MACs.{{/* STP_MODE none keeps spanning tree off. Any other mode makes pair A the root (priority 0x2000) and pair B the next (0x4000), with the same settings on both peers of a pair. The peer link and inter-pair ports keep edge=auto as in the old field setup. */}}
 /interface bridge add name=bridge vlan-filtering=yes protocol-mode={{.Env.STP_MODE}}{{if ne .Env.STP_MODE "none"}} priority={{if eq .ShortName "switch-a1" "switch-a2"}}0x2000{{else}}0x4000{{end}}{{end}} mlag-peer-port=ether2{{if ne .Env.MLAG_LACP_FALLBACK "default"}} mlag-lacp-fallback={{.Env.MLAG_LACP_FALLBACK}}{{end}} mlag-priority={{if eq .ShortName "switch-a1" "switch-b1"}}10{{else}}20{{end}} auto-mac=no admin-mac=02:00:00:21:00:{{if eq .ShortName "switch-a1"}}11{{else if eq .ShortName "switch-a2"}}14{{else if eq .ShortName "switch-b1"}}12{{else}}13{{end}} frame-types=admit-only-vlan-tagged
 # MLAG carries VLAN 110 tagged on the peer link. VLAN 110 matches the host subnet 10.110.0.0/24.
-/interface bridge port add bridge=bridge interface=ether2 frame-types=admit-only-vlan-tagged
+# Prefer the direct root port when the peer link advertises the same RSTP path.
+/interface bridge port add bridge=bridge interface=ether2 frame-types=admit-only-vlan-tagged{{if and (eq .Env.STP_MODE "rstp") (not .Env.INTER_PAIR_MIN_LINKS) (eq .ShortName "switch-b1" "switch-b2")}} priority=0x90{{end}}
 /interface bridge port add bridge=bridge interface=inter-pair pvid=110
 /interface bridge port add bridge=bridge interface={{if eq .ShortName "switch-a1" "switch-a2"}}host2{{else}}host1{{end}} pvid=110 edge=yes
 /interface bridge vlan add bridge=bridge tagged=ether2 untagged=inter-pair,{{if eq .ShortName "switch-a1" "switch-a2"}}host2{{else}}host1{{end}} vlan-ids=110
