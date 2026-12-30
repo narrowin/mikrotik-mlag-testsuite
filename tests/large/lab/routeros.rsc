@@ -50,9 +50,9 @@
 {{- end}}
 
 # RouterOS 7.26beta7 can leave remote logging silent after reboot. Reselect the VRF after its route is active.
-# Poll for 10 s to cover the management startup time seen on this CHR.
+# Allow 30 s for the route. On GitHub runners the first management reply can arrive after 10 s.
 /system scheduler add name=refresh-collector start-time=startup policy=read,write on-event={
-    :for attempt from=1 to=10 do={
+    :for attempt from=1 to=30 do={
         :if ([:len [/ip route find where routing-table=clab-mgmt dst-address=0.0.0.0/0 active]] > 0) do={
             /system logging action set [find where name="collector"] vrf=main
             /system logging action set [find where name="collector"] vrf=clab-mgmt
