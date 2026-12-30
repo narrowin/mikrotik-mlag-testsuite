@@ -2,7 +2,9 @@
 
 The MLAG topologies take the official `mikrotik/chr` image that [`tests/shared/chr-image`](../../tests/shared/chr-image) pins by digest. It was 7.26beta7 when this was decided and is 7.26rc4 since 26 December 2026 ([ADR 0021](0021-the-labs-run-one-campaign-build-and-every-tracked-release-gets-its-own-run.md)).
 The standalone [VRRP lab](../../tests/vrrp/README.md) pins the official `mikrotik/chr:7.24.7` image by digest.
-The labs deploy with the installed containerlab, built from upstream `main` at commit `b58232c09` or later, until a release contains the native `mikrotik_chr` kind.
+
+The labs now use [containerlab 0.84.0](https://github.com/srl-labs/containerlab/releases/tag/v0.84.0). It includes the native `mikrotik_chr` LACP support for which we built upstream commit `b58232c09`. The switch startup configs use the release's `clab-mgmt` VRF for remote logging.
+
 `tests/shared/start.sh` builds the host image, creates the collector folder and runs `containerlab deploy`; it no longer waits for host bonds.
 Each lab file sets `start_deadline_s: 120`, and `nw test run` waits for the lab state checks instead.
 
@@ -22,6 +24,7 @@ The bond wait in `start.sh` repeated in shell what the lab files already check, 
 
 ## Consequences
 
-Users and the dev container build containerlab from upstream `main` until a release contains the kind; the root README gives the command.
+The [root README](../../README.md#containerlab-version) gives the installation and migration steps. The dev container uses the upstream image for the same release. GitHub Actions verifies the release archive's SHA-256 before any lab uses it.
+
 A lab deployed by `start.sh` may still be forming bonds and MLAG; a test that runs without a start deadline can start too early.
 Historical runs keep the image and client they record; they are not results of this stack.

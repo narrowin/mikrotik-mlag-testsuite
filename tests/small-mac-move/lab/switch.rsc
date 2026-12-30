@@ -12,7 +12,7 @@
 /interface bridge port add bridge=bridge interface=ether5 pvid=110 edge=yes
 /interface bridge vlan add bridge=bridge tagged={{$peerPort}} untagged=host1,host2,ether5 vlan-ids=110
 
-/system logging action add name=collector target=remote remote={{with .Env.COLLECTOR}}{{.}}{{else}}172.30.101.10{{end}} vrf=mgmt
+/system logging action add name=collector target=remote remote={{with .Env.COLLECTOR}}{{.}}{{else}}172.30.101.10{{end}} vrf=clab-mgmt
 /system logging add action=collector topics=interface
 /system logging add action=collector topics=script
 /system logging add action=collector topics=warning
@@ -28,9 +28,9 @@
 # Poll for 10 s to cover the management startup time seen on this CHR.
 /system scheduler add name=refresh-collector start-time=startup policy=read,write on-event={
     :for attempt from=1 to=10 do={
-        :if ([:len [/ip route find where routing-table=mgmt dst-address=0.0.0.0/0 active]] > 0) do={
+        :if ([:len [/ip route find where routing-table=clab-mgmt dst-address=0.0.0.0/0 active]] > 0) do={
             /system logging action set [find where name="collector"] vrf=main
-            /system logging action set [find where name="collector"] vrf=mgmt
+            /system logging action set [find where name="collector"] vrf=clab-mgmt
             :return ""
         }
         :delay 1s
