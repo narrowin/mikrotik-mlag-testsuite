@@ -29,7 +29,13 @@ name=$(sed -n 's/^name: *//p' topology.clab.yml)
 mkdir -p "clab-$name/syslog"
 # Bonds and MLAG may still be forming when this returns.
 # nw test run waits for them up to the lab file's start_deadline_s.
-containerlab deploy -t topology.clab.yml &
+# Host configuration waits for switch health. Leave a worker for every node so
+# the waiting hosts cannot delay a switch and leave CHR ports without carrier.
+case "$name" in
+    two-pair-rstp|two-pair-rstp-strict|medium-mlag-rstp-access-root) set -- --max-workers 7 ;;
+    *) set -- ;;
+esac
+containerlab deploy -t topology.clab.yml "$@" &
 deploy=$!
 # A switch whose startup config fails never becomes healthy, and the deploy would wait
 # for it without end, so stop the deploy at the first failed import.
