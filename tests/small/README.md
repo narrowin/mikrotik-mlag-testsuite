@@ -5,6 +5,8 @@ Three Linux hosts, `host1` to `host3`, each have one cable to each switch, bonde
 A collector node, `syslog`, receives the log of both switches.
 To run a test, go to [Commands](#commands). The sections before it record the measured runs.
 
+The [29 December 2026 calibration on RouterOS 7.26rc4 with Networka 0.10.1](../../docs/tests/2026-12-29-mlag-calibration.md#silent-bond-members) compares the two directions of cable loss and the effect of permanent neighbour entries.
+
 ## Live runs
 
 Run on 28 November 2026 with RouterOS 7.26beta7 in our CHR image `ghcr.io/narrowin/vrnetlab_mikrotik_routeros@sha256:dbd8a548b23d2009372ff20dcd8f345cc3eaf31b39422b0e659c1f72e2656f10` and Networka 0.5.2+chr.5, in five fresh-deploy rounds; each round ran all four tests once. Every replay produced byte-identical `result.json` and `report.md`. The links open the generated reports, and `image-proof.json` in each run folder records the image of every node; full evidence stays in `test-results/live-20261128-image-dbd8a548/small/` and in `test-results/live-20261128-image-dbd8a548-r2/small/` to `-r5/small/`. The [results table](../../README.md#results) shows round 1, because a summary cell takes one run per test.
@@ -20,6 +22,8 @@ bond-member-loss passed in all five rounds. On 27 November 2026 with the officia
 cable-packet-loss is ERROR in all five rounds; each report gives its reasons. [Small strict](../small-strict/README.md) runs the same four tests with `lacp-strict=yes min-links=1` on the host bonds and coupled LACP control off on the hosts.
 
 ## Stream paths
+
+The base Small lab gives host1 and host2 permanent neighbour entries for each other on `bond0`. This lets the sender keep pinging during prolonged one-way loss without waiting for ARP. Other host pairs and other labs retain their existing address resolution.
 
 [lab.yaml](lab/lab.yaml) defines four streams, one ping every 100 ms each: host1 to host2, host2 to host3, host1 to host3, and since 26 December 2026 host2 to host3 from host2's second interface `via-switch1`.
 Each host cable `eth1` goes to switch1 and `eth2` to switch2.
@@ -146,5 +150,6 @@ Set `TEST` to one of these names. Each test file gives the per-stream limits and
 | [switch-reboot-cables-down](tests/switch-reboot-cables-down.yaml) | Reboots switch1, the MLAG primary, with its cables following it as the ports of a switch on hardware do. |
 | [cable-delay](tests/cable-delay.yaml) | Delays the frames host1 sends to switch2 by 50 ms. |
 | [cable-packet-loss](tests/cable-packet-loss.yaml) | Drops every frame host1 sends to switch2 for 25 s while the cable keeps carrier. |
+| [cable-packet-loss-towards-host](tests/cable-packet-loss-towards-host.yaml) | Drops every frame from switch2 to host1 for 25 s with carrier up. Only host1 to host2 may stop, for up to 4 s during loss and 4 s during rejoin. All four streams must resume on their original paths. |
 
 [Small with a MAC-move host](../small-mac-move/README.md) replaces host3 with a MAC-move host on an active-backup bond and has eleven tests.

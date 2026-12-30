@@ -2,7 +2,7 @@
 
 This suite measures how long traffic stops when a switch or link fails in a MikroTik MLAG pair. With multi-chassis link aggregation (MLAG), a server or switch connects to two MikroTik switches over one bonded link and stays connected when one of them fails. The suite builds virtual MLAG networks and breaks them in one way at a time. A test reboots a switch, cuts its power, takes a cable down or delays or drops traffic on a cable. Packet captures then show how long traffic stopped. The main finding on RouterOS 7.26beta7 is that [an MLAG bond whose bond member has no LACP partner keeps forwarding](docs/findings/mlag-bond-without-lacp-partner-keeps-forwarding.md): frames loop back to their sender, and traffic between two MLAG pairs stops while one MLAG primary reboots. On 7.25.3 and 7.26rc4, [one MAC on two MLAG bonds starts a storm of sync frames on the peer link](docs/findings/one-mac-on-two-mlag-bonds.md). About 1 s of it started a storm in 7 of 9 runs on 7.25.3 and in 1 of 3 on 7.26rc4, and it could still run more than two minutes later. All measured RouterOS behaviour is in the [findings](docs/findings/README.md).
 
-The labs run RouterOS itself. MikroTik publishes the Cloud Hosted Router (CHR) as an official container image, [`mikrotik/chr`](https://hub.docker.com/r/mikrotik/chr) on Docker Hub, for amd64 and arm64. Each container runs the full CHR in a QEMU virtual machine, so the tests exercise RouterOS's own bridge, LACP and MLAG code. Switch-chip offload on CRS hardware is not covered. Every MLAG topology runs the campaign image that [`tests/shared/chr-image`](tests/shared/chr-image) pins by digest.
+The labs run RouterOS itself. MikroTik publishes the Cloud Hosted Router (CHR) as an official container image, [`mikrotik/chr`](https://hub.docker.com/r/mikrotik/chr) on Docker Hub, for amd64 and arm64. Each container runs the full CHR in a QEMU virtual machine, so the tests exercise RouterOS's own bridge, LACP and MLAG code. Switch-chip offload on CRS hardware is not covered. Local MLAG labs default to the [campaign image](tests/shared/chr-image). [GitHub lab calibration](docs/tests/README.md#lab-calibration) uses the current RouterOS testing build. Each release run records its own image.
 
 [Containerlab](https://containerlab.dev) runs that image with its [`mikrotik_chr` kind](https://containerlab.dev/manual/kinds/mikrotik_chr/). Each lab is one folder under [`tests/`](docs/tests/README.md) with a Containerlab topology, one RouterOS startup config and one YAML file per test. [Networka](https://narrowin.github.io/networka/) runs the tests with `nw test run`. It sends numbered pings every 100 ms between the test hosts and compares each outage with the limit in the test file.
 
@@ -13,8 +13,8 @@ The old `mlag-lab` suite was removed. Its code, and how `results/` was produced,
 ## What the tests check
 
 - **Outage:** the outage of every stream stays within the limit in the test file. [How an outage is measured](docs/adr/0009-outage-is-measured-from-numbered-pings-every-100-ms-captured-at-both-ends.md)
-- **Traffic on every bond member:** the streams use every bond member in both directions. Most tests prove it on each cable before the fault starts. [Which bond members carry traffic, and the exceptions](tests/releases/7.26rc4-rerun-20261226/README.md#which-bond-members-carry-traffic)
-- **MLAG sync frames:** every peer link carries at most 300 in any 10 s, or in any second in the lab with one MAC on two MLAG bonds. [Why more is a storm](docs/findings/one-mac-on-two-mlag-bonds.md#how-the-tests-find-it)
+- **Traffic on bond members** — Most tests check which cables carry the named pings before a fault. The layer 3+4 hash lab also places TCP and UDP streams on both cables of each host. [Which bond members carry traffic, and the exceptions](tests/releases/7.26rc4-rerun-20261226/README.md#which-bond-members-carry-traffic)
+- **MLAG sync frames** — Each peer link allows up to 300 frames in any second in the two labs with a shared MAC and up to 300 in any 10 seconds elsewhere. [How the tests detect a storm](docs/findings/one-mac-on-two-mlag-bonds.md#how-the-tests-find-it)
 
 ## Results
 
@@ -117,7 +117,7 @@ sudo install "$(go env GOPATH)/bin/containerlab" /usr/local/bin/containerlab
 
 The MLAG topologies take the official [`mikrotik/chr`](https://hub.docker.com/r/mikrotik/chr) image as `${CHR_IMAGE}`; `tests/shared/start.sh` exports it from [`tests/shared/chr-image`](tests/shared/chr-image), which holds the tag and digest of the campaign version ([ADR 0020](docs/adr/0020-labs-run-on-upstream-containerlab-and-the-official-chr-image.md), [ADR 0021](docs/adr/0021-the-labs-run-one-campaign-build-and-every-tracked-release-gets-its-own-run.md)). A version change edits only that line; the lab files that check the version read it from `CHR_VERSION`. The standalone VRRP lab keeps its own pin.
 
-The suite uses [Networka 0.10.1 from PyPI](https://pypi.org/project/networka/0.10.1/). To change the release, update the version in [pyproject.toml](pyproject.toml), run `uv lock` and commit both `pyproject.toml` and `uv.lock`.
+This calibration branch uses the [Networka Git source](https://github.com/narrowin/networka) for the VRRP watches and guest pause. [uv.lock](uv.lock) fixes the exact commit. Use `uv sync --locked` to install that revision. The earlier tests on the P1 branch use Networka 0.10.3 from PyPI.
 
 The live runs of 28 November 2026 used Networka 0.5.2+chr.5, a source archive of Networka commit `8b504ba`, which is on `main`. The kind joins each data port to its QEMU tap through a bridge with MAC learning off that forwards LACP and LLDP, and it provisions the management address. The labs need no QEMU wrapper, bridge-learning step or custom CHR mounts. Historical results retain the image and client used for those runs; they are not reclassified as results of this stack.
 
@@ -140,15 +140,20 @@ Every MLAG lab runs with spanning tree off unless its row says RSTP.
 | [Small with a bonded peer link](tests/small-bonded-peer-link/README.md) | The Small lab with a MAC-move host and two LACP members on the peer link. |
 | [Small with a bonded peer link, production settings](tests/small-bonded-peer-link-production/README.md) | The bonded peer link lab with the peer bond of a production CRS326 pair: `lacp-rate=30secs lacp-strict=no min-links=0`. |
 | [Small strict](tests/small-strict/README.md) | The Small lab with `lacp-strict=yes min-links=1` on the host bonds and coupled LACP control off on the hosts. |
-| [Small with one MAC on two MLAG bonds](tests/small-shared-mac/README.md) | The Small lab with host1's MAC also on host2, for a whole test or for about 1 s, which starts an MLAG sync storm; FAIL is the verdict of a storm. |
+| [Small with one MAC on two MLAG bonds](tests/small-shared-mac/README.md) | Host2 uses host1's MAC continuously or for about 1 s or 14 s. The burst tests vary which peer receives each sender's traffic. |
+| [Small with two independent hosts](tests/small-shared-mac-bystanders/README.md) | Check both cables between host4 and host5 while two other hosts send from one MAC. |
 | [Small with the layer 3+4 hash](tests/small-l34/README.md) | The Small lab with bonds that hash on addresses and ports, and pings, UDP and TCP on every host cable. |
 | [Small RSTP](tests/small-rstp/README.md) | The Small lab with RSTP and the MLAG pair as root. |
+| [Small RSTP with VRRP](tests/small-rstp-vrrp/README.md) | Two dual-connected VRRP routers, a host using the virtual address and two independent hosts on a separate VLAN. |
 | [Medium](tests/medium/README.md) | One MLAG pair, an access switch with one LACP bond to both peers, and two hosts. |
+| [Medium with a MAC-move host](tests/medium-mac-move/README.md) | One host moves between two access switches, each with its own MLAG bond to the same pair. |
 | [Medium RSTP](tests/medium-rstp/README.md) | The Medium lab with RSTP and the MLAG pair as root. |
 | [Medium RSTP with the access switch as root](tests/medium-rstp-access-root/README.md) | The Medium lab with RSTP and a switch outside the pair as root. |
 | [Two-pair](tests/two-pair/README.md) | Two MLAG pairs joined by one LACP bond. |
 | [Two-pair strict](tests/two-pair-strict/README.md) | The two-pair lab with `lacp-strict=yes` on the bond between the pairs. |
+| [Two-pair with min-links=1](tests/two-pair-min-links-1/README.md) | Change the inter-pair minimum while keeping strict LACP off during a secondary reboot. |
 | [Two-pair strict, min-links=1](tests/two-pair-strict-min-links-1/README.md) | The two-pair strict lab with a minimum of one active local inter-pair bond member. |
+| [Two-pair with strict LACP on all MLAG bonds](tests/two-pair-all-strict-min-links-1/README.md) | Compare a secondary reboot with the same settings on the inter-pair and host bonds. |
 | [Two-pair RSTP](tests/two-pair-rstp/README.md) | The two-pair lab with RSTP and pair A as root. |
 | [Two-pair RSTP strict](tests/two-pair-rstp-strict/README.md) | The two-pair RSTP lab with `lacp-strict=yes min-links=0` on the bond between the pairs. |
 | [Two-pair RSTP strict, min-links=1](tests/two-pair-rstp-strict-min-links-1/README.md) | The two-pair RSTP lab with `lacp-strict=yes min-links=1` on the bond between the pairs. |

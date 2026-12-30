@@ -24,6 +24,11 @@ on:
         required: false
         type: string
         default: ""
+      mlag-heartbeat:
+        description: Heartbeat for the two optional duplicate MAC experiments
+        required: false
+        type: string
+        default: ""
       tests:
         description: Space-separated test names of the lab, for example switch-reboot; empty runs every test
         required: false
@@ -59,6 +64,7 @@ jobs:
       INPUT_VERSION: ${{ inputs.version }}
       INPUT_MLAG_LACP_FALLBACK: ${{ inputs.mlag-lacp-fallback }}
       INPUT_TESTS: ${{ inputs.tests }}
+      MLAG_HEARTBEAT: ${{ inputs.mlag-heartbeat }}
       RUN_DIR: test-results/lab-run
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,14 +93,22 @@ jobs:
                   || { echo "::error::tests/$LAB_NAME does not read MLAG_LACP_FALLBACK"; exit 1; } ;;
             *) echo "::error::mlag-lacp-fallback must be default, yes or no"; exit 1 ;;
           esac
+          # Keep the heartbeat comparison out of normal calibration and release runs.
+          test_dir="tests/$LAB_NAME/tests"
+          if [[ -n "$MLAG_HEARTBEAT" ]]; then
+            [[ "$LAB_NAME" == small-shared-mac-bystanders && "$MLAG_HEARTBEAT" =~ ^(1s|5s)$ ]] \
+              || { echo "::error::Use 1s or 5s on small-shared-mac-bystanders"; exit 1; }
+            test_dir="tests/$LAB_NAME/experiments"
+          fi
           for t in $INPUT_TESTS; do
             case "$t" in
               *[!a-z0-9-]*) echo "::error::test $t must be a test name without .yaml"; exit 1 ;;
             esac
-            test -f "tests/$LAB_NAME/tests/$t.yaml" || { echo "::error::tests/$LAB_NAME has no test $t"; exit 1; }
+            test -f "$test_dir/$t.yaml" || { echo "::error::$test_dir has no test $t"; exit 1; }
           done
           {
             echo "LAB=tests/$LAB_NAME"
+            echo "TEST_DIR=$test_dir"
             echo "CHR_IMAGE=$CHR_IMAGE"
             echo "CHR_VERSION=$version"
             echo "MLAG_LACP_FALLBACK=$fallback"
@@ -159,11 +173,24 @@ jobs:
             while read -r image; do .github/scripts/retry.sh docker pull "$image"; done
           .github/scripts/retry.sh docker build -t mlag-host:local - < tests/shared/host.Dockerfile
 
-      # A deploy takes a few minutes; the limit ends one that hangs for another reason
-      # than a failed startup config, which start.sh stops by itself.
+      # Use the same selection for deployment, diagnostics, test execution and cleanup.
+      - name: Select tests in file order
+        run: |
+          selected="$RUNNER_TEMP/selected-tests"
+          : > "$selected"
+          for test in "$TEST_DIR"/*.yaml; do
+            t=$(basename "$test" .yaml)
+            if [[ -z "$INPUT_TESTS" || " $INPUT_TESTS " == *" $t "* ]]; then
+              echo "$t" >> "$selected"
+            fi
+          done
+          test -s "$selected" || { echo "::error::No tests selected"; exit 1; }
+          echo "FIRST_TEST=$(head -n 1 "$selected")" >> "$GITHUB_ENV"
+          echo "ACTIVE_TEST=$(head -n 1 "$selected")" >> "$GITHUB_ENV"
+
       - name: Deploy the lab
         timeout-minutes: 15
-        run: sudo env "CHR_IMAGE=$CHR_IMAGE" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" tests/shared/start.sh "$LAB"
+        run: tests/shared/lab-deployment.sh deploy "$ACTIVE_TEST"
 
       # Diagnostic only: text summaries go to the job log; no pcap leaves the runner (docs/adr/0012).
       - name: Diagnose the lab before the tests
@@ -202,7 +229,7 @@ jobs:
           # Manual ping host1 -> host2 while tcpdump counts frames on the switch-facing interfaces.
           tmp=$(mktemp -d)
           start_cap() { ns "$1" timeout 12 tcpdump -nn -U -i "$2" -w "$tmp/$1-$2.pcap" >"$tmp/$1-$2.log" 2>&1 & }
-          for p in "host1 bond0" "host2 bond0" "switch1 eth2" "switch1 tap2" "switch1 br2" "switch2 eth2" "switch2 tap2" "switch1 eth3" "switch1 tap3" "switch2 eth3" "switch2 tap3"; do start_cap $p; done
+          for p in "host1 bond0" "host2 bond0" "switch1 eth2" "switch1 tap2" "switch1 br2" "switch2 eth2" "switch2 tap2" "switch1 eth3" "switch1 tap3" "switch2 eth3" "switch2 tap3"; do read -r node port <<< "$p"; start_cap "$node" "$port"; done
           sleep 2
           sec manual ping host1 to 10.0.10.2; ns host1 ping -n -c 5 -i 0.5 -I bond0 10.0.10.2; ns host1 ip neigh
           sec manual ping as Networka does; ns host1 ping -n -D -O -c 3 -i 0.5 -e 4242 -I bond0 10.0.10.2
@@ -229,9 +256,8 @@ jobs:
           sudo rm -rf "$tmp"
           exit 0
 
-      # Every test, or every test named in the tests input, runs once, in file order, on this one deploy;
-      # a FAIL or ERROR does not stop the others.
-      # MAC ageing in the MAC-move lab needs the age profile, so it runs last on a second deploy.
+      # Run the selected tests in file order. A FAIL or ERROR does not stop the others.
+      # A new deployment for every test prevents a previous fault from changing its baseline.
       - name: Run and replay every test
         run: |
           name=$(sed -n 's/^name: *//p' "$LAB/lab/topology.clab.yml")
@@ -271,7 +297,7 @@ jobs:
             test=$1
             t=$(basename "$test" .yaml)
             sudo env -u SSH_AUTH_SOCK "PATH=$PATH" "CHR_IMAGE=$CHR_IMAGE" "CHR_VERSION=$CHR_VERSION" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" \
-              .venv/bin/nw test run "$test" --lab "$LAB/lab/clab-$name" --config "$config" --save "$RUN_DIR" \
+              "MLAG_HEARTBEAT=${MLAG_HEARTBEAT:-5s}" .venv/bin/nw test run "$test" --lab "$LAB/lab/clab-$name" --config "$config" --save "$RUN_DIR" \
               && run=0 || run=$?
             if sudo test -f "$RUN_DIR/$t/result.json"; then
               sudo env "PATH=$PATH" .venv/bin/nw test replay "$RUN_DIR/$t" 2> replay-errors.txt && replay=0 || replay=$?
@@ -284,19 +310,16 @@ jobs:
             printf '%s\t%s\t%s\n' "$t" "$run" "$replay" >> "$RUN_DIR/exit-codes.tsv"
             describe_sync_storm "$RUN_DIR/$t" || true
           }
-          selected() { [ -z "$INPUT_TESTS" ] || case " $INPUT_TESTS " in *" $1 "*) true ;; *) false ;; esac; }
-          for test in "$LAB"/tests/*.yaml; do
-            if [ "$LAB_NAME" = small-mac-move ] && [ "$(basename "$test")" = mac-age-relearn.yaml ]; then continue; fi
-            selected "$(basename "$test" .yaml)" || continue
-            run_test "$test"
+          mapfile -t selected < "$RUNNER_TEMP/selected-tests"
+          for t in "${selected[@]}"; do
+            if [ "$t" != "$ACTIVE_TEST" ]; then
+              tests/shared/lab-deployment.sh destroy "$ACTIVE_TEST"
+              ACTIVE_TEST=$t
+              echo "ACTIVE_TEST=$t" >> "$GITHUB_ENV"
+              tests/shared/lab-deployment.sh deploy "$t"
+            fi
+            run_test "$TEST_DIR/$t.yaml"
           done
-          if [ "$LAB_NAME" = small-mac-move ] && selected mac-age-relearn; then
-            sudo env "CHR_IMAGE=$CHR_IMAGE" containerlab destroy -t "$LAB/lab/topology.clab.yml" --cleanup
-            # The destroy step removes the lab with the ageing value it was started with.
-            echo "SMALL_MAC_MOVE_AGE=10s" >> "$GITHUB_ENV"
-            sudo env "CHR_IMAGE=$CHR_IMAGE" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" tests/shared/start.sh "$LAB" age
-            run_test "$LAB/tests/mac-age-relearn.yaml"
-          fi
           cat "$RUN_DIR/exit-codes.tsv"
 
       # Diagnostic only: the stream and capture logs of the first test, as text.
@@ -306,8 +329,7 @@ jobs:
         run: |
           set +e
           name=$(sed -n 's/^name: *//p' "$LAB/lab/topology.clab.yml")
-          first=$(ls "$LAB"/tests/*.yaml | head -1); t=$(basename "$first" .yaml)
-          d="$RUN_DIR/$t"
+          d="$RUN_DIR/$FIRST_TEST"
           echo "=== files ==="; sudo find "$d" -maxdepth 2 -type f -printf '%s %p\n'
           echo "=== events ==="; sudo cat "$d/events.jsonl" | cut -c1-300
           for f in $(sudo find "$d/streams" "$d/captures" -name '*.log'); do echo "=== $f ==="; sudo tail -20 "$f"; done
@@ -320,8 +342,8 @@ jobs:
           sudo dmesg | grep -iE 'apparmor|denied' | tail -30
 
       - name: Destroy the lab
-        if: always() && env.LAB != ''
-        run: sudo env "CHR_IMAGE=$CHR_IMAGE" "SMALL_MAC_MOVE_AGE=${SMALL_MAC_MOVE_AGE:-5m}" containerlab destroy -t "$LAB/lab/topology.clab.yml" --cleanup
+        if: always() && env.ACTIVE_TEST != ''
+        run: tests/shared/lab-deployment.sh destroy "$ACTIVE_TEST"
 
       # Diagnostic only: AppArmor denials around the collector removal.
       - name: Diagnose the destroy

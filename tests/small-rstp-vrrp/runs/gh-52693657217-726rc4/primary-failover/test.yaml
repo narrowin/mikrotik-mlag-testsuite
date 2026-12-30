@@ -1,0 +1,108 @@
+name: primary-failover
+purpose: Power off the VRRP primary to move the virtual MAC to the backup's MLAG bond, then restore power to observe preemption and watch for a sync storm.
+source: https://www.rfc-editor.org/rfc/rfc9568.html#section-6.1
+lab: ../lab/lab.yaml
+watch_vrrp:
+  interval_s: 0.5
+  devices: [vrrp-primary, vrrp-backup]
+  interface: vrrp-lan
+watch_mlag_state:
+  interval_s: 0.5
+  bridge: bridge
+  devices: [switch1, switch2]
+watch_host_bonds:
+  interval_s: 0.2
+  bond: bond0
+  devices: [host4, host5]
+steps:
+  - name: Steady traffic on the primary
+    action: {observe: true}
+    hold_s: 10  # Establish a full sync frame-rate window before the handoff.
+    max_outage_s: &continuous
+      # All three streams must deliver every ping during steady traffic.
+      virtual-address: 0
+      host4-to-host5-via-switch1: 0
+      host4-to-host5-via-switch2: 0
+    path: &independent-paths
+      host4-to-host5-via-switch1:
+        requests: [host4:eth1, host5:eth1]
+        replies: [host5:eth1, host4:eth1]
+      host4-to-host5-via-switch2:
+        requests: [host4:eth2, host5:eth2]
+        replies: [host5:eth2, host4:eth2]
+    frame_counts: &traffic-counts
+      # Router cable counts include both directions. Host3 sees the VIP traffic regardless of the router's active member.
+      - &sync-switch1 {point: switch1:eth1, ethertype: 0x88B5}
+      - &sync-switch2 {point: switch2:eth1, ethertype: 0x88B5}
+      - {point: switch1:eth2, source_mac: &virtual-mac "00:00:5e:00:01:14"}
+      - {point: switch2:eth2, source_mac: *virtual-mac}
+      - &backup-switch1 {point: switch1:eth3, source_mac: *virtual-mac}
+      - &backup-switch2 {point: switch2:eth3, source_mac: *virtual-mac}
+      - &virtual-traffic {point: host3:bond0, source_mac: *virtual-mac, min_frames: 1}
+    expected: Every ping arrives, with one independent stream on each pair of bond members.
+  - name: Power off the VRRP primary
+    action: {power_off: vrrp-primary}
+    hold_s: 20  # Withdraw both cables well past the master down interval and fast LACP timeout.
+    max_outage_s:
+      virtual-address: 4  # Three 1 s advertisements plus priority-100 skew give 3.609375 s, rounded up for learning and ping cadence.
+      host4-to-host5-via-switch1: 0  # Neither independent stream crosses a router cable.
+      host4-to-host5-via-switch2: 0
+    check_state:
+      - name: The backup owns the virtual address and both MLAG peers learn its MAC on the backup bond.
+        checks:
+          - device: vrrp-backup
+            check: property
+            params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: master}
+            expected: true
+          - {device: switch1, check: host_entry, params: &virtual-entry {bridge: bridge, mac: *virtual-mac}, expected: bond-vrrp-backup}
+          - {device: switch2, check: host_entry, params: *virtual-entry, expected: bond-vrrp-backup}
+    expected: Both primary cables lose carrier. The backup takes over and the independent streams keep delivering.
+  - name: Steady traffic on the backup
+    action: {observe: true}
+    hold_s: 10  # Measure a full sync window and sustained virtual traffic with the primary still off.
+    max_outage_s: *continuous
+    path: *independent-paths
+    frame_counts:
+      - *sync-switch1
+      - *sync-switch2
+      - {point: switch1:eth2, source_mac: *virtual-mac, max_frames: 0}
+      - {point: switch2:eth2, source_mac: *virtual-mac, max_frames: 0}
+      - *backup-switch1
+      - *backup-switch2
+      - *virtual-traffic
+    expected: The backup serves the virtual address while both primary cables remain down and the peer link stays within the sync frame-rate limit.
+  - name: Restore power to the VRRP primary
+    action: {power_on: vrrp-primary}
+    recovery_deadline_s: 180  # Use the suite's power recovery deadline for a cold boot and all lab state checks.
+    hold_s: 10  # Observe a full sync window after LACP and the original VRRP roles recover.
+    max_outage_s:
+      virtual-address: 4  # Match the Large lab return limit for preemption, separate from the master down interval.
+      host4-to-host5-via-switch1: 0  # Neither independent stream crosses the returning router.
+      host4-to-host5-via-switch2: 0
+    expected: The primary has a fresh boot and preempts the backup. Both MLAG peers learn the virtual MAC on the primary bond again.
+  - name: After the primary preempts
+    action: {observe: true}
+    hold_s: 120  # Match the extended sync observation in the backup tests.
+    max_outage_s: *continuous
+    frame_counts: *traffic-counts
+    expected: Every ping arrives and the peer link stays within the sync frame-rate limit.
+  - name: Final observation
+    action: {observe: true}
+    hold_s: 30  # Count late sync frames separately from the extended window.
+    max_outage_s: *continuous
+    path: *independent-paths
+    frame_counts: *traffic-counts
+    check_state:
+      - name: The primary owns the virtual address and both MLAG peers learn its MAC on the primary bond.
+        checks:
+          - device: vrrp-primary
+            check: property
+            params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: master}
+            expected: true
+          - device: vrrp-backup
+            check: property
+            params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: backup}
+            expected: true
+          - {device: switch1, check: host_entry, params: *virtual-entry, expected: bond-vrrp-primary}
+          - {device: switch2, check: host_entry, params: *virtual-entry, expected: bond-vrrp-primary}
+    expected: The primary keeps the virtual address, every ping arrives and the peer link stays within the sync frame-rate limit.

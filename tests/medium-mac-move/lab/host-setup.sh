@@ -1,0 +1,1 @@
+../../small-mac-move/lab/host-setup.sh

@@ -11,10 +11,10 @@ The folder holds only what differs: [topology.clab.yml](lab/topology.clab.yml) s
 - RSTP on all three bridges.
 - The access switch as root bridge with root ID `0x1000.02:00:00:21:01:03`.
 - Both MLAG peers on that root through their MLAG bond `access-switch`.
+- The access switch's `uplink` as a designated port and both MLAG peers' access bonds as root ports.
 - Every bridge port forwarding, with the host ports as edge ports.
 
-Each test in `tests/` is a symbolic link to the base test of the same name. Networka resolves its `lab: ../lab/lab.yaml` from the link's folder, so the test runs with this lab's `lab.yaml`.
-The startup config, host setup and inventory are the base lab's files in [tests/medium/lab](../medium/lab).
+The tests in `tests/` are symbolic links. Networka resolves each test's lab file from the link's folder. The startup config, host setup and inventory come from the base lab. [Shared lab files](../medium/lab)
 
 ## Live runs
 
@@ -38,7 +38,7 @@ Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.
 LAB=tests/medium-rstp-access-root NAME=medium-mlag-rstp-access-root CONFIG=tests/medium/lab/devices.yml
 ```
 
-The tests and their limits are the base lab's, unchanged, as in Medium RSTP: see [the Medium README](../medium/README.md).
+The shared tests and their limits are documented in the [Medium README](../medium/README.md). The [whole-uplink test and its single-member control](../medium-rstp/README.md#restore-the-whole-access-uplink) run with the access switch as root in this lab.
 
 ## What the runs show
 

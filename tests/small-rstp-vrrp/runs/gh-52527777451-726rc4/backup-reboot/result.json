@@ -1,0 +1,4772 @@
+{
+  "name": "backup-reboot",
+  "purpose": "Reboot the VRRP backup and measure virtual MAC placement and traffic while the original VRRP primary is in service.",
+  "source": "https://forum.mikrotik.com/t/ros-mlag-use-cases-known-issues-and-fixes/274744/97",
+  "verdict": "fail",
+  "reasons": [
+    "Step Reboot the VRRP backup is fail.",
+    "Bridge host entries: switch1 learned 00:00:5e:00:01:14 away from bond-vrrp-primary. switch2 learned 00:00:5e:00:01:14 away from bond-vrrp-primary"
+  ],
+  "state": {
+    "before": {
+      "verdict": "pass",
+      "state_checks": [
+        {
+          "name": "All four CHRs run the selected RouterOS build.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc4",
+              "observed": "7.26rc4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc4",
+              "observed": "7.26rc4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "vrrp-primary",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc4",
+              "observed": "7.26rc4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "vrrp-backup",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc4",
+              "observed": "7.26rc4",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Switch1 is the connected MLAG primary and switch2 the connected MLAG secondary.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "primary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "primary"
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both MLAG peers run RSTP and report the MLAG pair as root.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "rstp",
+              "observed": "rstp",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "rstp",
+              "observed": "rstp",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "stp_bridge",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "root_bridge": true
+              },
+              "observed": {
+                "root_bridge": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "stp_bridge",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "root_bridge": true
+              },
+              "observed": {
+                "root_bridge": true
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both peers use the selected fallback setting.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "The two router bonds can collect and distribute on both members.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "vrrp-primary",
+              "check": "lacp_member",
+              "params": {
+                "bond": "uplink",
+                "member": "ether2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "vrrp-primary",
+              "check": "lacp_member",
+              "params": {
+                "bond": "uplink",
+                "member": "ether3"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "vrrp-backup",
+              "check": "lacp_member",
+              "params": {
+                "bond": "uplink",
+                "member": "ether2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "vrrp-backup",
+              "check": "lacp_member",
+              "params": {
+                "bond": "uplink",
+                "member": "ether3"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both bond members of all three hosts can collect and distribute.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "host3",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host3",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host4",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host4",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host5",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host5",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "The primary owns the VRRP address and the backup is ready.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "vrrp-primary",
+              "check": "property",
+              "params": {
+                "menu": "/interface/vrrp",
+                "where": {
+                  "name": "vrrp-lan"
+                },
+                "name": "master"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "vrrp-backup",
+              "check": "property",
+              "params": {
+                "menu": "/interface/vrrp",
+                "where": {
+                  "name": "vrrp-lan"
+                },
+                "name": "backup"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both MLAG peers know the virtual MAC on the VRRP primary's bond.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "host_entry",
+              "params": {
+                "bridge": "bridge",
+                "mac": "00:00:5e:00:01:14"
+              },
+              "expected": "bond-vrrp-primary",
+              "observed": "bond-vrrp-primary",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "host_entry",
+              "params": {
+                "bridge": "bridge",
+                "mac": "00:00:5e:00:01:14"
+              },
+              "expected": "bond-vrrp-primary",
+              "observed": "bond-vrrp-primary",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        }
+      ]
+    },
+    "after": {
+      "verdict": "pass",
+      "state_checks": [
+        {
+          "name": "All four CHRs run the selected RouterOS build.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc4",
+              "observed": "7.26rc4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc4",
+              "observed": "7.26rc4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "vrrp-primary",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc4",
+              "observed": "7.26rc4",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "vrrp-backup",
+              "check": "version",
+              "params": {},
+              "expected": "7.26rc4",
+              "observed": "7.26rc4",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Switch1 is the connected MLAG primary and switch2 the connected MLAG secondary.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "primary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "primary"
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "mlag",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "observed": {
+                "connected": true,
+                "role": "secondary"
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both MLAG peers run RSTP and report the MLAG pair as root.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "rstp",
+              "observed": "rstp",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "stp_mode",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": "rstp",
+              "observed": "rstp",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "stp_bridge",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "root_bridge": true
+              },
+              "observed": {
+                "root_bridge": true
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "stp_bridge",
+              "params": {
+                "bridge": "bridge"
+              },
+              "expected": {
+                "root_bridge": true
+              },
+              "observed": {
+                "root_bridge": true
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both peers use the selected fallback setting.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "property",
+              "params": {
+                "menu": "/interface/bridge",
+                "where": {
+                  "name": "bridge"
+                },
+                "name": "mlag-lacp-fallback"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "The two router bonds can collect and distribute on both members.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "vrrp-primary",
+              "check": "lacp_member",
+              "params": {
+                "bond": "uplink",
+                "member": "ether2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "vrrp-primary",
+              "check": "lacp_member",
+              "params": {
+                "bond": "uplink",
+                "member": "ether3"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "vrrp-backup",
+              "check": "lacp_member",
+              "params": {
+                "bond": "uplink",
+                "member": "ether2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "vrrp-backup",
+              "check": "lacp_member",
+              "params": {
+                "bond": "uplink",
+                "member": "ether3"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both bond members of all three hosts can collect and distribute.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "host3",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host3",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host4",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host4",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host5",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth1"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "host5",
+              "check": "lacp_member",
+              "params": {
+                "bond": "bond0",
+                "member": "eth2"
+              },
+              "expected": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "observed": {
+                "actor": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                },
+                "partner": {
+                  "synchronization": true,
+                  "collecting": true,
+                  "distributing": true
+                }
+              },
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "The primary owns the VRRP address and the backup is ready.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "vrrp-primary",
+              "check": "property",
+              "params": {
+                "menu": "/interface/vrrp",
+                "where": {
+                  "name": "vrrp-lan"
+                },
+                "name": "master"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "vrrp-backup",
+              "check": "property",
+              "params": {
+                "menu": "/interface/vrrp",
+                "where": {
+                  "name": "vrrp-lan"
+                },
+                "name": "backup"
+              },
+              "expected": true,
+              "observed": true,
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        },
+        {
+          "name": "Both MLAG peers know the virtual MAC on the VRRP primary's bond.",
+          "source": null,
+          "verdict": "pass",
+          "checks": [
+            {
+              "name": null,
+              "device": "switch1",
+              "check": "host_entry",
+              "params": {
+                "bridge": "bridge",
+                "mac": "00:00:5e:00:01:14"
+              },
+              "expected": "bond-vrrp-primary",
+              "observed": "bond-vrrp-primary",
+              "verdict": "pass",
+              "reason": null
+            },
+            {
+              "name": null,
+              "device": "switch2",
+              "check": "host_entry",
+              "params": {
+                "bridge": "bridge",
+                "mac": "00:00:5e:00:01:14"
+              },
+              "expected": "bond-vrrp-primary",
+              "observed": "bond-vrrp-primary",
+              "verdict": "pass",
+              "reason": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiet": {
+    "window": "quiet window",
+    "start_s": 0.0,
+    "end_s": 4.015942,
+    "verdict": "pass",
+    "streams": {
+      "host4-to-host5-via-switch1": {
+        "delivered": 38,
+        "min_delivered": 35,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host4-to-host5-via-switch2": {
+        "delivered": 38,
+        "min_delivered": 35,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "virtual-address": {
+        "delivered": 38,
+        "min_delivered": 35,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "Steady traffic",
+      "expected": "Every ping arrives, with one independent stream on each pair of bond members.",
+      "frame_counts": [
+        {
+          "point": "switch1:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 46,
+          "first_s": 4.895809,
+          "last_s": 13.906291,
+          "last_before_end_s": 13.906291,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 46,
+          "first_s": 4.895825,
+          "last_s": 13.906301,
+          "last_before_end_s": 13.906301,
+          "verdict": "pass"
+        }
+      ],
+      "hold_s": 10.0,
+      "start_s": 4.015942,
+      "end_s": 14.016132,
+      "verdict": "pass",
+      "streams": {
+        "host4-to-host5-via-switch1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host4-to-host5-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "virtual-address": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 96,
+          "delivered": 96,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "Reboot the VRRP backup",
+      "expected": "The primary keeps the virtual address and both MLAG peers retain the virtual MAC on its bond. The backup returns to its former role.",
+      "reboot": "vrrp-backup",
+      "hold_s": 10.0,
+      "start_s": 14.016132,
+      "end_s": 41.483004,
+      "verdict": "fail",
+      "streams": {
+        "host4-to-host5-via-switch1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 264,
+          "delivered": 264,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host4-to-host5-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 264,
+          "delivered": 264,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "virtual-address": {
+          "limit_s": 0.0,
+          "lower_s": 0.312018,
+          "upper_s": 0.522799,
+          "lost": 4,
+          "summary": "4 pings lost in total at one ping every 100 ms, longest measured outage 0.312018 to 0.522799 s",
+          "duplicates": 0,
+          "sent": 264,
+          "delivered": 260,
+          "verdict": "fail",
+          "reason": "4 pings lost in total at one ping every 100 ms, longest measured outage 0.312018 to 0.522799 s, and a 0 s limit allows no lost or late ping"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "After the backup rejoins",
+      "expected": "Every ping arrives, the virtual MAC stays on the primary router's bond, and the peer link stays within the sync frame-rate limit.",
+      "frame_counts": [
+        {
+          "point": "switch1:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 570,
+          "first_s": 41.89626,
+          "last_s": 160.916661,
+          "last_before_end_s": 160.916661,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 570,
+          "first_s": 41.896284,
+          "last_s": 160.916674,
+          "last_before_end_s": 160.916674,
+          "verdict": "pass"
+        }
+      ],
+      "hold_s": 120.0,
+      "start_s": 41.483004,
+      "end_s": 161.48331,
+      "verdict": "pass",
+      "streams": {
+        "host4-to-host5-via-switch1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 1154,
+          "delivered": 1154,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host4-to-host5-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 1154,
+          "delivered": 1154,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "virtual-address": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 1154,
+          "delivered": 1154,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    },
+    {
+      "name": "Final observation",
+      "expected": "Every ping arrives and the virtual MAC remains on the primary router's bond.",
+      "frame_counts": [
+        {
+          "point": "switch1:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 144,
+          "first_s": 161.896003,
+          "last_s": 190.916887,
+          "last_before_end_s": 190.916887,
+          "verdict": "pass"
+        },
+        {
+          "point": "switch2:eth1",
+          "selector": "eth.type == 0x88b5",
+          "min_frames": null,
+          "max_frames": null,
+          "frames": 144,
+          "first_s": 161.896018,
+          "last_s": 190.916901,
+          "last_before_end_s": 190.916901,
+          "verdict": "pass"
+        }
+      ],
+      "hold_s": 30.0,
+      "start_s": 161.48331,
+      "end_s": 191.485383,
+      "verdict": "pass",
+      "streams": {
+        "host4-to-host5-via-switch1": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 289,
+          "delivered": 289,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "host4-to-host5-via-switch2": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 289,
+          "delivered": 289,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        },
+        "virtual-address": {
+          "limit_s": 0.0,
+          "lower_s": 0.0,
+          "upper_s": 0.0,
+          "lost": 0,
+          "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+          "duplicates": 0,
+          "sent": 289,
+          "delivered": 289,
+          "verdict": "pass",
+          "reason": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s"
+        }
+      },
+      "log": []
+    }
+  ],
+  "log": [],
+  "switch_log": {
+    "file": "syslog/switches.log",
+    "saved": true,
+    "lines": {
+      "switch1": 2,
+      "switch2": 2,
+      "vrrp-backup": 4,
+      "vrrp-primary": 2
+    },
+    "markers": {
+      "switch1": {
+        "start": -0.648003,
+        "end": 192.91974
+      },
+      "switch2": {
+        "start": -0.61135,
+        "end": 192.957992
+      },
+      "vrrp-backup": {
+        "start": -0.58395,
+        "end": 192.990215
+      },
+      "vrrp-primary": {
+        "start": -0.544924,
+        "end": 193.020777
+      }
+    }
+  },
+  "validity": [
+    {
+      "check": "capture at host3:bond0 is complete and dropped no packet",
+      "ok": true
+    },
+    {
+      "check": "capture at host4:bond0 is complete and dropped no packet",
+      "ok": true
+    },
+    {
+      "check": "capture at host5:bond0 is complete and dropped no packet",
+      "ok": true
+    },
+    {
+      "check": "every stream and its captures stayed up",
+      "ok": true
+    },
+    {
+      "check": "every cable set down was set up again",
+      "ok": true
+    },
+    {
+      "check": "the wall clock and the monotonic clock of the lab host agree within 50 ms",
+      "ok": true
+    },
+    {
+      "check": "host4-to-host5-via-switch1 sent a ping at least every 450 ms",
+      "ok": true
+    },
+    {
+      "check": "host4-to-host5-via-switch1 shows the same replies at both capture points",
+      "ok": true
+    },
+    {
+      "check": "host4-to-host5-via-switch2 sent a ping at least every 450 ms",
+      "ok": true
+    },
+    {
+      "check": "host4-to-host5-via-switch2 shows the same replies at both capture points",
+      "ok": true
+    },
+    {
+      "check": "virtual-address sent a ping at least every 450 ms",
+      "ok": true
+    },
+    {
+      "check": "host4-to-host5-via-switch1 delivered 35 pings or more in the quiet window at one ping every 100 ms, none lost or duplicated",
+      "ok": true
+    },
+    {
+      "check": "host4-to-host5-via-switch2 delivered 35 pings or more in the quiet window at one ping every 100 ms, none lost or duplicated",
+      "ok": true
+    },
+    {
+      "check": "virtual-address delivered 35 pings or more in the quiet window at one ping every 100 ms, none lost or duplicated",
+      "ok": true
+    }
+  ],
+  "traffic": {
+    "start_ns": 1798550172733440000,
+    "end_ns": 1798550365088188896,
+    "interval_s": 0.1,
+    "streams": {
+      "host4-to-host5-via-switch1": {
+        "ident": 1,
+        "source": "host4:bond0",
+        "destination": "host5:bond0",
+        "sent": 1849,
+        "delivered": 1849,
+        "lost_seqs": [],
+        "duplicates": [],
+        "capture_mismatches": [],
+        "outages": [],
+        "max_send_interval_s": 0.108902,
+        "send_gap_limit_s": 0.45,
+        "send_pauses": [],
+        "cadence_ok": true
+      },
+      "host4-to-host5-via-switch2": {
+        "ident": 2,
+        "source": "host4:bond0",
+        "destination": "host5:bond0",
+        "sent": 1849,
+        "delivered": 1849,
+        "lost_seqs": [],
+        "duplicates": [],
+        "capture_mismatches": [],
+        "outages": [],
+        "max_send_interval_s": 0.108859,
+        "send_gap_limit_s": 0.45,
+        "send_pauses": [],
+        "cadence_ok": true
+      },
+      "virtual-address": {
+        "ident": 3,
+        "source": "host3:bond0",
+        "destination": "10.0.20.254",
+        "sent": 1849,
+        "delivered": 1845,
+        "lost_seqs": [
+          308,
+          309,
+          310,
+          311
+        ],
+        "duplicates": [],
+        "capture_mismatches": [],
+        "outages": [
+          {
+            "first_seq": 308,
+            "last_seq": 311,
+            "lost": 4,
+            "lower_s": 0.312018,
+            "upper_s": 0.522799,
+            "summary": "4 pings lost at one ping every 100 ms, traffic stopped for 0.312 to 0.523 s",
+            "begins_s": 31.920486,
+            "ends_s": 32.232504,
+            "windows": [
+              "Reboot the VRRP backup"
+            ],
+            "where": [
+              "reply absent at source"
+            ],
+            "seen_at": [
+              {
+                "point": "host4:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host4:eth2",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host5:eth1",
+                "requests": 0,
+                "replies": 0
+              },
+              {
+                "point": "host5:eth2",
+                "requests": 0,
+                "replies": 0
+              }
+            ]
+          }
+        ],
+        "max_send_interval_s": 0.10882,
+        "send_gap_limit_s": 0.45,
+        "send_pauses": [],
+        "cadence_ok": true
+      }
+    }
+  },
+  "reboots": {
+    "Reboot the VRRP backup": {
+      "switch": "vrrp-backup",
+      "verdict": "pass",
+      "limit_s": 180.0,
+      "before_uptime_s": 67.0,
+      "after_uptime_s": 6.0,
+      "elapsed_s": 9.367094528,
+      "recovered_s": 17.376947854,
+      "state": "pass"
+    }
+  },
+  "path": {
+    "Steady traffic": {
+      "verdict": "pass",
+      "streams": {
+        "host4-to-host5-via-switch1": {
+          "delivered": 96,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host4:eth1",
+              "seen": 96
+            },
+            {
+              "kind": "requests",
+              "point": "host5:eth1",
+              "seen": 96
+            },
+            {
+              "kind": "replies",
+              "point": "host5:eth1",
+              "seen": 96
+            },
+            {
+              "kind": "replies",
+              "point": "host4:eth1",
+              "seen": 96
+            }
+          ]
+        },
+        "host4-to-host5-via-switch2": {
+          "delivered": 96,
+          "points": [
+            {
+              "kind": "requests",
+              "point": "host4:eth2",
+              "seen": 96
+            },
+            {
+              "kind": "requests",
+              "point": "host5:eth2",
+              "seen": 96
+            },
+            {
+              "kind": "replies",
+              "point": "host5:eth2",
+              "seen": 96
+            },
+            {
+              "kind": "replies",
+              "point": "host4:eth2",
+              "seen": 96
+            }
+          ]
+        }
+      }
+    }
+  },
+  "closing": {
+    "window": "after the steps",
+    "start_s": 191.485383,
+    "end_s": 192.354749,
+    "verdict": "pass",
+    "streams": {
+      "host4-to-host5-via-switch1": {
+        "delivered": 8,
+        "min_delivered": 6,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "host4-to-host5-via-switch2": {
+        "delivered": 8,
+        "min_delivered": 6,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      },
+      "virtual-address": {
+        "delivered": 8,
+        "min_delivered": 6,
+        "lost": 0,
+        "duplicates": 0,
+        "summary": "0 pings lost at one ping every 100 ms, traffic stopped for 0 s",
+        "ok": true
+      }
+    }
+  },
+  "frame_rate": [
+    {
+      "name": "peer-link-sync",
+      "ethertype": "0x88b5",
+      "max_frames": 300,
+      "window_s": 10.0,
+      "points": [
+        {
+          "point": "switch1:eth1",
+          "frames": 914,
+          "highest_window": 54,
+          "highest_second": 12,
+          "sources": {
+            "52:54:00:08:1f:01": 457,
+            "52:54:00:bf:9c:01": 457
+          },
+          "verdict": "pass",
+          "highest_window_starts_s": 21.894981,
+          "highest_window_during": "Reboot the VRRP backup"
+        },
+        {
+          "point": "switch2:eth1",
+          "frames": 914,
+          "highest_window": 54,
+          "highest_second": 12,
+          "sources": {
+            "52:54:00:08:1f:01": 457,
+            "52:54:00:bf:9c:01": 457
+          },
+          "verdict": "pass",
+          "highest_window_starts_s": 21.894998,
+          "highest_window_during": "Reboot the VRRP backup"
+        }
+      ],
+      "verdict": "pass"
+    }
+  ],
+  "host_watch": {
+    "verdict": "fail",
+    "interval_s": 0.5,
+    "devices": {
+      "switch1": {
+        "samples_per_step": {
+          "Steady traffic": 19,
+          "Reboot the VRRP backup": 55,
+          "After the backup rejoins": 240,
+          "Final observation": 60
+        },
+        "missing_samples_s": {
+          "00:00:5e:00:01:14": []
+        },
+        "max_sample_interval_s": 0.500741,
+        "entries": {
+          "00:00:5e:00:01:14": {
+            "expected_port": "bond-vrrp-primary",
+            "steps": {
+              "Steady traffic": {
+                "moves": 0,
+                "missing": 0,
+                "unexpected": 0,
+                "last_port": "bond-vrrp-primary"
+              },
+              "Reboot the VRRP backup": {
+                "moves": 2,
+                "missing": 0,
+                "unexpected": 1,
+                "last_port": "bond-vrrp-primary"
+              },
+              "After the backup rejoins": {
+                "moves": 0,
+                "missing": 0,
+                "unexpected": 0,
+                "last_port": "bond-vrrp-primary"
+              },
+              "Final observation": {
+                "moves": 0,
+                "missing": 0,
+                "unexpected": 0,
+                "last_port": "bond-vrrp-primary"
+              }
+            },
+            "changes": [
+              {
+                "step": "Steady traffic",
+                "port": "bond-vrrp-primary",
+                "time_s": 4.515284,
+                "done_s": 4.520789
+              },
+              {
+                "step": "Reboot the VRRP backup",
+                "port": "bond-vrrp-backup",
+                "time_s": 32.02065,
+                "done_s": 32.025858,
+                "previous_start_s": 31.520574,
+                "previous_done_s": 31.525052
+              },
+              {
+                "step": "Reboot the VRRP backup",
+                "port": "bond-vrrp-primary",
+                "time_s": 32.520739,
+                "done_s": 32.525672,
+                "previous_start_s": 32.02065,
+                "previous_done_s": 32.025858
+              }
+            ]
+          }
+        }
+      },
+      "switch2": {
+        "samples_per_step": {
+          "Steady traffic": 19,
+          "Reboot the VRRP backup": 55,
+          "After the backup rejoins": 240,
+          "Final observation": 60
+        },
+        "missing_samples_s": {
+          "00:00:5e:00:01:14": []
+        },
+        "max_sample_interval_s": 0.50045,
+        "entries": {
+          "00:00:5e:00:01:14": {
+            "expected_port": "bond-vrrp-primary",
+            "steps": {
+              "Steady traffic": {
+                "moves": 0,
+                "missing": 0,
+                "unexpected": 0,
+                "last_port": "bond-vrrp-primary"
+              },
+              "Reboot the VRRP backup": {
+                "moves": 2,
+                "missing": 0,
+                "unexpected": 1,
+                "last_port": "bond-vrrp-primary"
+              },
+              "After the backup rejoins": {
+                "moves": 0,
+                "missing": 0,
+                "unexpected": 0,
+                "last_port": "bond-vrrp-primary"
+              },
+              "Final observation": {
+                "moves": 0,
+                "missing": 0,
+                "unexpected": 0,
+                "last_port": "bond-vrrp-primary"
+              }
+            },
+            "changes": [
+              {
+                "step": "Steady traffic",
+                "port": "bond-vrrp-primary",
+                "time_s": 4.515767,
+                "done_s": 4.520409
+              },
+              {
+                "step": "Reboot the VRRP backup",
+                "port": "bond-vrrp-backup",
+                "time_s": 32.02178,
+                "done_s": 32.027075,
+                "previous_start_s": 31.521709,
+                "previous_done_s": 31.526257
+              },
+              {
+                "step": "Reboot the VRRP backup",
+                "port": "bond-vrrp-primary",
+                "time_s": 32.521861,
+                "done_s": 32.526556,
+                "previous_start_s": 32.02178,
+                "previous_done_s": 32.027075
+              }
+            ]
+          }
+        }
+      }
+    },
+    "reason": "switch1 learned 00:00:5e:00:01:14 away from bond-vrrp-primary. switch2 learned 00:00:5e:00:01:14 away from bond-vrrp-primary"
+  },
+  "host_ingress": {
+    "verdict": "pass",
+    "counts": {
+      "switch1:eth1": {
+        "00:00:5e:00:01:14": {
+          "ARP": 1,
+          "MNDP": 16
+        }
+      },
+      "switch1:eth2": {
+        "00:00:5e:00:01:14": {
+          "CDP": 6,
+          "LLDP": 6,
+          "VRRP": 188
+        }
+      },
+      "switch1:eth3": {
+        "00:00:5e:00:01:14": {}
+      },
+      "switch1:eth4": {
+        "00:00:5e:00:01:14": {}
+      },
+      "switch2:eth1": {
+        "00:00:5e:00:01:14": {
+          "CDP": 6,
+          "VRRP": 188
+        }
+      },
+      "switch2:eth2": {
+        "00:00:5e:00:01:14": {
+          "ARP": 5,
+          "MNDP": 16
+        }
+      },
+      "switch2:eth3": {
+        "00:00:5e:00:01:14": {
+          "ARP": 1
+        }
+      },
+      "switch2:eth4": {
+        "00:00:5e:00:01:14": {}
+      }
+    },
+    "sync": [
+      {
+        "number": 80,
+        "epoch_ns": 1798550204590382154,
+        "length": 71,
+        "sha256": "d9b1016902455d62b1646163a7e80447b1a6a8269d2b0e127d83411258e4f7a2",
+        "source": "52:54:00:08:1f:01",
+        "destination": "01:80:c2:00:00:0e",
+        "protocol": "MLAG sync",
+        "detail": "VLAN 20, mlag-id 2, MAC 00:00:5e:00:01:14",
+        "vlan": 20,
+        "mlag_id": 2,
+        "mac": "00:00:5e:00:01:14",
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 31.856942
+      },
+      {
+        "number": 109,
+        "epoch_ns": 1798550204590878763,
+        "length": 71,
+        "sha256": "ba6b87cf19d66705b6b2265c2014db156dbdc60b617e6f905f1dea3edc843f52",
+        "source": "52:54:00:bf:9c:01",
+        "destination": "01:80:c2:00:00:0e",
+        "protocol": "MLAG sync",
+        "detail": "VLAN 20, mlag-id 2, MAC 00:00:5e:00:01:14",
+        "vlan": 20,
+        "mlag_id": 2,
+        "mac": "00:00:5e:00:01:14",
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 31.857439
+      },
+      {
+        "number": 111,
+        "epoch_ns": 1798550205000423531,
+        "length": 71,
+        "sha256": "6280c5d5391d8c158b2f69c94eb4d2aa57f2c2c6ac5d6eb65ebac998eb21a896",
+        "source": "52:54:00:bf:9c:01",
+        "destination": "01:80:c2:00:00:0e",
+        "protocol": "MLAG sync",
+        "detail": "VLAN 20, mlag-id 1, MAC 00:00:5e:00:01:14",
+        "vlan": 20,
+        "mlag_id": 1,
+        "mac": "00:00:5e:00:01:14",
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 32.266984
+      },
+      {
+        "number": 83,
+        "epoch_ns": 1798550205000918965,
+        "length": 71,
+        "sha256": "bc0155b1dc12548a003b12e13d7624abbfea91c4be2a12668a78e72115fbd8df",
+        "source": "52:54:00:08:1f:01",
+        "destination": "01:80:c2:00:00:0e",
+        "protocol": "MLAG sync",
+        "detail": "VLAN 20, mlag-id 1, MAC 00:00:5e:00:01:14",
+        "vlan": 20,
+        "mlag_id": 1,
+        "mac": "00:00:5e:00:01:14",
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 32.267479
+      },
+      {
+        "number": 113,
+        "epoch_ns": 1798550205998378344,
+        "length": 71,
+        "sha256": "6280c5d5391d8c158b2f69c94eb4d2aa57f2c2c6ac5d6eb65ebac998eb21a896",
+        "source": "52:54:00:bf:9c:01",
+        "destination": "01:80:c2:00:00:0e",
+        "protocol": "MLAG sync",
+        "detail": "VLAN 20, mlag-id 1, MAC 00:00:5e:00:01:14",
+        "vlan": 20,
+        "mlag_id": 1,
+        "mac": "00:00:5e:00:01:14",
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 33.264938
+      },
+      {
+        "number": 85,
+        "epoch_ns": 1798550206008688375,
+        "length": 71,
+        "sha256": "bc0155b1dc12548a003b12e13d7624abbfea91c4be2a12668a78e72115fbd8df",
+        "source": "52:54:00:08:1f:01",
+        "destination": "01:80:c2:00:00:0e",
+        "protocol": "MLAG sync",
+        "detail": "VLAN 20, mlag-id 1, MAC 00:00:5e:00:01:14",
+        "vlan": 20,
+        "mlag_id": 1,
+        "mac": "00:00:5e:00:01:14",
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 33.275248
+      }
+    ],
+    "frames": [
+      {
+        "number": 5,
+        "epoch_ns": 1798550176972349025,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 4.238909
+      },
+      {
+        "number": 15,
+        "epoch_ns": 1798550176972614199,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 4.239174
+      },
+      {
+        "number": 6,
+        "epoch_ns": 1798550177973454808,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 5.240015
+      },
+      {
+        "number": 18,
+        "epoch_ns": 1798550177973764955,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 5.240325
+      },
+      {
+        "number": 7,
+        "epoch_ns": 1798550178974550549,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 6.241111
+      },
+      {
+        "number": 21,
+        "epoch_ns": 1798550178974780341,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 6.24134
+      },
+      {
+        "number": 8,
+        "epoch_ns": 1798550179975619060,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 7.242179
+      },
+      {
+        "number": 24,
+        "epoch_ns": 1798550179975946394,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 7.242506
+      },
+      {
+        "number": 9,
+        "epoch_ns": 1798550180976699259,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 8.243259
+      },
+      {
+        "number": 27,
+        "epoch_ns": 1798550180976992021,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 8.243552
+      },
+      {
+        "number": 10,
+        "epoch_ns": 1798550181977106474,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 9.243666
+      },
+      {
+        "number": 32,
+        "epoch_ns": 1798550181977387463,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 9.243947
+      },
+      {
+        "number": 11,
+        "epoch_ns": 1798550182978177421,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 10.244737
+      },
+      {
+        "number": 35,
+        "epoch_ns": 1798550182978412569,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 10.244973
+      },
+      {
+        "number": 12,
+        "epoch_ns": 1798550183979045330,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 11.245605
+      },
+      {
+        "number": 38,
+        "epoch_ns": 1798550183979277034,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 11.245837
+      },
+      {
+        "number": 13,
+        "epoch_ns": 1798550184980129722,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 12.24669
+      },
+      {
+        "number": 41,
+        "epoch_ns": 1798550184980408636,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 12.246969
+      },
+      {
+        "number": 14,
+        "epoch_ns": 1798550185981192402,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 13.247752
+      },
+      {
+        "number": 44,
+        "epoch_ns": 1798550185981467463,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 13.248027
+      },
+      {
+        "number": 15,
+        "epoch_ns": 1798550186982288418,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 14.248848
+      },
+      {
+        "number": 48,
+        "epoch_ns": 1798550186982562426,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 14.249122
+      },
+      {
+        "number": 16,
+        "epoch_ns": 1798550187983385004,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 15.249945
+      },
+      {
+        "number": 51,
+        "epoch_ns": 1798550187984019181,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 15.250579
+      },
+      {
+        "number": 17,
+        "epoch_ns": 1798550188984477255,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 16.251037
+      },
+      {
+        "number": 54,
+        "epoch_ns": 1798550188984784142,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 16.251344
+      },
+      {
+        "number": 18,
+        "epoch_ns": 1798550189985559722,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 17.25212
+      },
+      {
+        "number": 57,
+        "epoch_ns": 1798550189985905033,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 17.252465
+      },
+      {
+        "number": 19,
+        "epoch_ns": 1798550190986668712,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 18.253229
+      },
+      {
+        "number": 60,
+        "epoch_ns": 1798550190986907649,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 18.253468
+      },
+      {
+        "number": 20,
+        "epoch_ns": 1798550191987072270,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 19.253632
+      },
+      {
+        "number": 65,
+        "epoch_ns": 1798550191987285339,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 19.253845
+      },
+      {
+        "number": 21,
+        "epoch_ns": 1798550192988158853,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 20.254719
+      },
+      {
+        "number": 68,
+        "epoch_ns": 1798550192988432110,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 20.254992
+      },
+      {
+        "number": 22,
+        "epoch_ns": 1798550193989027846,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 21.255588
+      },
+      {
+        "number": 71,
+        "epoch_ns": 1798550193989311083,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 21.255871
+      },
+      {
+        "number": 23,
+        "epoch_ns": 1798550194990100984,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 22.256661
+      },
+      {
+        "number": 74,
+        "epoch_ns": 1798550194990351613,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 22.256912
+      },
+      {
+        "number": 2,
+        "epoch_ns": 1798550195564082809,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 220,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "933896a516579246f97520348b48342de1c5f709a4fbebcb92eca6746eca2697",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 22.830643
+      },
+      {
+        "number": 3,
+        "epoch_ns": 1798550195564126360,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 200,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "e6bf7958338ae9b56b86c08d831ffa885cae769e86ac68d818c81bf56b219424",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 22.830686
+      },
+      {
+        "number": 52,
+        "epoch_ns": 1798550195564537975,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 224,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "3d7762bbd49b712a3a7fd0f15ee2f30dd1f2af3aa3fcaae943165d7fff18aa2a",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 22.831098
+      },
+      {
+        "number": 53,
+        "epoch_ns": 1798550195564589200,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 204,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "e2bec83b35475bc226dfa239eb9b624a57624c71377aa190a6c3e5d960f6b8aa",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 22.831149
+      },
+      {
+        "number": 24,
+        "epoch_ns": 1798550195991191797,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 23.257752
+      },
+      {
+        "number": 77,
+        "epoch_ns": 1798550195991484875,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 50,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "8984138c4b3a5329b5b06319ffcb6db0e5ea899cbf4bdbf23dfcdda5c8d0c33b",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 23.258045
+      },
+      {
+        "number": 4,
+        "epoch_ns": 1798550199439449962,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 220,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "1596f8cc26521c2e5b5272160daf2fdedfbe7a47b067b199c2758110667def46",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 26.70601
+      },
+      {
+        "number": 5,
+        "epoch_ns": 1798550199439509292,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 200,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "1476a8780175b4d8040bf3a62b32896305f508a174a8286f4328128a5bad90df",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 26.706069
+      },
+      {
+        "number": 28,
+        "epoch_ns": 1798550199439557482,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:0c:cc:cc:cc",
+        "length": 191,
+        "protocol": "CDP",
+        "detail": "device=vrrp-primary port=vrrp-lan",
+        "sha256": "1a9ab104d45b63974311c96a91ea7151a8104c77457be9c210060226bbe629c5",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 26.706117
+      },
+      {
+        "number": 29,
+        "epoch_ns": 1798550199439608407,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:80:c2:00:00:0e",
+        "length": 170,
+        "protocol": "LLDP",
+        "detail": "system=vrrp-primary chassis=52:54:00:2d:72:00",
+        "sha256": "493010cb7561edc438f5d6eb0eaf7955cd0c3b3b06b3721c79f801d1affeb6a1",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 26.706168
+      },
+      {
+        "number": 64,
+        "epoch_ns": 1798550199439725547,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 224,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "b028262b8716e3d9cfea83dc2dfe5eafe81558a77f85f3087013ab5deaa7a76a",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 26.706286
+      },
+      {
+        "number": 65,
+        "epoch_ns": 1798550199440062385,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 204,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "8798f6299813d65312cf383cca2b5695c11e427b3380dd6160ffd5abf2d6d7b8",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 26.706622
+      },
+      {
+        "number": 89,
+        "epoch_ns": 1798550199440242332,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:0c:cc:cc:cc",
+        "length": 195,
+        "protocol": "CDP",
+        "detail": "device=vrrp-primary port=vrrp-lan",
+        "sha256": "b15fc59974f00b894facdb88037cab55e4032b355c102d746ace1078691d5a77",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 26.706802
+      },
+      {
+        "number": 1,
+        "epoch_ns": 1798550204589996877,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 42,
+        "protocol": "ARP",
+        "detail": "op=request spa=10.0.20.254 tpa=10.0.20.254 sha=00:00:5e:00:01:14 tha=00:00:00:00:00:00",
+        "sha256": "fad67ed17e474b70e8116ae44fb79cb213153088e5eaebfedc3901abf74c5c70",
+        "point": "switch2:eth3",
+        "port": "bond-vrrp-backup",
+        "time_s": 31.856557
+      },
+      {
+        "number": 79,
+        "epoch_ns": 1798550204590258777,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 46,
+        "protocol": "ARP",
+        "detail": "op=request spa=10.0.20.254 tpa=10.0.20.254 sha=00:00:5e:00:01:14 tha=00:00:00:00:00:00",
+        "sha256": "07fc4c4946010f0db7eb8f9e7a7e65bcda7dbc35d70cf661d1b2dcd9dc94ab87",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 31.856819
+      },
+      {
+        "number": 35,
+        "epoch_ns": 1798550205000033985,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:5e:00:00:12",
+        "length": 46,
+        "protocol": "VRRP",
+        "detail": "src=10.0.20.101 dst=224.0.0.18 version=3 vrid=20 priority=200",
+        "sha256": "fef1d0e7b2bcca6f49a9921a033fb8f2ded108503ee44d98610607c061e8e1bc",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 32.266594
+      },
+      {
+        "number": 6,
+        "epoch_ns": 1798550208574225166,
+        "source": "00:00:5e:00:01:14",
+        "destination": "02:00:00:00:00:03",
+        "length": 42,
+        "protocol": "ARP",
+        "detail": "op=reply spa=10.0.20.254 tpa=10.0.20.3 sha=00:00:5e:00:01:14 tha=02:00:00:00:00:03",
+        "sha256": "74a7fdad5dfa65d4123464b6109ee4da4b89edcfc4b39a67201805947455002b",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 35.840785
+      },
+      {
+        "number": 7,
+        "epoch_ns": 1798550225791945999,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 220,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "64c2610edbfe58ddbc50cf426c12e666d5628b6a5bccfa6be6b6475745b6a346",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 53.058506
+      },
+      {
+        "number": 8,
+        "epoch_ns": 1798550225791993538,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 200,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "70f6114c584b4f18a1df67ebba4fb057b0a014956ba0cc6ef1503940583ea955",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 53.058554
+      },
+      {
+        "number": 131,
+        "epoch_ns": 1798550225792311212,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 224,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "907cf21be2a7b42b663b665f3a8e373260a8da7f606d49f367b614df57ff7b66",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 53.058871
+      },
+      {
+        "number": 132,
+        "epoch_ns": 1798550225792490828,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 204,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "7072f07a68d839ad58eec50b1fcbf3ff4152a84e2e944fb47c9ac4c3e231d4b3",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 53.059051
+      },
+      {
+        "number": 9,
+        "epoch_ns": 1798550229438044998,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 220,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "3499c4defbffe896247d531546f7c926f34ef401f0df59acfb5253aad2e66703",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 56.704605
+      },
+      {
+        "number": 10,
+        "epoch_ns": 1798550229438079432,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 200,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "71365b4b7376bd09ce794d151e16bceec34c307a3ff55f295966366a44f8c9c6",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 56.704639
+      },
+      {
+        "number": 60,
+        "epoch_ns": 1798550229438099139,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:0c:cc:cc:cc",
+        "length": 191,
+        "protocol": "CDP",
+        "detail": "device=vrrp-primary port=vrrp-lan",
+        "sha256": "1a9ab104d45b63974311c96a91ea7151a8104c77457be9c210060226bbe629c5",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 56.704659
+      },
+      {
+        "number": 61,
+        "epoch_ns": 1798550229438236755,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:80:c2:00:00:0e",
+        "length": 170,
+        "protocol": "LLDP",
+        "detail": "system=vrrp-primary chassis=52:54:00:2d:72:00",
+        "sha256": "493010cb7561edc438f5d6eb0eaf7955cd0c3b3b06b3721c79f801d1affeb6a1",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 56.704797
+      },
+      {
+        "number": 141,
+        "epoch_ns": 1798550229438710049,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 224,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "8cccb2b743e1ce7e8b0e9d1192daadd18f10e1f4528d99a076fb514bb5a5b07e",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 56.70527
+      },
+      {
+        "number": 142,
+        "epoch_ns": 1798550229438751867,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 204,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "c9ad0886cfe164908f84b5e4c5df33d784dd4ae5398a1f7020e561e0277d91e3",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 56.705312
+      },
+      {
+        "number": 192,
+        "epoch_ns": 1798550229438984891,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:0c:cc:cc:cc",
+        "length": 195,
+        "protocol": "CDP",
+        "detail": "device=vrrp-primary port=vrrp-lan",
+        "sha256": "b15fc59974f00b894facdb88037cab55e4032b355c102d746ace1078691d5a77",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 56.705545
+      },
+      {
+        "number": 11,
+        "epoch_ns": 1798550244414384019,
+        "source": "00:00:5e:00:01:14",
+        "destination": "02:00:00:00:00:03",
+        "length": 42,
+        "protocol": "ARP",
+        "detail": "op=reply spa=10.0.20.254 tpa=10.0.20.3 sha=00:00:5e:00:01:14 tha=02:00:00:00:00:03",
+        "sha256": "74a7fdad5dfa65d4123464b6109ee4da4b89edcfc4b39a67201805947455002b",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 71.680944
+      },
+      {
+        "number": 92,
+        "epoch_ns": 1798550259449028646,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:0c:cc:cc:cc",
+        "length": 191,
+        "protocol": "CDP",
+        "detail": "device=vrrp-primary port=vrrp-lan",
+        "sha256": "1a9ab104d45b63974311c96a91ea7151a8104c77457be9c210060226bbe629c5",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 86.715589
+      },
+      {
+        "number": 93,
+        "epoch_ns": 1798550259449050086,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:80:c2:00:00:0e",
+        "length": 170,
+        "protocol": "LLDP",
+        "detail": "system=vrrp-primary chassis=52:54:00:2d:72:00",
+        "sha256": "493010cb7561edc438f5d6eb0eaf7955cd0c3b3b06b3721c79f801d1affeb6a1",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 86.71561
+      },
+      {
+        "number": 12,
+        "epoch_ns": 1798550259449122913,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 220,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "b44b153335459f0ad8236202db773fa280be970ffe1462b0570cc9a457e08173",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 86.715683
+      },
+      {
+        "number": 13,
+        "epoch_ns": 1798550259449136168,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 200,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "615c398d0e53700f11cbe4246f8937be24aa2e6c359cd6466a7994b3b1eb989e",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 86.715696
+      },
+      {
+        "number": 294,
+        "epoch_ns": 1798550259449485490,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:0c:cc:cc:cc",
+        "length": 195,
+        "protocol": "CDP",
+        "detail": "device=vrrp-primary port=vrrp-lan",
+        "sha256": "b15fc59974f00b894facdb88037cab55e4032b355c102d746ace1078691d5a77",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 86.716045
+      },
+      {
+        "number": 214,
+        "epoch_ns": 1798550259449972467,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 224,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "5c740f89e99ab7ca4107f6cdc31557e4459e4784faae02d3ac816444f1c58bde",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 86.716532
+      },
+      {
+        "number": 215,
+        "epoch_ns": 1798550259450028471,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 204,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "980c3797976f5d02ce24c479f1eaf2ebc413a0f8386674dab77099c0ebb2b5cb",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 86.716588
+      },
+      {
+        "number": 14,
+        "epoch_ns": 1798550280254280412,
+        "source": "00:00:5e:00:01:14",
+        "destination": "02:00:00:00:00:03",
+        "length": 42,
+        "protocol": "ARP",
+        "detail": "op=reply spa=10.0.20.254 tpa=10.0.20.3 sha=00:00:5e:00:01:14 tha=02:00:00:00:00:03",
+        "sha256": "74a7fdad5dfa65d4123464b6109ee4da4b89edcfc4b39a67201805947455002b",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 107.52084
+      },
+      {
+        "number": 15,
+        "epoch_ns": 1798550289441654053,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 220,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "c90a347a22f344b94d41da6962efc0c49798a61d23d7bf374bbcdee91f094388",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 116.708214
+      },
+      {
+        "number": 16,
+        "epoch_ns": 1798550289441723282,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 200,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "110010125574cbb4cc5cfcacb52ce9dbf2be2952f24e02bc0a5ce81a533c3189",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 116.708283
+      },
+      {
+        "number": 124,
+        "epoch_ns": 1798550289441769468,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:0c:cc:cc:cc",
+        "length": 191,
+        "protocol": "CDP",
+        "detail": "device=vrrp-primary port=vrrp-lan",
+        "sha256": "1a9ab104d45b63974311c96a91ea7151a8104c77457be9c210060226bbe629c5",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 116.708329
+      },
+      {
+        "number": 125,
+        "epoch_ns": 1798550289441795908,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:80:c2:00:00:0e",
+        "length": 170,
+        "protocol": "LLDP",
+        "detail": "system=vrrp-primary chassis=52:54:00:2d:72:00",
+        "sha256": "493010cb7561edc438f5d6eb0eaf7955cd0c3b3b06b3721c79f801d1affeb6a1",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 116.708356
+      },
+      {
+        "number": 397,
+        "epoch_ns": 1798550289442082000,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:0c:cc:cc:cc",
+        "length": 195,
+        "protocol": "CDP",
+        "detail": "device=vrrp-primary port=vrrp-lan",
+        "sha256": "b15fc59974f00b894facdb88037cab55e4032b355c102d746ace1078691d5a77",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 116.708642
+      },
+      {
+        "number": 288,
+        "epoch_ns": 1798550289442465896,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 224,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "1e56e2ca148678ad7b4c45cd3d22c3375e5e6d093f67cfd7043b12d23b398cbf",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 116.709026
+      },
+      {
+        "number": 289,
+        "epoch_ns": 1798550289442528192,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 204,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "0e8e61964d572cf4b1612bdcb1776fde323469ecd8acfe882a5546e2c56d3b2c",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 116.709088
+      },
+      {
+        "number": 17,
+        "epoch_ns": 1798550316094269503,
+        "source": "00:00:5e:00:01:14",
+        "destination": "02:00:00:00:00:03",
+        "length": 42,
+        "protocol": "ARP",
+        "detail": "op=reply spa=10.0.20.254 tpa=10.0.20.3 sha=00:00:5e:00:01:14 tha=02:00:00:00:00:03",
+        "sha256": "74a7fdad5dfa65d4123464b6109ee4da4b89edcfc4b39a67201805947455002b",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 143.36083
+      },
+      {
+        "number": 18,
+        "epoch_ns": 1798550319437356935,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 220,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "8feaf38fa0bc0ccad055cf593209f9bf32231205139af47d4c11885b52b306c5",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 146.703917
+      },
+      {
+        "number": 19,
+        "epoch_ns": 1798550319437387241,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 200,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "42516afeb6738d8f74e85cf76c3db4bb5c7da3bbd6682cb35ed66243c5413545",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 146.703947
+      },
+      {
+        "number": 156,
+        "epoch_ns": 1798550319437438046,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:0c:cc:cc:cc",
+        "length": 191,
+        "protocol": "CDP",
+        "detail": "device=vrrp-primary port=vrrp-lan",
+        "sha256": "1a9ab104d45b63974311c96a91ea7151a8104c77457be9c210060226bbe629c5",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 146.703998
+      },
+      {
+        "number": 157,
+        "epoch_ns": 1798550319437474614,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:80:c2:00:00:0e",
+        "length": 170,
+        "protocol": "LLDP",
+        "detail": "system=vrrp-primary chassis=52:54:00:2d:72:00",
+        "sha256": "493010cb7561edc438f5d6eb0eaf7955cd0c3b3b06b3721c79f801d1affeb6a1",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 146.704035
+      },
+      {
+        "number": 499,
+        "epoch_ns": 1798550319437966276,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:0c:cc:cc:cc",
+        "length": 195,
+        "protocol": "CDP",
+        "detail": "device=vrrp-primary port=vrrp-lan",
+        "sha256": "b15fc59974f00b894facdb88037cab55e4032b355c102d746ace1078691d5a77",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 146.704526
+      },
+      {
+        "number": 361,
+        "epoch_ns": 1798550319438347529,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 224,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "adab86bf1d4a985d4bda5cd7a8366d5b45eb8e348ab1b0a6e4dcc55bb583db84",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 146.704908
+      },
+      {
+        "number": 362,
+        "epoch_ns": 1798550319438459969,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 204,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "c8584767b3d65815e53cb8b4da4e562f639e6e4df49285a1bfdcec3effca491b",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 146.70502
+      },
+      {
+        "number": 20,
+        "epoch_ns": 1798550349441221363,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 220,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "8f24ada930dcaa350cade5b6dcce033d4bd27c0d37d73459720574142b333d4d",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 176.707781
+      },
+      {
+        "number": 21,
+        "epoch_ns": 1798550349441239737,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 200,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "fabc67b88af711ca437fe0f58f14faf1097804e7570909c9fce13ce664d0da86",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 176.7078
+      },
+      {
+        "number": 188,
+        "epoch_ns": 1798550349441280783,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:0c:cc:cc:cc",
+        "length": 191,
+        "protocol": "CDP",
+        "detail": "device=vrrp-primary port=vrrp-lan",
+        "sha256": "1a9ab104d45b63974311c96a91ea7151a8104c77457be9c210060226bbe629c5",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 176.707841
+      },
+      {
+        "number": 189,
+        "epoch_ns": 1798550349441306251,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:80:c2:00:00:0e",
+        "length": 170,
+        "protocol": "LLDP",
+        "detail": "system=vrrp-primary chassis=52:54:00:2d:72:00",
+        "sha256": "493010cb7561edc438f5d6eb0eaf7955cd0c3b3b06b3721c79f801d1affeb6a1",
+        "point": "switch1:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 176.707866
+      },
+      {
+        "number": 602,
+        "epoch_ns": 1798550349441521861,
+        "source": "00:00:5e:00:01:14",
+        "destination": "01:00:0c:cc:cc:cc",
+        "length": 195,
+        "protocol": "CDP",
+        "detail": "device=vrrp-primary port=vrrp-lan",
+        "sha256": "b15fc59974f00b894facdb88037cab55e4032b355c102d746ace1078691d5a77",
+        "vlan": 20,
+        "point": "switch2:eth1",
+        "port": "ether2",
+        "time_s": 176.708082
+      },
+      {
+        "number": 435,
+        "epoch_ns": 1798550349442091575,
+        "source": "00:00:5e:00:01:14",
+        "destination": "33:33:00:00:00:01",
+        "length": 224,
+        "protocol": "MNDP",
+        "detail": "src=fe80::200:5eff:fe00:114 dst=ff02::1 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "7dc688cb325d2eb98fa4d052d11151c31f86469f7e3ddbb49fe4f1ea5cc6112a",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 176.708652
+      },
+      {
+        "number": 436,
+        "epoch_ns": 1798550349442174680,
+        "source": "00:00:5e:00:01:14",
+        "destination": "ff:ff:ff:ff:ff:ff",
+        "length": 204,
+        "protocol": "MNDP",
+        "detail": "src=10.0.20.254 dst=255.255.255.255 identity=vrrp-primary mac=00:00:5e:00:01:14",
+        "sha256": "96d13b9cbaa3e3c00c4bdb0af36e5bee34b84f65c221e05c1d4f1132cb2b99ef",
+        "vlan": 20,
+        "point": "switch1:eth1",
+        "port": "ether2",
+        "time_s": 176.708735
+      },
+      {
+        "number": 22,
+        "epoch_ns": 1798550351934238404,
+        "source": "00:00:5e:00:01:14",
+        "destination": "02:00:00:00:00:03",
+        "length": 42,
+        "protocol": "ARP",
+        "detail": "op=reply spa=10.0.20.254 tpa=10.0.20.3 sha=00:00:5e:00:01:14 tha=02:00:00:00:00:03",
+        "sha256": "74a7fdad5dfa65d4123464b6109ee4da4b89edcfc4b39a67201805947455002b",
+        "point": "switch2:eth2",
+        "port": "bond-vrrp-primary",
+        "time_s": 179.200798
+      }
+    ],
+    "moves": [
+      {
+        "device": "switch1",
+        "mac": "00:00:5e:00:01:14",
+        "from": "bond-vrrp-primary",
+        "to": "bond-vrrp-backup",
+        "previous_start_s": 31.520574,
+        "previous_done_s": 31.525052,
+        "time_s": 32.02065,
+        "done_s": 32.025858,
+        "candidates": [
+          {
+            "point": "switch2:eth3",
+            "number": 1,
+            "between_reads": true,
+            "local": false
+          }
+        ]
+      },
+      {
+        "device": "switch2",
+        "mac": "00:00:5e:00:01:14",
+        "from": "bond-vrrp-primary",
+        "to": "bond-vrrp-backup",
+        "previous_start_s": 31.521709,
+        "previous_done_s": 31.526257,
+        "time_s": 32.02178,
+        "done_s": 32.027075,
+        "candidates": [
+          {
+            "point": "switch2:eth3",
+            "number": 1,
+            "between_reads": true,
+            "local": true
+          }
+        ]
+      },
+      {
+        "device": "switch1",
+        "mac": "00:00:5e:00:01:14",
+        "from": "bond-vrrp-backup",
+        "to": "bond-vrrp-primary",
+        "previous_start_s": 32.02065,
+        "previous_done_s": 32.025858,
+        "time_s": 32.520739,
+        "done_s": 32.525672,
+        "candidates": [
+          {
+            "point": "switch1:eth2",
+            "number": 35,
+            "between_reads": true,
+            "local": true
+          }
+        ]
+      },
+      {
+        "device": "switch2",
+        "mac": "00:00:5e:00:01:14",
+        "from": "bond-vrrp-backup",
+        "to": "bond-vrrp-primary",
+        "previous_start_s": 32.02178,
+        "previous_done_s": 32.027075,
+        "time_s": 32.521861,
+        "done_s": 32.526556,
+        "candidates": [
+          {
+            "point": "switch1:eth2",
+            "number": 35,
+            "between_reads": true,
+            "local": false
+          }
+        ]
+      }
+    ],
+    "examples_per_protocol": 20
+  },
+  "mlag_watch": {
+    "interval_s": 0.5,
+    "devices": {
+      "switch1": {
+        "samples": 384,
+        "unreachable": 0,
+        "max_sample_interval_s": 0.500288,
+        "changes": [
+          {
+            "time_s": -0.289587,
+            "detail": "mlag-state connected, mlag-active-role primary"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "ether1": {
+              "from_s": -0.289587,
+              "to_s": 3.710496,
+              "tx_packets": 219,
+              "rx_packets": 157
+            },
+            "ether2": {
+              "from_s": -0.289587,
+              "to_s": 3.710496,
+              "tx_packets": 46,
+              "rx_packets": 33
+            },
+            "ether3": {
+              "from_s": -0.289587,
+              "to_s": 3.710496,
+              "tx_packets": 24,
+              "rx_packets": 61
+            },
+            "ether4": {
+              "from_s": -0.289587,
+              "to_s": 3.710496,
+              "tx_packets": 34,
+              "rx_packets": 12
+            },
+            "ether5": {
+              "from_s": -0.289587,
+              "to_s": 3.710496,
+              "tx_packets": 68,
+              "rx_packets": 13
+            },
+            "ether6": {
+              "from_s": -0.289587,
+              "to_s": 3.710496,
+              "tx_packets": 51,
+              "rx_packets": 47
+            },
+            "ether7": {
+              "from_s": -0.289587,
+              "to_s": 3.710496,
+              "tx_packets": 51,
+              "rx_packets": 47
+            },
+            "bond-vrrp-backup": {
+              "from_s": -0.289587,
+              "to_s": 3.710496,
+              "tx_packets": 34,
+              "rx_packets": 12
+            },
+            "bond-vrrp-primary": {
+              "from_s": -0.289587,
+              "to_s": 3.710496,
+              "tx_packets": 24,
+              "rx_packets": 61
+            },
+            "bridge": {
+              "from_s": -0.289587,
+              "to_s": 3.710496,
+              "tx_packets": 0,
+              "rx_packets": 3
+            },
+            "host3": {
+              "from_s": -0.289587,
+              "to_s": 3.710496,
+              "tx_packets": 68,
+              "rx_packets": 13
+            },
+            "host4": {
+              "from_s": -0.289587,
+              "to_s": 3.710496,
+              "tx_packets": 51,
+              "rx_packets": 47
+            },
+            "host5": {
+              "from_s": -0.289587,
+              "to_s": 3.710496,
+              "tx_packets": 51,
+              "rx_packets": 47
+            },
+            "lo": {
+              "from_s": -0.289587,
+              "to_s": 3.710496,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": -0.289587,
+              "to_s": 3.710496,
+              "tx_packets": 221,
+              "rx_packets": 153
+            }
+          },
+          "Steady traffic": {
+            "ether1": {
+              "from_s": 3.710496,
+              "to_s": 13.710472,
+              "tx_packets": 298,
+              "rx_packets": 234
+            },
+            "ether2": {
+              "from_s": 3.710496,
+              "to_s": 13.710472,
+              "tx_packets": 37,
+              "rx_packets": 24
+            },
+            "ether3": {
+              "from_s": 3.710496,
+              "to_s": 13.710472,
+              "tx_packets": 11,
+              "rx_packets": 115
+            },
+            "ether4": {
+              "from_s": 3.710496,
+              "to_s": 13.710472,
+              "tx_packets": 20,
+              "rx_packets": 9
+            },
+            "ether5": {
+              "from_s": 3.710496,
+              "to_s": 13.710472,
+              "tx_packets": 115,
+              "rx_packets": 10
+            },
+            "ether6": {
+              "from_s": 3.710496,
+              "to_s": 13.710472,
+              "tx_packets": 106,
+              "rx_packets": 106
+            },
+            "ether7": {
+              "from_s": 3.710496,
+              "to_s": 13.710472,
+              "tx_packets": 106,
+              "rx_packets": 106
+            },
+            "bond-vrrp-backup": {
+              "from_s": 3.710496,
+              "to_s": 13.710472,
+              "tx_packets": 20,
+              "rx_packets": 9
+            },
+            "bond-vrrp-primary": {
+              "from_s": 3.710496,
+              "to_s": 13.710472,
+              "tx_packets": 11,
+              "rx_packets": 115
+            },
+            "bridge": {
+              "from_s": 3.710496,
+              "to_s": 13.710472,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host3": {
+              "from_s": 3.710496,
+              "to_s": 13.710472,
+              "tx_packets": 115,
+              "rx_packets": 10
+            },
+            "host4": {
+              "from_s": 3.710496,
+              "to_s": 13.710472,
+              "tx_packets": 106,
+              "rx_packets": 106
+            },
+            "host5": {
+              "from_s": 3.710496,
+              "to_s": 13.710472,
+              "tx_packets": 106,
+              "rx_packets": 106
+            },
+            "lo": {
+              "from_s": 3.710496,
+              "to_s": 13.710472,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 3.710496,
+              "to_s": 13.710472,
+              "tx_packets": 298,
+              "rx_packets": 233
+            }
+          },
+          "Reboot the VRRP backup": {
+            "ether1": {
+              "from_s": 13.710472,
+              "to_s": 41.210478,
+              "tx_packets": 865,
+              "rx_packets": 679
+            },
+            "ether2": {
+              "from_s": 13.710472,
+              "to_s": 41.210478,
+              "tx_packets": 124,
+              "rx_packets": 82
+            },
+            "ether3": {
+              "from_s": 13.710472,
+              "to_s": 41.210478,
+              "tx_packets": 49,
+              "rx_packets": 317
+            },
+            "ether4": {
+              "from_s": 13.710472,
+              "to_s": 41.210478,
+              "tx_packets": 61,
+              "rx_packets": 42
+            },
+            "ether5": {
+              "from_s": 13.710472,
+              "to_s": 41.210478,
+              "tx_packets": 337,
+              "rx_packets": 28
+            },
+            "ether6": {
+              "from_s": 13.710472,
+              "to_s": 41.210478,
+              "tx_packets": 290,
+              "rx_packets": 287
+            },
+            "ether7": {
+              "from_s": 13.710472,
+              "to_s": 41.210478,
+              "tx_packets": 290,
+              "rx_packets": 287
+            },
+            "bond-vrrp-backup": {
+              "from_s": 13.710472,
+              "to_s": 41.210478,
+              "tx_packets": 61,
+              "rx_packets": 42
+            },
+            "bond-vrrp-primary": {
+              "from_s": 13.710472,
+              "to_s": 41.210478,
+              "tx_packets": 49,
+              "rx_packets": 317
+            },
+            "bridge": {
+              "from_s": 13.710472,
+              "to_s": 41.210478,
+              "tx_packets": 0,
+              "rx_packets": 3
+            },
+            "host3": {
+              "from_s": 13.710472,
+              "to_s": 41.210478,
+              "tx_packets": 337,
+              "rx_packets": 28
+            },
+            "host4": {
+              "from_s": 13.710472,
+              "to_s": 41.210478,
+              "tx_packets": 290,
+              "rx_packets": 287
+            },
+            "host5": {
+              "from_s": 13.710472,
+              "to_s": 41.210478,
+              "tx_packets": 290,
+              "rx_packets": 287
+            },
+            "lo": {
+              "from_s": 13.710472,
+              "to_s": 41.210478,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 13.710472,
+              "to_s": 41.210478,
+              "tx_packets": 867,
+              "rx_packets": 679
+            }
+          },
+          "After the backup rejoins": {
+            "ether1": {
+              "from_s": 41.210478,
+              "to_s": 161.210465,
+              "tx_packets": 3579,
+              "rx_packets": 2759
+            },
+            "ether2": {
+              "from_s": 41.210478,
+              "to_s": 161.210465,
+              "tx_packets": 456,
+              "rx_packets": 339
+            },
+            "ether3": {
+              "from_s": 41.210478,
+              "to_s": 161.210465,
+              "tx_packets": 147,
+              "rx_packets": 1410
+            },
+            "ether4": {
+              "from_s": 41.210478,
+              "to_s": 161.210465,
+              "tx_packets": 267,
+              "rx_packets": 126
+            },
+            "ether5": {
+              "from_s": 41.210478,
+              "to_s": 161.210465,
+              "tx_packets": 1436,
+              "rx_packets": 121
+            },
+            "ether6": {
+              "from_s": 41.210478,
+              "to_s": 161.210465,
+              "tx_packets": 1286,
+              "rx_packets": 1272
+            },
+            "ether7": {
+              "from_s": 41.210478,
+              "to_s": 161.210465,
+              "tx_packets": 1286,
+              "rx_packets": 1272
+            },
+            "bond-vrrp-backup": {
+              "from_s": 41.210478,
+              "to_s": 161.210465,
+              "tx_packets": 267,
+              "rx_packets": 126
+            },
+            "bond-vrrp-primary": {
+              "from_s": 41.210478,
+              "to_s": 161.210465,
+              "tx_packets": 147,
+              "rx_packets": 1410
+            },
+            "bridge": {
+              "from_s": 41.210478,
+              "to_s": 161.210465,
+              "tx_packets": 0,
+              "rx_packets": 12
+            },
+            "host3": {
+              "from_s": 41.210478,
+              "to_s": 161.210465,
+              "tx_packets": 1436,
+              "rx_packets": 121
+            },
+            "host4": {
+              "from_s": 41.210478,
+              "to_s": 161.210465,
+              "tx_packets": 1286,
+              "rx_packets": 1272
+            },
+            "host5": {
+              "from_s": 41.210478,
+              "to_s": 161.210465,
+              "tx_packets": 1286,
+              "rx_packets": 1272
+            },
+            "lo": {
+              "from_s": 41.210478,
+              "to_s": 161.210465,
+              "tx_packets": 4,
+              "rx_packets": 4
+            },
+            "mgmt": {
+              "from_s": 41.210478,
+              "to_s": 161.210465,
+              "tx_packets": 3587,
+              "rx_packets": 2766
+            }
+          },
+          "Final observation": {
+            "ether1": {
+              "from_s": 161.210465,
+              "to_s": 191.210559,
+              "tx_packets": 891,
+              "rx_packets": 687
+            },
+            "ether2": {
+              "from_s": 161.210465,
+              "to_s": 191.210559,
+              "tx_packets": 113,
+              "rx_packets": 84
+            },
+            "ether3": {
+              "from_s": 161.210465,
+              "to_s": 191.210559,
+              "tx_packets": 36,
+              "rx_packets": 352
+            },
+            "ether4": {
+              "from_s": 161.210465,
+              "to_s": 191.210559,
+              "tx_packets": 66,
+              "rx_packets": 31
+            },
+            "ether5": {
+              "from_s": 161.210465,
+              "to_s": 191.210559,
+              "tx_packets": 358,
+              "rx_packets": 30
+            },
+            "ether6": {
+              "from_s": 161.210465,
+              "to_s": 191.210559,
+              "tx_packets": 320,
+              "rx_packets": 317
+            },
+            "ether7": {
+              "from_s": 161.210465,
+              "to_s": 191.210559,
+              "tx_packets": 320,
+              "rx_packets": 317
+            },
+            "bond-vrrp-backup": {
+              "from_s": 161.210465,
+              "to_s": 191.210559,
+              "tx_packets": 66,
+              "rx_packets": 31
+            },
+            "bond-vrrp-primary": {
+              "from_s": 161.210465,
+              "to_s": 191.210559,
+              "tx_packets": 36,
+              "rx_packets": 352
+            },
+            "bridge": {
+              "from_s": 161.210465,
+              "to_s": 191.210559,
+              "tx_packets": 0,
+              "rx_packets": 3
+            },
+            "host3": {
+              "from_s": 161.210465,
+              "to_s": 191.210559,
+              "tx_packets": 358,
+              "rx_packets": 30
+            },
+            "host4": {
+              "from_s": 161.210465,
+              "to_s": 191.210559,
+              "tx_packets": 320,
+              "rx_packets": 317
+            },
+            "host5": {
+              "from_s": 161.210465,
+              "to_s": 191.210559,
+              "tx_packets": 320,
+              "rx_packets": 317
+            },
+            "lo": {
+              "from_s": 161.210465,
+              "to_s": 191.210559,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 161.210465,
+              "to_s": 191.210559,
+              "tx_packets": 893,
+              "rx_packets": 689
+            }
+          }
+        }
+      },
+      "switch2": {
+        "samples": 384,
+        "unreachable": 0,
+        "max_sample_interval_s": 0.500308,
+        "changes": [
+          {
+            "time_s": -0.289108,
+            "detail": "mlag-state connected, mlag-active-role secondary"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "ether1": {
+              "from_s": -0.289108,
+              "to_s": 3.710975,
+              "tx_packets": 201,
+              "rx_packets": 147
+            },
+            "ether2": {
+              "from_s": -0.289108,
+              "to_s": 3.710975,
+              "tx_packets": 31,
+              "rx_packets": 44
+            },
+            "ether3": {
+              "from_s": -0.289108,
+              "to_s": 3.710975,
+              "tx_packets": 54,
+              "rx_packets": 16
+            },
+            "ether4": {
+              "from_s": -0.289108,
+              "to_s": 3.710975,
+              "tx_packets": 23,
+              "rx_packets": 12
+            },
+            "ether5": {
+              "from_s": -0.289108,
+              "to_s": 3.710975,
+              "tx_packets": 23,
+              "rx_packets": 46
+            },
+            "ether6": {
+              "from_s": -0.289108,
+              "to_s": 3.710975,
+              "tx_packets": 49,
+              "rx_packets": 46
+            },
+            "ether7": {
+              "from_s": -0.289108,
+              "to_s": 3.710975,
+              "tx_packets": 49,
+              "rx_packets": 46
+            },
+            "bond-vrrp-backup": {
+              "from_s": -0.289108,
+              "to_s": 3.710975,
+              "tx_packets": 23,
+              "rx_packets": 12
+            },
+            "bond-vrrp-primary": {
+              "from_s": -0.289108,
+              "to_s": 3.710975,
+              "tx_packets": 54,
+              "rx_packets": 16
+            },
+            "bridge": {
+              "from_s": -0.289108,
+              "to_s": 3.710975,
+              "tx_packets": 0,
+              "rx_packets": 3
+            },
+            "host3": {
+              "from_s": -0.289108,
+              "to_s": 3.710975,
+              "tx_packets": 23,
+              "rx_packets": 46
+            },
+            "host4": {
+              "from_s": -0.289108,
+              "to_s": 3.710975,
+              "tx_packets": 49,
+              "rx_packets": 46
+            },
+            "host5": {
+              "from_s": -0.289108,
+              "to_s": 3.710975,
+              "tx_packets": 49,
+              "rx_packets": 46
+            },
+            "lo": {
+              "from_s": -0.289108,
+              "to_s": 3.710975,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": -0.289108,
+              "to_s": 3.710975,
+              "tx_packets": 205,
+              "rx_packets": 145
+            }
+          },
+          "Steady traffic": {
+            "ether1": {
+              "from_s": 3.710975,
+              "to_s": 13.710974,
+              "tx_packets": 269,
+              "rx_packets": 208
+            },
+            "ether2": {
+              "from_s": 3.710975,
+              "to_s": 13.710974,
+              "tx_packets": 22,
+              "rx_packets": 34
+            },
+            "ether3": {
+              "from_s": 3.710975,
+              "to_s": 13.710974,
+              "tx_packets": 96,
+              "rx_packets": 8
+            },
+            "ether4": {
+              "from_s": 3.710975,
+              "to_s": 13.710974,
+              "tx_packets": 9,
+              "rx_packets": 9
+            },
+            "ether5": {
+              "from_s": 3.710975,
+              "to_s": 13.710974,
+              "tx_packets": 8,
+              "rx_packets": 95
+            },
+            "ether6": {
+              "from_s": 3.710975,
+              "to_s": 13.710974,
+              "tx_packets": 95,
+              "rx_packets": 95
+            },
+            "ether7": {
+              "from_s": 3.710975,
+              "to_s": 13.710974,
+              "tx_packets": 95,
+              "rx_packets": 95
+            },
+            "bond-vrrp-backup": {
+              "from_s": 3.710975,
+              "to_s": 13.710974,
+              "tx_packets": 9,
+              "rx_packets": 9
+            },
+            "bond-vrrp-primary": {
+              "from_s": 3.710975,
+              "to_s": 13.710974,
+              "tx_packets": 96,
+              "rx_packets": 8
+            },
+            "bridge": {
+              "from_s": 3.710975,
+              "to_s": 13.710974,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "host3": {
+              "from_s": 3.710975,
+              "to_s": 13.710974,
+              "tx_packets": 8,
+              "rx_packets": 95
+            },
+            "host4": {
+              "from_s": 3.710975,
+              "to_s": 13.710974,
+              "tx_packets": 95,
+              "rx_packets": 95
+            },
+            "host5": {
+              "from_s": 3.710975,
+              "to_s": 13.710974,
+              "tx_packets": 95,
+              "rx_packets": 95
+            },
+            "lo": {
+              "from_s": 3.710975,
+              "to_s": 13.710974,
+              "tx_packets": 0,
+              "rx_packets": 0
+            },
+            "mgmt": {
+              "from_s": 3.710975,
+              "to_s": 13.710974,
+              "tx_packets": 267,
+              "rx_packets": 208
+            }
+          },
+          "Reboot the VRRP backup": {
+            "ether1": {
+              "from_s": 13.710974,
+              "to_s": 41.210944,
+              "tx_packets": 882,
+              "rx_packets": 713
+            },
+            "ether2": {
+              "from_s": 13.710974,
+              "to_s": 41.210944,
+              "tx_packets": 84,
+              "rx_packets": 127
+            },
+            "ether3": {
+              "from_s": 13.710974,
+              "to_s": 41.210944,
+              "tx_packets": 301,
+              "rx_packets": 35
+            },
+            "ether4": {
+              "from_s": 13.710974,
+              "to_s": 41.210944,
+              "tx_packets": 42,
+              "rx_packets": 29
+            },
+            "ether5": {
+              "from_s": 13.710974,
+              "to_s": 41.210944,
+              "tx_packets": 43,
+              "rx_packets": 297
+            },
+            "ether6": {
+              "from_s": 13.710974,
+              "to_s": 41.210944,
+              "tx_packets": 299,
+              "rx_packets": 296
+            },
+            "ether7": {
+              "from_s": 13.710974,
+              "to_s": 41.210944,
+              "tx_packets": 299,
+              "rx_packets": 296
+            },
+            "bond-vrrp-backup": {
+              "from_s": 13.710974,
+              "to_s": 41.210944,
+              "tx_packets": 42,
+              "rx_packets": 29
+            },
+            "bond-vrrp-primary": {
+              "from_s": 13.710974,
+              "to_s": 41.210944,
+              "tx_packets": 301,
+              "rx_packets": 35
+            },
+            "bridge": {
+              "from_s": 13.710974,
+              "to_s": 41.210944,
+              "tx_packets": 0,
+              "rx_packets": 3
+            },
+            "host3": {
+              "from_s": 13.710974,
+              "to_s": 41.210944,
+              "tx_packets": 43,
+              "rx_packets": 297
+            },
+            "host4": {
+              "from_s": 13.710974,
+              "to_s": 41.210944,
+              "tx_packets": 299,
+              "rx_packets": 296
+            },
+            "host5": {
+              "from_s": 13.710974,
+              "to_s": 41.210944,
+              "tx_packets": 299,
+              "rx_packets": 296
+            },
+            "lo": {
+              "from_s": 13.710974,
+              "to_s": 41.210944,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 13.710974,
+              "to_s": 41.210944,
+              "tx_packets": 884,
+              "rx_packets": 713
+            }
+          },
+          "After the backup rejoins": {
+            "ether1": {
+              "from_s": 41.210944,
+              "to_s": 161.211009,
+              "tx_packets": 3541,
+              "rx_packets": 2770
+            },
+            "ether2": {
+              "from_s": 41.210944,
+              "to_s": 161.211009,
+              "tx_packets": 339,
+              "rx_packets": 456
+            },
+            "ether3": {
+              "from_s": 41.210944,
+              "to_s": 161.211009,
+              "tx_packets": 1300,
+              "rx_packets": 140
+            },
+            "ether4": {
+              "from_s": 41.210944,
+              "to_s": 161.211009,
+              "tx_packets": 153,
+              "rx_packets": 127
+            },
+            "ether5": {
+              "from_s": 41.210944,
+              "to_s": 161.211009,
+              "tx_packets": 171,
+              "rx_packets": 1273
+            },
+            "ether6": {
+              "from_s": 41.210944,
+              "to_s": 161.211009,
+              "tx_packets": 1284,
+              "rx_packets": 1270
+            },
+            "ether7": {
+              "from_s": 41.210944,
+              "to_s": 161.211009,
+              "tx_packets": 1284,
+              "rx_packets": 1270
+            },
+            "bond-vrrp-backup": {
+              "from_s": 41.210944,
+              "to_s": 161.211009,
+              "tx_packets": 153,
+              "rx_packets": 127
+            },
+            "bond-vrrp-primary": {
+              "from_s": 41.210944,
+              "to_s": 161.211009,
+              "tx_packets": 1300,
+              "rx_packets": 140
+            },
+            "bridge": {
+              "from_s": 41.210944,
+              "to_s": 161.211009,
+              "tx_packets": 0,
+              "rx_packets": 12
+            },
+            "host3": {
+              "from_s": 41.210944,
+              "to_s": 161.211009,
+              "tx_packets": 171,
+              "rx_packets": 1273
+            },
+            "host4": {
+              "from_s": 41.210944,
+              "to_s": 161.211009,
+              "tx_packets": 1284,
+              "rx_packets": 1270
+            },
+            "host5": {
+              "from_s": 41.210944,
+              "to_s": 161.211009,
+              "tx_packets": 1284,
+              "rx_packets": 1270
+            },
+            "lo": {
+              "from_s": 41.210944,
+              "to_s": 161.211009,
+              "tx_packets": 4,
+              "rx_packets": 4
+            },
+            "mgmt": {
+              "from_s": 41.210944,
+              "to_s": 161.211009,
+              "tx_packets": 3549,
+              "rx_packets": 2777
+            }
+          },
+          "Final observation": {
+            "ether1": {
+              "from_s": 161.211009,
+              "to_s": 191.210996,
+              "tx_packets": 886,
+              "rx_packets": 684
+            },
+            "ether2": {
+              "from_s": 161.211009,
+              "to_s": 191.210996,
+              "tx_packets": 84,
+              "rx_packets": 113
+            },
+            "ether3": {
+              "from_s": 161.211009,
+              "to_s": 191.210996,
+              "tx_packets": 326,
+              "rx_packets": 34
+            },
+            "ether4": {
+              "from_s": 161.211009,
+              "to_s": 191.210996,
+              "tx_packets": 37,
+              "rx_packets": 31
+            },
+            "ether5": {
+              "from_s": 161.211009,
+              "to_s": 191.210996,
+              "tx_packets": 41,
+              "rx_packets": 319
+            },
+            "ether6": {
+              "from_s": 161.211009,
+              "to_s": 191.210996,
+              "tx_packets": 320,
+              "rx_packets": 317
+            },
+            "ether7": {
+              "from_s": 161.211009,
+              "to_s": 191.210996,
+              "tx_packets": 320,
+              "rx_packets": 317
+            },
+            "bond-vrrp-backup": {
+              "from_s": 161.211009,
+              "to_s": 191.210996,
+              "tx_packets": 37,
+              "rx_packets": 31
+            },
+            "bond-vrrp-primary": {
+              "from_s": 161.211009,
+              "to_s": 191.210996,
+              "tx_packets": 326,
+              "rx_packets": 34
+            },
+            "bridge": {
+              "from_s": 161.211009,
+              "to_s": 191.210996,
+              "tx_packets": 0,
+              "rx_packets": 3
+            },
+            "host3": {
+              "from_s": 161.211009,
+              "to_s": 191.210996,
+              "tx_packets": 41,
+              "rx_packets": 319
+            },
+            "host4": {
+              "from_s": 161.211009,
+              "to_s": 191.210996,
+              "tx_packets": 320,
+              "rx_packets": 317
+            },
+            "host5": {
+              "from_s": 161.211009,
+              "to_s": 191.210996,
+              "tx_packets": 320,
+              "rx_packets": 317
+            },
+            "lo": {
+              "from_s": 161.211009,
+              "to_s": 191.210996,
+              "tx_packets": 1,
+              "rx_packets": 1
+            },
+            "mgmt": {
+              "from_s": 161.211009,
+              "to_s": 191.210996,
+              "tx_packets": 888,
+              "rx_packets": 685
+            }
+          }
+        }
+      }
+    },
+    "after_actions": {
+      "Reboot the VRRP backup": {
+        "other_state": null,
+        "unreachable": null,
+        "back_s": {
+          "host4-to-host5-via-switch1": null,
+          "host4-to-host5-via-switch2": null,
+          "virtual-address": 32.232504
+        },
+        "before_back": false,
+        "connected_at_end": true,
+        "last": {
+          "switch1": "connected",
+          "switch2": "connected"
+        }
+      }
+    }
+  },
+  "bond_watch": {
+    "interval_s": 0.2,
+    "devices": {
+      "host4": {
+        "samples": 959,
+        "unreachable": 0,
+        "max_sample_interval_s": 0.209975,
+        "changes": [
+          {
+            "time_s": -0.288236,
+            "member": "eth1",
+            "detail": "carrier yes, aggregator 2, eligible yes, partner system 52:54:00:bf:9c:05"
+          },
+          {
+            "time_s": -0.288236,
+            "member": "eth2",
+            "detail": "carrier yes, aggregator 2, eligible yes, partner system 52:54:00:bf:9c:05"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "eth1": {
+              "from_s": -0.088157,
+              "to_s": 3.913784,
+              "tx_packets": 43,
+              "rx_packets": 43
+            },
+            "eth2": {
+              "from_s": -0.088157,
+              "to_s": 3.913784,
+              "tx_packets": 43,
+              "rx_packets": 43
+            }
+          },
+          "Steady traffic": {
+            "eth1": {
+              "from_s": 3.913784,
+              "to_s": 13.919298,
+              "tx_packets": 107,
+              "rx_packets": 106
+            },
+            "eth2": {
+              "from_s": 3.913784,
+              "to_s": 13.919298,
+              "tx_packets": 106,
+              "rx_packets": 105
+            }
+          },
+          "Reboot the VRRP backup": {
+            "eth1": {
+              "from_s": 13.919298,
+              "to_s": 41.340417,
+              "tx_packets": 291,
+              "rx_packets": 295
+            },
+            "eth2": {
+              "from_s": 13.919298,
+              "to_s": 41.340417,
+              "tx_packets": 290,
+              "rx_packets": 294
+            }
+          },
+          "After the backup rejoins": {
+            "eth1": {
+              "from_s": 41.340417,
+              "to_s": 161.395579,
+              "tx_packets": 1271,
+              "rx_packets": 1285
+            },
+            "eth2": {
+              "from_s": 41.340417,
+              "to_s": 161.395579,
+              "tx_packets": 1269,
+              "rx_packets": 1283
+            }
+          },
+          "Final observation": {
+            "eth1": {
+              "from_s": 161.395579,
+              "to_s": 191.410012,
+              "tx_packets": 318,
+              "rx_packets": 321
+            },
+            "eth2": {
+              "from_s": 161.395579,
+              "to_s": 191.410012,
+              "tx_packets": 318,
+              "rx_packets": 322
+            }
+          }
+        }
+      },
+      "host5": {
+        "samples": 959,
+        "unreachable": 0,
+        "max_sample_interval_s": 0.211034,
+        "changes": [
+          {
+            "time_s": -0.288766,
+            "member": "eth1",
+            "detail": "carrier yes, aggregator 2, eligible yes, partner system 52:54:00:bf:9c:06"
+          },
+          {
+            "time_s": -0.288766,
+            "member": "eth2",
+            "detail": "carrier yes, aggregator 2, eligible yes, partner system 52:54:00:bf:9c:06"
+          }
+        ],
+        "windows": {
+          "quiet window": {
+            "eth1": {
+              "from_s": -0.088671,
+              "to_s": 3.913269,
+              "tx_packets": 43,
+              "rx_packets": 43
+            },
+            "eth2": {
+              "from_s": -0.088671,
+              "to_s": 3.913269,
+              "tx_packets": 43,
+              "rx_packets": 43
+            }
+          },
+          "Steady traffic": {
+            "eth1": {
+              "from_s": 3.913269,
+              "to_s": 13.919056,
+              "tx_packets": 107,
+              "rx_packets": 106
+            },
+            "eth2": {
+              "from_s": 3.913269,
+              "to_s": 13.919056,
+              "tx_packets": 106,
+              "rx_packets": 105
+            }
+          },
+          "Reboot the VRRP backup": {
+            "eth1": {
+              "from_s": 13.919056,
+              "to_s": 41.340758,
+              "tx_packets": 291,
+              "rx_packets": 295
+            },
+            "eth2": {
+              "from_s": 13.919056,
+              "to_s": 41.340758,
+              "tx_packets": 290,
+              "rx_packets": 294
+            }
+          },
+          "After the backup rejoins": {
+            "eth1": {
+              "from_s": 41.340758,
+              "to_s": 161.395873,
+              "tx_packets": 1271,
+              "rx_packets": 1285
+            },
+            "eth2": {
+              "from_s": 41.340758,
+              "to_s": 161.395873,
+              "tx_packets": 1269,
+              "rx_packets": 1283
+            }
+          },
+          "Final observation": {
+            "eth1": {
+              "from_s": 161.395873,
+              "to_s": 191.41035,
+              "tx_packets": 317,
+              "rx_packets": 320
+            },
+            "eth2": {
+              "from_s": 161.395873,
+              "to_s": 191.41035,
+              "tx_packets": 318,
+              "rx_packets": 322
+            }
+          }
+        }
+      }
+    }
+  },
+  "vrrp_watch": {
+    "interval_s": 0.5,
+    "interface": "vrrp-lan",
+    "devices": {
+      "vrrp-primary": {
+        "samples": 384,
+        "unreachable": 0,
+        "max_sample_interval_s": 0.502272,
+        "changes": [
+          {
+            "time_s": -0.287939,
+            "done_s": -0.24459,
+            "detail": "master"
+          }
+        ]
+      },
+      "vrrp-backup": {
+        "samples": 368,
+        "unreachable": 2,
+        "max_sample_interval_s": 5.500041,
+        "changes": [
+          {
+            "time_s": -0.287294,
+            "done_s": -0.242343,
+            "detail": "backup"
+          },
+          {
+            "time_s": 14.212783,
+            "done_s": 14.214661,
+            "detail": "unreachable: Device did not acknowledge the command"
+          },
+          {
+            "time_s": 20.212799,
+            "done_s": 23.505202,
+            "detail": "backup"
+          },
+          {
+            "time_s": 27.212789,
+            "done_s": 27.255662,
+            "detail": "master"
+          },
+          {
+            "time_s": 30.712821,
+            "done_s": 30.745531,
+            "detail": "backup"
+          }
+        ]
+      }
+    }
+  }
+}

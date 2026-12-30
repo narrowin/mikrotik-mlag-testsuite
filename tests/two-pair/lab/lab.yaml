@@ -74,6 +74,41 @@ state:
         check: property
         params: *strict
         expected: false
+  - name: The inter-pair bond has min-links=0 on all four switches.
+    checks:
+      - device: switch-a1
+        check: property
+        params: &min-links
+          menu: /interface/bonding
+          where:
+            name: inter-pair
+          name: min-links
+        expected: 0
+      - {device: switch-a2, check: property, params: *min-links, expected: 0}
+      - {device: switch-b1, check: property, params: *min-links, expected: 0}
+      - {device: switch-b2, check: property, params: *min-links, expected: 0}
+  - name: The MLAG bonds to the hosts run with lacp-strict=no and min-links=0.
+    checks:
+      - device: switch-a1
+        check: property
+        params: &host2-strict {menu: /interface/bonding, where: {name: host2}, name: lacp-strict}
+        expected: false
+      - device: switch-a1
+        check: property
+        params: &host2-min-links {menu: /interface/bonding, where: {name: host2}, name: min-links}
+        expected: 0
+      - {device: switch-a2, check: property, params: *host2-strict, expected: false}
+      - {device: switch-a2, check: property, params: *host2-min-links, expected: 0}
+      - device: switch-b1
+        check: property
+        params: &host1-strict {menu: /interface/bonding, where: {name: host1}, name: lacp-strict}
+        expected: false
+      - device: switch-b1
+        check: property
+        params: &host1-min-links {menu: /interface/bonding, where: {name: host1}, name: min-links}
+        expected: 0
+      - {device: switch-b2, check: property, params: *host1-strict, expected: false}
+      - {device: switch-b2, check: property, params: *host1-min-links, expected: 0}
   - name: Both inter-pair bond members are synchronized, collecting and distributing at all four ends.
     checks:
       - device: switch-a1
