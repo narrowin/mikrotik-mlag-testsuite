@@ -5,9 +5,6 @@ name: Lab run
 on:
   workflow_call:
     inputs:
-      chr-carrier:
-        type: string
-        default: stock
       lab:
         description: Lab folder under tests/, for example small or large
         required: true
@@ -58,7 +55,6 @@ jobs:
     timeout-minutes: 300
     env:
       LAB_NAME: ${{ inputs.lab }}
-      CHR_CARRIER: ${{ inputs.chr-carrier }}
       INPUT_IMAGE: ${{ inputs.image }}
       INPUT_VERSION: ${{ inputs.version }}
       INPUT_MLAG_LACP_FALLBACK: ${{ inputs.mlag-lacp-fallback }}
@@ -162,38 +158,6 @@ jobs:
           sed -n 's/^ *image: *//p' "$LAB/lab/topology.clab.yml" | grep -v -e '\$' -e ':local$' | sort -u |
             while read -r image; do .github/scripts/retry.sh docker pull "$image"; done
           .github/scripts/retry.sh docker build -t mlag-host:local - < tests/shared/host.Dockerfile
-
-      - name: Select CHR carrier behavior for the comparison
-        if: inputs.chr-carrier != 'stock'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          case "$LAB_NAME" in
-            two-pair-rstp|two-pair-rstp-strict|medium-rstp-access-root) ;;
-            *) exit 1 ;;
-          esac
-          path=nodes/mikrotik_chr/chr-launch.sh
-          case "$CHR_CARRIER" in
-            previous)
-              ref=b58232c09cc1ff65f206fe1a1dab770592503540
-              original=1bdda7e01c6adada5291614845bc30eea50c72d38d57f2095258ca15e090b329
-              expected=61b4dcc783ada5609bccd21bf1a1e51230514e841bc9fa714005e8ec3c48d1c0 ;;
-            release)
-              ref=0a21262cccf08b9d2283d9865b585c688ee00ffe
-              original=0fe8d5f211643a8f40bd33a14faaf69d17773268bc8c23d9086c31766e47f793
-              expected=$original ;;
-            *) exit 1 ;;
-          esac
-          .github/scripts/retry.sh gh api "repos/srl-labs/containerlab/contents/$path?ref=$ref" --jq .content > "$RUNNER_TEMP/chr.b64"
-          base64 -d "$RUNNER_TEMP/chr.b64" > "$RUNNER_TEMP/chr-launch.sh"
-          echo "$original  $RUNNER_TEMP/chr-launch.sh" | sha256sum --check
-          launcher="$RUNNER_TEMP/chr-compare.sh"
-          sed 's/^MGMT_TABLE=mgmt$/MGMT_TABLE=clab-mgmt/' "$RUNNER_TEMP/chr-launch.sh" > "$launcher"
-          grep -x MGMT_TABLE=clab-mgmt "$launcher"
-          echo "$expected  $launcher" | sha256sum --check
-          sh -n "$launcher"
-          sed -i "/^      kind: mikrotik_chr$/a\\      entrypoint: /bin/sh /chr-compare.sh\n      binds:\n        - $launcher:/chr-compare.sh:ro" "$LAB/lab/topology.clab.yml"
-          git diff -- "$LAB/lab/topology.clab.yml"
 
       # A deploy takes a few minutes; the limit ends one that hangs for another reason
       # than a failed startup config, which start.sh stops by itself.
@@ -334,31 +298,6 @@ jobs:
             run_test "$LAB/tests/mac-age-relearn.yaml"
           fi
           cat "$RUN_DIR/exit-codes.tsv"
-
-      - name: Save launcher and Networka carrier evidence
-        if: inputs.chr-carrier != 'stock'
-        run: |
-          name=$(sed -n 's/^name: *//p' "$LAB/lab/topology.clab.yml")
-          case "$LAB_NAME" in
-            medium*) nodes="switch1 switch2 access-switch" ;;
-            *) nodes="switch-a1 switch-a2 switch-b1 switch-b2" ;;
-          esac
-          {
-            echo "$CHR_CARRIER"
-            for node in $nodes; do
-              c="clab-$name-$node"
-              echo "=== $node ==="
-              sudo docker inspect --format '{{json .Config.Entrypoint}}' "$c"
-              sudo docker exec "$c" grep -x MGMT_TABLE=clab-mgmt /chr-compare.sh
-              sudo docker exec "$c" sha256sum /chr-launch.sh /chr-compare.sh
-              sudo docker logs --timestamps "$c" 2>&1 | grep -E 'chr-launch: (link eth|interfaces:|data NIC speeds|RouterOS has no interface|re-plug|QMP set_link|RouterOS ready)' || true
-            done
-          } > lab-artifact/carrier.txt
-          cat lab-artifact/carrier.txt
-          while read -r t _; do
-            sudo jq -c 'select(.name=="cable_applied") | {point,state,ip_link,errors,qmp:(.qmp|map_values({request:.request,ack:(.reply|has("return"))}))}' "$RUN_DIR/$t/events.jsonl"
-          done < "$RUN_DIR/exit-codes.tsv" > lab-artifact/cable.jsonl
-          cat lab-artifact/cable.jsonl
 
       # Diagnostic only: the stream and capture logs of the first test, as text.
       - name: Diagnose the run evidence
