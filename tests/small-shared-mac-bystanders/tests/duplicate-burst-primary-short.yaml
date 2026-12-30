@@ -1,0 +1,74 @@
+name: duplicate-burst-primary-short
+purpose: >-
+  Measure host4-to-host5 traffic and LACP partner system IDs while host2 briefly
+  sends host1's MAC through the MLAG primary. Compare the peer link after the
+  96-datagram burst with the streams on the two independent MLAG bonds.
+source: https://manual.mikrotik.com/docs/high-availability-solutions/multi-chassis-link-aggregation-group/
+lab: ../lab/lab.yaml
+# Sample both peers and both bystander bonds through the burst and recovery.
+watch_mlag_state:
+  interval_s: 0.5
+  bridge: bridge
+  devices: [switch1, switch2]
+watch_host_bonds:
+  interval_s: 0.2
+  bond: bond0
+  devices: [host4, host5]
+steps:
+  - name: Baseline with one sender on the MLAG primary
+    action:
+      observe: true
+    # Record a 10 s baseline with only host1 sending from the shared MAC.
+    hold_s: 10
+    max_outage_s: &undisturbed
+      # In steady state every ping must arrive.
+      host1-to-host3: 0
+      host4-to-host5-via-switch1: 0
+      host4-to-host5-via-switch2: 0
+    path:
+      host1-to-host3:
+        requests: [host1:eth1, switch1:eth2]
+      host4-to-host5-via-switch1:
+        requests: [host4:eth1, host5:eth1]
+        replies: [host5:eth1, host4:eth1]
+      host4-to-host5-via-switch2:
+        requests: [host4:eth2, host5:eth2]
+        replies: [host5:eth2, host4:eth2]
+    expected: Every ping arrives. Host1 sends through the MLAG primary, and the other streams use both members in both directions.
+  - name: Host2 sends 96 datagrams through the MLAG primary
+    action:
+      observe: true
+    # Eight rounds of 12 flows, one UDP datagram every 10 ms, last about 1 s.
+    # The per-port totals show which MLAG peer received the burst.
+    distribution:
+      from: ["host2:shared-mac"]
+      to: "host3:bond0"
+      member_groups: [["switch1:eth3", "switch2:eth3"]]
+      ports: 12
+      min_percent: null
+    # Observe the first 10 s after the burst separately.
+    hold_s: 10
+    max_outage_s:
+      # Two senders use the same MAC. Retain the original burst test's 5 s local availability limit.
+      host1-to-host3: 5
+      # The other hosts use separate MACs and MLAG bonds, so every ping should arrive.
+      host4-to-host5-via-switch1: 0
+      host4-to-host5-via-switch2: 0
+    expected: >-
+      All 96 datagrams enter the MLAG primary and reach host3 once. Host1's stream
+      meets its availability limit and every ping between host4 and host5 arrives.
+  - name: Only host1 sends from the shared MAC
+    action:
+      observe: true
+    # Allow two minutes for a storm to end and measure any accompanying outage.
+    hold_s: 120
+    max_outage_s: *undisturbed
+    expected: &settled >-
+      Every ping arrives and the peer link carries no more sync frames than the frame-rate check allows.
+  - name: Only host1 sends from the shared MAC, last 30 s
+    action:
+      observe: true
+    # Compare late peer port activity, 130 to 160 s after the burst, with the peak frame rate.
+    hold_s: 30
+    max_outage_s: *undisturbed
+    expected: *settled

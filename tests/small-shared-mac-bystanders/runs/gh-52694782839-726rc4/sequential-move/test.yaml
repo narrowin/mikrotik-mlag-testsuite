@@ -1,0 +1,125 @@
+name: sequential-move
+purpose: Move one source MAC from host1 to host2 on separate MLAG bonds without overlapping transmissions. Measure sync traffic and independent pings.
+lab: ../lab/sender-stop.yaml
+watch_mlag_state:
+  interval_s: 0.5
+  bridge: bridge
+  devices: [switch1, switch2]
+watch_host_bonds:
+  interval_s: 0.2
+  bond: bond0
+  devices: [host1, host2, host4, host5]
+steps:
+  - name: Baseline before either shared MAC sender starts
+    action: {observe: true}
+    hold_s: 10  # Observe one full frame-rate window before the burst.
+    max_outage_s: &independent
+      # Host4 and host5 have their own MACs and MLAG bonds. Every ping should arrive in every step.
+      host4-to-host5-via-switch1: 0
+      host4-to-host5-via-switch2: 0
+    path:
+      host4-to-host5-via-switch1:
+        requests: [host4:eth1, host5:eth1]
+        replies: [host5:eth1, host4:eth1]
+      host4-to-host5-via-switch2:
+        requests: [host4:eth2, host5:eth2]
+        replies: [host5:eth2, host4:eth2]
+    frame_counts: &quiet
+      - &sync-primary {point: switch1:eth1, ethertype: 0x88B5}
+      - &sync-secondary {point: switch2:eth1, ethertype: 0x88B5}
+      # LACP continues with distinct MACs. The moving source must be absent on all four members.
+      - &old-first {point: switch1:eth2, source_mac: &mac "02:00:00:00:00:01", max_frames: 0}
+      - &old-second {point: switch2:eth2, source_mac: *mac, max_frames: 0}
+      - &new-first {point: switch1:eth3, source_mac: *mac, max_frames: 0}
+      - &new-second {point: switch2:eth3, source_mac: *mac, max_frames: 0}
+    expected: Only the independent hosts send test traffic, using both paths.
+  - name: Learn the MAC on host1
+    action: {observe: true}
+    distribution:
+      from: ["host1:shared-mac"]
+      to: "host3:bond0"
+      member_groups: [["switch1:eth2", "switch2:eth2"]]
+      ports: 12  # Eight rounds of 12 flows establish the original location with 96 datagrams.
+      min_percent: null  # The same layer2 hash as the overlapping burst selects just switch2.
+    hold_s: 1  # Drain the first burst before checking the host tables.
+    max_outage_s: *independent
+    frame_counts:
+      - *old-first
+      - {point: switch2:eth2, source_mac: *mac, min_frames: 96}
+      - *new-first
+      - *new-second
+      - *sync-primary
+      - *sync-secondary
+    check_state: &original
+      - name: Both peers learned the source on the first bond.
+        checks:
+          - {device: switch1, check: host_entry, params: &entry {bridge: bridge, mac: *mac}, expected: host1}
+          - {device: switch2, check: host_entry, params: *entry, expected: host1}
+    expected: Only host1 sends from the moving MAC and host3 receives every datagram.
+  - name: Verify the old location during a silent interval
+    action: {observe: true}
+    hold_s: 1  # One full second of verified silence, well within the bridge ageing time.
+    max_outage_s: *independent
+    frame_counts: *quiet
+    check_state: *original
+    expected: The MAC remains on host1 and neither host transmits with it.
+  - name: Move the MAC to host2
+    action: {observe: true}
+    distribution:
+      from: ["host2:shared-mac"]
+      to: "host3:bond0"
+      member_groups: [["switch1:eth3", "switch2:eth3"]]
+      ports: 175  # Match all 1,400 datagrams of the overlapping burst on switch2.
+      min_percent: null  # One active path for this MAC and destination.
+    hold_s: 1  # Drain in-flight datagrams before measuring silence.
+    max_outage_s: *independent
+    frame_counts:
+      - *old-first
+      - *old-second
+      - *new-first
+      - {point: switch2:eth3, source_mac: *mac, min_frames: 1400}
+      - *sync-primary
+      - *sync-secondary
+    check_state: &moved
+      - name: Both peers learned the source on the second bond.
+        checks:
+          - {device: switch1, check: host_entry, params: *entry, expected: host2}
+          - {device: switch2, check: host_entry, params: *entry, expected: host2}
+    expected: Only host2 sends from the moving MAC and host3 receives every datagram.
+  - name: Both shared MAC senders are silent, first 10 s
+    action: {observe: true}
+    hold_s: 10  # Match the whole-run sync frame-rate window.
+    max_outage_s: *independent
+    # Check the shared source MAC on every data cable. The LACP bonds keep exchanging LACPDUs.
+    frame_counts: &after-burst
+      - *sync-primary
+      - *sync-secondary
+      - {point: switch1:eth1, source_mac: *mac, max_frames: 0}
+      - {point: switch1:eth2, source_mac: *mac, max_frames: 0}
+      - {point: switch1:eth3, source_mac: *mac, max_frames: 0}
+      - {point: switch1:eth4, source_mac: *mac, max_frames: 0}
+      - {point: switch1:eth5, source_mac: *mac, max_frames: 0}
+      - {point: switch1:eth6, source_mac: *mac, max_frames: 0}
+      - {point: switch2:eth1, source_mac: *mac, max_frames: 0}
+      - {point: switch2:eth2, source_mac: *mac, max_frames: 0}
+      - {point: switch2:eth3, source_mac: *mac, max_frames: 0}
+      - {point: switch2:eth4, source_mac: *mac, max_frames: 0}
+      - {point: switch2:eth5, source_mac: *mac, max_frames: 0}
+      - {point: switch2:eth6, source_mac: *mac, max_frames: 0}
+    expected: &after-burst-expected >-
+      No frame from the shared MAC appears on any data cable and every ping
+      between host4 and host5 arrives.
+  - name: Both shared MAC senders are silent, next 120 s
+    action: {observe: true}
+    hold_s: 120  # Give a storm time to end and expose any accompanying outage.
+    max_outage_s: *independent
+    frame_counts: *after-burst
+    check_state: *moved
+    expected: *after-burst-expected
+  - name: Both shared MAC senders are silent, last 30 s
+    action: {observe: true}
+    hold_s: 30  # Measure late sync frames separately from the burst and early recovery.
+    max_outage_s: *independent
+    frame_counts: *after-burst
+    check_state: *moved
+    expected: *after-burst-expected

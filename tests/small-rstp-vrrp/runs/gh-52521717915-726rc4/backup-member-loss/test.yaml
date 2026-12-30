@@ -1,0 +1,83 @@
+name: backup-member-loss
+purpose: Withdraw and restore the VRRP backup's member to switch1 while comparing the virtual address and independent host traffic.
+source: https://forum.mikrotik.com/t/ros-mlag-use-cases-known-issues-and-fixes/274744/97
+lab: ../lab/lab.yaml
+watch_vrrp:
+  interval_s: 0.5
+  devices: [vrrp-primary, vrrp-backup]
+  interface: vrrp-lan
+watch_host_entries:
+  interval_s: 0.5
+  bridge: bridge
+  devices: [switch1, switch2]
+  macs: ["00:00:5e:00:01:14"]
+  ports: {"00:00:5e:00:01:14": bond-vrrp-primary}
+watch_mlag_state:
+  interval_s: 0.5
+  bridge: bridge
+  devices: [switch1, switch2]
+watch_host_bonds:
+  interval_s: 0.2
+  bond: bond0
+  devices: [host4, host5]
+steps:
+  - name: Steady traffic
+    action: {observe: true}
+    hold_s: 10  # Establish one full sync frame-rate window before withdrawing the cable.
+    max_outage_s: &continuous
+      # The virtual address stays on the primary and both ordinary hosts keep both cables.
+      virtual-address: 0
+      host4-to-host5-via-switch1: 0
+      host4-to-host5-via-switch2: 0
+    path:
+      host4-to-host5-via-switch1:
+        requests: [host4:eth1, host5:eth1]
+        replies: [host5:eth1, host4:eth1]
+      host4-to-host5-via-switch2:
+        requests: [host4:eth2, host5:eth2]
+        replies: [host5:eth2, host4:eth2]
+    frame_counts: &sync
+      - {point: switch1:eth1, ethertype: 0x88B5}
+      - {point: switch2:eth1, ethertype: 0x88B5}
+    expected: Every ping arrives, with one independent stream on each pair of bond members.
+  - name: Withdraw the backup's cable to switch1
+    cable: vrrp-backup:eth1
+    state: down
+    hold_s: 10  # Observe a full sync frame-rate window across three fast LACP intervals.
+    max_outage_s: *continuous
+    check_state:
+      - name: The backup still has a working member and both VRRP roles remain the same.
+        checks:
+          - {device: vrrp-backup, check: lacp_member, params: {bond: uplink, member: ether3}, expected: {synchronization: true, collecting: true, distributing: true}}
+          - device: vrrp-primary
+            check: property
+            params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: master}
+            expected: true
+          - device: vrrp-backup
+            check: property
+            params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: backup}
+            expected: true
+    expected: The backup uses its cable to switch2. The VRRP primary keeps the address and every ping arrives.
+  - name: Restore the backup's cable to switch1
+    cable: vrrp-backup:eth1
+    state: up
+    hold_s: 10  # Observe a full sync frame-rate window while LACP rejoins.
+    max_outage_s: *continuous
+    check_state:
+      - name: Both of the backup's bond members collect and distribute again.
+        checks:
+          - {device: vrrp-backup, check: lacp_member, params: {bond: uplink, member: ether2}, expected: &in-use {synchronization: true, collecting: true, distributing: true}}
+          - {device: vrrp-backup, check: lacp_member, params: {bond: uplink, member: ether3}, expected: *in-use}
+    expected: Both backup members rejoin and the virtual MAC stays on the VRRP primary's bond.
+  - name: After the cable returns
+    action: {observe: true}
+    hold_s: 120  # Match the independent-host comparison's extended window for a persistent storm.
+    max_outage_s: *continuous
+    frame_counts: *sync
+    expected: Every ping arrives, the virtual MAC stays on the primary router's bond, and the peer link stays within the sync frame-rate limit.
+  - name: Final observation
+    action: {observe: true}
+    hold_s: 30  # Count late sync frames separately from the extended window.
+    max_outage_s: *continuous
+    frame_counts: *sync
+    expected: Every ping arrives and the virtual MAC remains on the primary router's bond.

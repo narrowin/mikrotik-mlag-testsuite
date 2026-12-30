@@ -8,6 +8,8 @@ Every bridge runs with spanning tree off, set in the startup config [switch.rsc]
 A collector node, `syslog`, receives the log of all three switches.
 To run a test, go to [Commands](#commands) and [Tests and their limits](#tests-and-their-limits). The sections before them record the measured runs.
 
+The [29 December 2026 calibration on RouterOS 7.26rc4 with Networka 0.10.1](../../docs/tests/2026-12-29-mlag-calibration.md#medium-reboots) checks both final peer states across all three Medium labs.
+
 ## Live runs
 
 Run on 28 November 2026 with RouterOS 7.26beta7 in our CHR image `ghcr.io/narrowin/vrnetlab_mikrotik_routeros@sha256:dbd8a548b23d2009372ff20dcd8f345cc3eaf31b39422b0e659c1f72e2656f10` and Networka 0.5.2+chr.5. Each listed test ran once. Every replay produced byte-identical `result.json` and `report.md`. The links open the generated reports, and [image-proof.json](runs/live-20261128-image-dbd8a548/image-proof.json) records the image of every node; full evidence stays in `test-results/live-20261128-image-dbd8a548/medium/`.
@@ -346,6 +348,8 @@ The reboot and power-loss tests check these paths with a path check in their Bas
 Before and after every test it checks that switch1 is the connected MLAG primary and switch2 the connected MLAG secondary, that all three bridges run with spanning tree off, that both bond members of the access switch uplink are synchronized, collecting and distributing, and that both bond members of host2 have carrier and are eligible.
 
 ## Tests and their limits
+
+The reboot tests sample MLAG state once a second on switch1 and switch2. The access switch has no MLAG state, so it contributes to path, lab state and log checks only. The RSTP labs use the same test files. Read the first connected sample on the surviving peer separately from the traffic outage. A short change can fall between samples.
 
 The limits, hold times and expectations come from the `medium-stp-off-*` cases of the earlier Medium suite and from the Small tests of the same kind in [Small with a MAC-move host](../small-mac-move/README.md).
 

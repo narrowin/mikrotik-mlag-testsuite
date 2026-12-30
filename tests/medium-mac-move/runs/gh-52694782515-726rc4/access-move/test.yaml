@@ -1,0 +1,65 @@
+name: access-move
+purpose: Move one active-backup host between two access switches with separate MLAG bonds. Keep its MAC, IP and bidirectional traffic unchanged.
+lab: ../lab/lab.yaml
+watch_mlag_state:
+  interval_s: 0.5
+  bridge: bridge
+  devices: [switch1, switch2]
+steps:
+  - name: Confirm the starting path through access1
+    action: {observe: true}
+    hold_s: 10  # Record a full sync window before the first move.
+    max_outage_s: &limits
+      # Keep the Small mac-move requirement for all six streams, including both independent paths.
+      host1-to-mac-move-host: 0
+      host2-to-mac-move-host: 0
+      mac-move-host-to-host1: 0
+      mac-move-host-to-host2: 0
+      host1-to-host2: 0
+      host1-via-switch2-to-host2: 0
+    check_state: &original
+      - name: Both switches learned the host on the first access bond.
+        checks:
+          - {device: switch1, check: host_entry, params: &entry {bridge: bridge, mac: &mac "02:00:00:11:00:50"}, expected: access1}
+          - {device: switch2, check: host_entry, params: *entry, expected: access1}
+    frame_counts: &first
+      # Verify the source on the active cable and silence on the other cable.
+      - {point: access1:eth3, source_mac: *mac, min_frames: 1}
+      - {point: access2:eth3, source_mac: *mac, max_frames: 0}
+      - &sync1 {point: switch1:eth1, ethertype: 0x88B5}
+      - &sync2 {point: switch2:eth1, ethertype: 0x88B5}
+    expected: Only the first host cable carries the source MAC and every ping arrives.
+  - name: Select the host cable to access2
+    action: {active_member: &host mac-move-host:bond0, member: eth2}
+    hold_s: 4  # Match the Small mac-move interval for gratuitous ARP and relearning.
+    max_outage_s: *limits
+    check_state: &moved
+      - name: Both switches learned the host on the second access bond.
+        checks:
+          - {device: switch1, check: host_entry, params: *entry, expected: access2}
+          - {device: switch2, check: host_entry, params: *entry, expected: access2}
+    expected: A gratuitous ARP announces the new path and the old path stops carrying unicast to the host.
+  - name: Keep the host on access2
+    action: {observe: true}
+    hold_s: 30  # Watch three full sync windows before moving back.
+    max_outage_s: *limits
+    check_state: *moved
+    frame_counts:
+      - {point: access1:eth3, source_mac: *mac, max_frames: 0}
+      - {point: access2:eth3, source_mac: *mac, min_frames: 1}
+      - *sync1
+      - *sync2
+    expected: Only the second host cable carries the source MAC and every ping arrives.
+  - name: Select the original host cable to access1
+    action: {active_member: *host, member: eth1}
+    hold_s: 4  # Allow the same observation period in both directions.
+    max_outage_s: *limits
+    check_state: *original
+    expected: The host announces its return and both switches relearn the original path.
+  - name: Check for a persistent sync storm after the return
+    action: {observe: true}
+    hold_s: 120  # Match the extended observation after the sequential move.
+    max_outage_s: *limits
+    check_state: *original
+    frame_counts: *first
+    expected: Only the first host cable carries the source MAC, every ping arrives and sync stays within the lab limit.

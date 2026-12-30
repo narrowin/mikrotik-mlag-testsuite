@@ -1,0 +1,30 @@
+name: baseline
+purpose: Verify VRRP ownership and reachability of the virtual and primary addresses across local LACP bonds.
+lab: ../lab/lab.yaml
+watch_vrrp:
+  interval_s: 0.5
+  devices: [vrrp-primary, vrrp-backup]
+  interface: vrrp-lan
+watch_host_entries:
+  interval_s: 0.5
+  bridge: bridge
+  devices: [switch1]
+  macs: ["00:00:5e:00:01:14"]
+  ports: {"00:00:5e:00:01:14": bond-vrrp-primary}
+  # Capture frames entering the switch on every cable in VLAN 20.
+  ingress:
+    switch1:eth1: bond-vrrp-primary
+    switch1:eth2: bond-vrrp-primary
+    switch1:eth3: bond-vrrp-backup
+    switch1:eth4: bond-vrrp-backup
+    switch1:eth5: host3
+    switch1:eth6: host3
+steps:
+  - name: Steady traffic
+    action: {observe: true}
+    hold_s: 30  # Match the Small RSTP VRRP baseline.
+    max_outage_s:
+      # No fault is in effect, so every ping must arrive.
+      virtual-address: 0
+      primary-address: 0
+    expected: Every ping arrives. The VRRP primary keeps the virtual address and the switch learns its virtual MAC on that router's bond.

@@ -1,0 +1,160 @@
+name: heartbeat-control
+purpose: >-
+  Observe the sync storm and independent pings with the peer link left open.
+source: https://forum.mikrotik.com/t/ros-mlag-use-cases-known-issues-and-fixes/274744/123
+lab: ../lab/sender-stop.yaml
+watch_mlag_state:
+  interval_s: 0.5
+  bridge: bridge
+  devices: [switch1, switch2]
+watch_host_bonds:
+  interval_s: 0.2
+  bond: bond0
+  devices: [host1, host2, host4, host5]
+steps:
+  - name: Baseline before either shared MAC sender starts
+    action: {observe: true}
+    hold_s: 10  # Record a 10 s baseline before the burst.
+    max_outage_s: &independent
+      # Host4 and host5 have their own MACs and MLAG bonds. Every ping should arrive in every step.
+      host4-to-host5-via-switch1: 0
+      host4-to-host5-via-switch2: 0
+    path:
+      host4-to-host5-via-switch1:
+        requests: [host4:eth1, host5:eth1]
+        replies: [host5:eth1, host4:eth1]
+      host4-to-host5-via-switch2:
+        requests: [host4:eth2, host5:eth2]
+        replies: [host5:eth2, host4:eth2]
+    frame_counts:
+      # Keep the 10 s baseline of the original heartbeat comparison.
+      - {point: switch1:eth1, ethertype: 0x88B5, max_frames: 300}
+      - {point: switch2:eth1, ethertype: 0x88B5, max_frames: 300}
+    check_state:
+      - &carrier
+        name: Both peer ports have carrier.
+        checks:
+          - {device: switch1, check: interface_up, params: {interface: ether2}, expected: true}
+          - {device: switch2, check: interface_up, params: {interface: ether2}, expected: true}
+    expected: Every ping arrives. One stream uses each bond member in both directions.
+  - name: Both hosts send the shared MAC through the MLAG secondary
+    action: {observe: true}
+    distribution:
+      from: ["host2:shared-mac"]
+      to: "host3:bond0"
+      companion: "host1:shared-mac"
+      member_groups: [["switch1:eth3", "switch2:eth3"]]
+      ports: 175  # Eight rounds of 175 flows produce the original 1,400-datagram burst.
+      min_percent: null
+    hold_s: 1  # Separate the burst and any in-flight frames from the first observation window.
+    max_outage_s: *independent
+    frame_counts:
+      # Require wire evidence that the companion reached the selected peer during the burst.
+      - {point: switch2:eth2, source_mac: &shared-mac "02:00:00:00:00:01", min_frames: 1}
+      - {point: switch1:eth2, source_mac: *shared-mac}
+      # The selected peer should see every one of host2's 1,400 datagrams.
+      - {point: switch2:eth3, source_mac: *shared-mac, min_frames: 1400}
+      - {point: switch1:eth3, source_mac: *shared-mac}
+      - &sync-primary {point: switch1:eth1, ethertype: 0x88B5}
+      - &sync-secondary {point: switch2:eth1, ethertype: 0x88B5}
+    expected: Both senders use the MLAG secondary and every ping between host4 and host5 arrives.
+  - name: Both shared MAC senders are silent, first 8 s
+    action: {observe: true}
+    hold_s: 8  # Leave the final 2 s of the first 10 s for a separate count.
+    max_outage_s: *independent
+    frame_counts:
+      # Require more than 30 sync frames per second on average during these 8 s of silence.
+      - {point: switch1:eth1, ethertype: 0x88B5, min_frames: 241}
+      - {point: switch2:eth1, ethertype: 0x88B5, min_frames: 241}
+      # Expect zero frames from the shared MAC at all data points after both senders stop.
+      - &quiet-switch1-eth1 {point: switch1:eth1, source_mac: *shared-mac, max_frames: 0}
+      - &quiet-switch1-eth2 {point: switch1:eth2, source_mac: *shared-mac, max_frames: 0}
+      - &quiet-switch1-eth3 {point: switch1:eth3, source_mac: *shared-mac, max_frames: 0}
+      - &quiet-switch1-eth4 {point: switch1:eth4, source_mac: *shared-mac, max_frames: 0}
+      - &quiet-switch1-eth5 {point: switch1:eth5, source_mac: *shared-mac, max_frames: 0}
+      - &quiet-switch1-eth6 {point: switch1:eth6, source_mac: *shared-mac, max_frames: 0}
+      - &quiet-switch2-eth1 {point: switch2:eth1, source_mac: *shared-mac, max_frames: 0}
+      - &quiet-switch2-eth2 {point: switch2:eth2, source_mac: *shared-mac, max_frames: 0}
+      - &quiet-switch2-eth3 {point: switch2:eth3, source_mac: *shared-mac, max_frames: 0}
+      - &quiet-switch2-eth4 {point: switch2:eth4, source_mac: *shared-mac, max_frames: 0}
+      - &quiet-switch2-eth5 {point: switch2:eth5, source_mac: *shared-mac, max_frames: 0}
+      - &quiet-switch2-eth6 {point: switch2:eth6, source_mac: *shared-mac, max_frames: 0}
+    expected: Both senders stay silent, the sync storm persists and every independent ping arrives.
+  - name: Both shared MAC senders are silent, final 2 s before the comparison
+    action: {observe: true}
+    hold_s: 2  # Confirm elevated sync activity immediately before the comparison.
+    max_outage_s: *independent
+    frame_counts:
+      # At least 61 sync frames in 2 s exceed the same 30 frames per second rate.
+      - {point: switch1:eth1, ethertype: 0x88B5, min_frames: 61}
+      - {point: switch2:eth1, ethertype: 0x88B5, min_frames: 61}
+      - *quiet-switch1-eth1
+      - *quiet-switch1-eth2
+      - *quiet-switch1-eth3
+      - *quiet-switch1-eth4
+      - *quiet-switch1-eth5
+      - *quiet-switch1-eth6
+      - *quiet-switch2-eth1
+      - *quiet-switch2-eth2
+      - *quiet-switch2-eth3
+      - *quiet-switch2-eth4
+      - *quiet-switch2-eth5
+      - *quiet-switch2-eth6
+    expected: Both senders stay silent, the sync storm persists and every independent ping arrives.
+  - name: Mark the start of the comparison
+    action: {observe: true}
+    hold_s: 0.5  # Allow five 100 ms ping intervals in the transition, within the 5 s comparison.
+    max_outage_s: *independent
+    expected: Every independent ping arrives.
+  - name: Observe with the peer link open
+    action: {observe: true}
+    hold_s: 4.5  # Complete the 5 s comparison after the 0.5 s transition.
+    max_outage_s: *independent
+    check_state: [*carrier]
+    frame_counts: &after-burst
+      # Sync counts describe activity at each point. Peer link captures can see a frame before it is dropped.
+      - *sync-primary
+      - *sync-secondary
+      - *quiet-switch1-eth1
+      - *quiet-switch1-eth2
+      - *quiet-switch1-eth3
+      - *quiet-switch1-eth4
+      - *quiet-switch1-eth5
+      - *quiet-switch1-eth6
+      - *quiet-switch2-eth1
+      - *quiet-switch2-eth2
+      - *quiet-switch2-eth3
+      - *quiet-switch2-eth4
+      - *quiet-switch2-eth5
+      - *quiet-switch2-eth6
+    expected: &after-burst-expected Both senders stay silent and every independent ping arrives.
+  - name: Mark the end of the comparison
+    action: {observe: true}
+    hold_s: 0.5  # Give each stream five ping intervals before the 120 s follow-up.
+    max_outage_s: *independent
+    expected: Every independent ping arrives.
+  - name: Immediate observation with the peer link open
+    action: {observe: true}
+    hold_s: 10  # Compare the first 10 s after the matched 5 s hold.
+    max_outage_s: *independent
+    frame_counts: *after-burst
+    expected: *after-burst-expected
+  - name: Sustained sync activity, next 10 s
+    action: {observe: true}
+    check_state: [*carrier]
+    hold_s: 10  # Separate ongoing sync activity from the first 10 s of possible resync.
+    max_outage_s: *independent
+    frame_counts: *after-burst
+    expected: *after-burst-expected
+  - name: Later observation, next 70 s
+    action: {observe: true}
+    hold_s: 70  # Allow a reconnect or a renewed storm to appear after the two early windows.
+    max_outage_s: *independent
+    frame_counts: *after-burst
+    expected: *after-burst-expected
+  - name: Late observation, final 30 s
+    action: {observe: true}
+    hold_s: 30  # Show whether sync activity remains elevated at the end of the 120 s follow-up.
+    max_outage_s: *independent
+    frame_counts: *after-burst
+    expected: *after-burst-expected

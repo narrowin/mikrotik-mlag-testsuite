@@ -5,9 +5,9 @@ Both MLAG peers carry the same bridge priority and the same port STP settings, a
 The lab has its own name, `medium-mlag-rstp`, and management subnet, `172.30.113.0/24`, so it can run next to the base lab.
 To run a test, go to [Commands](#commands). The sections before it record the measured runs.
 
-The folder holds only what differs: [topology.clab.yml](lab/topology.clab.yml), which sets `STP_MODE: rstp` and the collector address for the shared startup config, and [lab.yaml](lab/lab.yaml), which checks before and after every test RSTP on all three bridges, both peers as root bridge with root ID `0x1000.02:00:00:21:01:01` (switch1), the access switch on the same root through `uplink`, and every bridge port forwarding with the host ports as edge ports.
-Each test in `tests/` is a symbolic link to the base test of the same name, and Networka resolves its `lab: ../lab/lab.yaml` from the link's folder, so it runs with this lab's `lab.yaml`.
-The startup config, host setup and inventory are the base lab's files in [tests/medium/lab](../medium/lab).
+The topology sets RSTP and the collector address for the shared startup config. The lab checks RSTP on all three bridges and root ID `0x1000.02:00:00:21:01:01` on both MLAG peers. The access switch reaches the same root through `uplink`. Both peers' access bonds are designated ports. Every bridge port forwards, and the host ports are edge ports. [Topology](lab/topology.clab.yml) · [Lab state checks](lab/lab.yaml)
+
+Shared tests are symbolic links. Networka resolves each test's lab file from the link's folder. The startup config, host setup and inventory come from the base lab. [Shared lab files](../medium/lab)
 
 ## Live runs
 
@@ -140,6 +140,14 @@ Against the 7.26rc1 runs above:
 
 So on this CHR lab 7.25.3 does not remove the rejoin outage, and in two of three runs it adds an outage of every stream after the primary's reset that 7.26rc1 did not show. Three runs per release; CHR lab only, not hardware.
 
+## Restore the whole access uplink
+
+Disconnect the cable to the MLAG primary, then the cable to the MLAG secondary. Restore the secondary cable first and verify that all four streams cross it in both directions. Restore the primary cable and continue measuring for delayed interruptions. The final state checks verify the root bridge, the roles and forwarding of the uplink bridge ports, and the LACP eligibility of both bond members. [Whole-uplink test](tests/access-uplink-loss.yaml)
+
+The report's **Cable restoration** section gives the confirmed interval without a physical path. It also shows when each stream delivered its first ping after carrier returned on the secondary cable. The **Traffic** table judges outages against the return limits. Compare the primary cable's return with the control, which disconnects and reconnects only that cable. [Single-member control](tests/access-uplink-member-loss.yaml)
+
+Select `access-uplink-member-loss access-uplink-loss` in Lab calibration for `medium-rstp` and `medium-rstp-access-root`. Use the same CHR image and `mlag-lacp-fallback` setting. [Lab calibration](../../docs/tests/README.md#lab-calibration)
+
 ## Commands
 
 Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.md#run-a-lab), with these values.
@@ -148,4 +156,4 @@ Start, run, replay and remove the lab as in [Run a lab](../../docs/tests/README.
 LAB=tests/medium-rstp NAME=medium-mlag-rstp CONFIG=tests/medium/lab/devices.yml
 ```
 
-The tests and their limits are the base lab's, unchanged: see [the Medium README](../medium/README.md).
+The shared tests and their limits are documented in the [Medium README](../medium/README.md).

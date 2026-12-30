@@ -1,0 +1,250 @@
+name: bond-member-loss
+purpose: >-
+  Take each of host1's two cables down and back with ping, UDP and TCP on both cables of every host.
+  The streams that do not use the cable must continue throughout.
+lab: ../lab/lab.yaml
+log:
+  # RouterOS logs "MLAG: remote heartbeat timeout" when a switch loses its peer.
+  must_not:
+    - {switch: every, text: heartbeat timeout}
+# Sample the host bonds once a second; diagnostic only, the limits judge the run.
+watch_host_bonds:
+  interval_s: 1
+  bond: bond0
+  devices: [host1, host2, host3]
+steps:
+  - name: Baseline
+    action: {observe: true}
+    hold_s: &observe-hold 5  # About 48 pings and 100 records per stream prove the paths before the first fault.
+    max_outage_s: &loss-free  # No fault is in effect, so no stream may stop.
+      host1-to-host2-via-switch2: 0
+      host2-to-host3-via-switch2: 0
+      host1-to-host2-via-switch1: 0
+      host2-to-host3-via-switch1: 0
+      host1-to-host3-via-switch2: 0
+      host1-to-host3-via-switch1: 0
+      host1-host2-udp-via-switch1: 0
+      host1-host2-tcp-via-switch1: 0
+      host1-host2-udp-via-switch2: 0
+      host1-host2-tcp-via-switch2: 0
+      host2-host3-udp-via-switch1: 0
+      host2-host3-tcp-via-switch1: 0
+      host2-host3-udp-via-switch2: 0
+      host2-host3-tcp-via-switch2: 0
+      host1-host3-udp-via-switch1: 0
+      host1-host3-tcp-via-switch1: 0
+      host1-host3-udp-via-switch2: 0
+      host1-host3-tcp-via-switch2: 0
+    # Each host cable eth1 goes to switch1 and eth2 to switch2, so these points prove the switch of each ping stream.
+    path: &paths
+      host1-to-host2-via-switch2:
+        requests: [host1:eth2, host2:eth2]
+        replies: [host2:eth2, host1:eth2]
+      host2-to-host3-via-switch2:
+        requests: [host2:eth2, host3:eth2]
+        replies: [host3:eth2, host2:eth2]
+      host1-to-host2-via-switch1:
+        requests: [host1:eth1, host2:eth1]
+        replies: [host2:eth1, host1:eth1]
+      host2-to-host3-via-switch1:
+        requests: [host2:eth1, host3:eth1]
+        replies: [host3:eth1, host2:eth1]
+      host1-to-host3-via-switch2:
+        requests: [host1:eth2, host3:eth2]
+        replies: [host3:eth2, host1:eth2]
+      host1-to-host3-via-switch1:
+        requests: [host1:eth1, host3:eth1]
+        replies: [host3:eth1, host1:eth1]
+    expected: Every ping, datagram and record arrives, and each ping stream crosses the cables of its named switch.
+  - name: Cable host1 to switch1 down
+    cable: host1:eth1
+    state: down
+    hold_s: 5  # Hold past the 3 s fast LACP timeout so a delayed outage is measured.
+    max_outage_s:
+      # These streams use the cable. Allow carrier detection and failover within one second, before an LACP timeout.
+      host1-to-host2-via-switch1: 1
+      host1-to-host3-via-switch1: 1
+      host1-host2-udp-via-switch1: 1
+      host1-host3-udp-via-switch1: 1
+      # TCP delivers again at its first retransmission after the path returns, about 1.55 s after the first
+      # lost segment at the latest, plus room for the timer and the lab machine.
+      host1-host2-tcp-via-switch1: 1.9
+      host1-host3-tcp-via-switch1: 1.9
+      # These streams do not use the cable.
+      host1-to-host2-via-switch2: 0
+      host2-to-host3-via-switch2: 0
+      host2-to-host3-via-switch1: 0
+      host1-to-host3-via-switch2: 0
+      host1-host2-udp-via-switch2: 0
+      host1-host2-tcp-via-switch2: 0
+      host2-host3-udp-via-switch1: 0
+      host2-host3-tcp-via-switch1: 0
+      host2-host3-udp-via-switch2: 0
+      host2-host3-tcp-via-switch2: 0
+      host1-host3-udp-via-switch2: 0
+      host1-host3-tcp-via-switch2: 0
+    expected: host1 sends on its other cable, and traffic to host1 that reaches switch1 crosses the peer link.
+    log:
+      must:
+        - {switch: switch1, text: ether3 link down}
+  - name: Cable host1 to switch1 is down
+    action: {observe: true}
+    hold_s: *observe-hold
+    max_outage_s: *loss-free
+    path:
+      host1-to-host2-via-switch2:
+        requests: [host1:eth2, host2:eth2]
+        replies: [host2:eth2, host1:eth2]
+      host2-to-host3-via-switch2:
+        requests: [host2:eth2, host3:eth2]
+        replies: [host3:eth2, host2:eth2]
+      host1-to-host2-via-switch1:
+        requests: [host1:eth2, host2:eth2]
+        replies: [host2:eth1, switch1:eth1, host1:eth2]
+      host2-to-host3-via-switch1:
+        requests: [host2:eth1, host3:eth1]
+        replies: [host3:eth1, host2:eth1]
+      host1-to-host3-via-switch2:
+        requests: [host1:eth2, host3:eth2]
+        replies: [host3:eth2, host1:eth2]
+      host1-to-host3-via-switch1:
+        requests: [host1:eth2, host3:eth2]
+        replies: [host3:eth1, switch1:eth1, host1:eth2]
+    expected: No outage. Pings of host1 on switch1's cables leave host1 on its other cable and return over the peer link.
+  - name: Cable host1 to switch1 back
+    cable: host1:eth1
+    state: up
+    hold_s: 8  # The return limit, one LACP timeout and the TCP retransmission after it.
+    max_outage_s:
+      # Three fast LACP messages, one per second, plus one late message.
+      host1-to-host2-via-switch1: 4
+      host1-to-host3-via-switch1: 4
+      host1-host2-udp-via-switch1: 4
+      host1-host3-udp-via-switch1: 4
+      # TCP delivers again at its first retransmission after the path returns, about 6.8 s after the first
+      # lost segment at the latest, plus room for the timer and the lab machine.
+      host1-host2-tcp-via-switch1: 7.3
+      host1-host3-tcp-via-switch1: 7.3
+      # These streams do not use the cable.
+      host1-to-host2-via-switch2: 0
+      host2-to-host3-via-switch2: 0
+      host2-to-host3-via-switch1: 0
+      host1-to-host3-via-switch2: 0
+      host1-host2-udp-via-switch2: 0
+      host1-host2-tcp-via-switch2: 0
+      host2-host3-udp-via-switch1: 0
+      host2-host3-tcp-via-switch1: 0
+      host2-host3-udp-via-switch2: 0
+      host2-host3-tcp-via-switch2: 0
+      host1-host3-udp-via-switch2: 0
+      host1-host3-tcp-via-switch2: 0
+    check_state:
+      - name: host1:eth1 is eligible again.
+        checks:
+          - {device: host1, check: bond_member, params: {bond: bond0, member: eth1}, expected: {eligible: true}}
+    expected: The returning cable rejoins the LACP bond.
+    log:
+      must:
+        - {switch: switch1, text: ether3 link up}
+  - name: Cable host1 to switch1 is back
+    action: {observe: true}
+    hold_s: *observe-hold
+    max_outage_s: *loss-free
+    path: *paths
+    expected: No outage. Every ping stream is on the cables of its named switch again.
+  - name: Cable host1 to switch2 down
+    cable: host1:eth2
+    state: down
+    hold_s: 5  # Hold past the 3 s fast LACP timeout so a delayed outage is measured.
+    max_outage_s:
+      # These streams use the cable. Allow carrier detection and failover within one second, before an LACP timeout.
+      host1-to-host2-via-switch2: 1
+      host1-to-host3-via-switch2: 1
+      host1-host2-udp-via-switch2: 1
+      host1-host3-udp-via-switch2: 1
+      # TCP delivers again at its first retransmission after the path returns, about 1.55 s after the first
+      # lost segment at the latest, plus room for the timer and the lab machine.
+      host1-host2-tcp-via-switch2: 1.9
+      host1-host3-tcp-via-switch2: 1.9
+      # These streams do not use the cable.
+      host2-to-host3-via-switch2: 0
+      host1-to-host2-via-switch1: 0
+      host2-to-host3-via-switch1: 0
+      host1-to-host3-via-switch1: 0
+      host1-host2-udp-via-switch1: 0
+      host1-host2-tcp-via-switch1: 0
+      host2-host3-udp-via-switch1: 0
+      host2-host3-tcp-via-switch1: 0
+      host2-host3-udp-via-switch2: 0
+      host2-host3-tcp-via-switch2: 0
+      host1-host3-udp-via-switch1: 0
+      host1-host3-tcp-via-switch1: 0
+    expected: host1 sends on its other cable, and traffic to host1 that reaches switch2 crosses the peer link.
+    log:
+      must:
+        - {switch: switch2, text: ether3 link down}
+  - name: Cable host1 to switch2 is down
+    action: {observe: true}
+    hold_s: *observe-hold
+    max_outage_s: *loss-free
+    path:
+      host1-to-host2-via-switch2:
+        requests: [host1:eth1, host2:eth1]
+        replies: [host2:eth2, switch2:eth1, host1:eth1]
+      host2-to-host3-via-switch2:
+        requests: [host2:eth2, host3:eth2]
+        replies: [host3:eth2, host2:eth2]
+      host1-to-host2-via-switch1:
+        requests: [host1:eth1, host2:eth1]
+        replies: [host2:eth1, host1:eth1]
+      host2-to-host3-via-switch1:
+        requests: [host2:eth1, host3:eth1]
+        replies: [host3:eth1, host2:eth1]
+      host1-to-host3-via-switch2:
+        requests: [host1:eth1, host3:eth1]
+        replies: [host3:eth2, switch2:eth1, host1:eth1]
+      host1-to-host3-via-switch1:
+        requests: [host1:eth1, host3:eth1]
+        replies: [host3:eth1, host1:eth1]
+    expected: No outage. Pings of host1 on switch2's cables leave host1 on its other cable and return over the peer link.
+  - name: Cable host1 to switch2 back
+    cable: host1:eth2
+    state: up
+    hold_s: 8  # The return limit, one LACP timeout and the TCP retransmission after it.
+    max_outage_s:
+      # Three fast LACP messages, one per second, plus one late message.
+      host1-to-host2-via-switch2: 4
+      host1-to-host3-via-switch2: 4
+      host1-host2-udp-via-switch2: 4
+      host1-host3-udp-via-switch2: 4
+      # TCP delivers again at its first retransmission after the path returns, about 6.8 s after the first
+      # lost segment at the latest, plus room for the timer and the lab machine.
+      host1-host2-tcp-via-switch2: 7.3
+      host1-host3-tcp-via-switch2: 7.3
+      # These streams do not use the cable.
+      host2-to-host3-via-switch2: 0
+      host1-to-host2-via-switch1: 0
+      host2-to-host3-via-switch1: 0
+      host1-to-host3-via-switch1: 0
+      host1-host2-udp-via-switch1: 0
+      host1-host2-tcp-via-switch1: 0
+      host2-host3-udp-via-switch1: 0
+      host2-host3-tcp-via-switch1: 0
+      host2-host3-udp-via-switch2: 0
+      host2-host3-tcp-via-switch2: 0
+      host1-host3-udp-via-switch1: 0
+      host1-host3-tcp-via-switch1: 0
+    check_state:
+      - name: host1:eth2 is eligible again.
+        checks:
+          - {device: host1, check: bond_member, params: {bond: bond0, member: eth2}, expected: {eligible: true}}
+    expected: The returning cable rejoins the LACP bond.
+    log:
+      must:
+        - {switch: switch2, text: ether3 link up}
+  - name: Cable host1 to switch2 is back
+    action: {observe: true}
+    hold_s: *observe-hold
+    max_outage_s: *loss-free
+    path: *paths
+    expected: No outage. Every ping stream is on the cables of its named switch again.

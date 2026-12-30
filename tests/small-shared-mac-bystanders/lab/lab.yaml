@@ -1,0 +1,57 @@
+streams:
+  # The hash of 10.0.10.4 and 10.0.10.5 puts ICMP identifier 1 on eth1 and
+  # identifier 2 on eth2. The baseline proves both directions on each member.
+  - name: host4-to-host5-via-switch1
+    from: host4:bond0
+    to: host5:bond0
+  - name: host4-to-host5-via-switch2
+    from: host4:bond0
+    to: host5:bond0
+  # host1 keeps sending its own MAC, and only the burst sends that MAC from host2.
+  # Both use the same layer2 hash as in the original burst tests.
+  - name: host1-to-host3
+    from: host1:bond0
+    to: host3:bond0
+state:
+  - name: Switch1 is the connected MLAG primary and switch2 the connected MLAG secondary.
+    checks:
+      - {device: switch1, check: mlag, params: &bridge {bridge: bridge}, expected: {connected: true, role: primary}}
+      - {device: switch2, check: mlag, params: *bridge, expected: {connected: true, role: secondary}}
+  - name: Both switches run with spanning tree off.
+    checks:
+      - {device: switch1, check: stp_mode, params: *bridge, expected: none}
+      - {device: switch2, check: stp_mode, params: *bridge, expected: none}
+  - name: Both bridges have mlag-lacp-fallback set to ${MLAG_LACP_FALLBACK:-no}.
+    checks:
+      - device: switch1
+        check: property
+        params: &fallback {menu: /interface/bridge, where: {name: bridge}, name: mlag-lacp-fallback}
+        expected: ${MLAG_LACP_FALLBACK:-no}
+      - device: switch2
+        check: property
+        params: *fallback
+        expected: ${MLAG_LACP_FALLBACK:-no}
+  - name: Both bond members of host1, host2 and host3 are eligible.
+    checks:
+      - {device: host1, check: bond_member, params: &first-member {bond: bond0, member: eth1}, expected: &eligible {eligible: true}}
+      - {device: host1, check: bond_member, params: &second-member {bond: bond0, member: eth2}, expected: *eligible}
+      - {device: host2, check: bond_member, params: *first-member, expected: *eligible}
+      - {device: host2, check: bond_member, params: *second-member, expected: *eligible}
+      - {device: host3, check: bond_member, params: *first-member, expected: *eligible}
+      - {device: host3, check: bond_member, params: *second-member, expected: *eligible}
+  - name: Both bond members of host4 and host5 collect and distribute.
+    checks:
+      - {device: host4, check: lacp_member, params: *first-member, expected: &in-use {synchronization: true, collecting: true, distributing: true}}
+      - {device: host4, check: lacp_member, params: *second-member, expected: *in-use}
+      - {device: host5, check: lacp_member, params: *first-member, expected: *in-use}
+      - {device: host5, check: lacp_member, params: *second-member, expected: *in-use}
+frame_rate:
+  # Two senders can cause about 80 sync frames per second without a storm. Use the same one-second limit as small-shared-mac.
+  - name: peer-link-sync
+    ethertype: 0x88B5
+    points: [switch1:eth1, switch2:eth1]
+    max_frames: 300
+    window_s: 1
+switch_log: syslog/switches.log
+# A fresh deploy forms its bonds and MLAG within about a minute.
+start_deadline_s: 120

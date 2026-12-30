@@ -1,0 +1,44 @@
+name: baseline
+purpose: Verify VRRP ownership, virtual address reachability, and independent traffic through both MLAG peers before applying a fault.
+lab: ../lab/lab.yaml
+watch_vrrp:
+  interval_s: 0.5
+  devices: [vrrp-primary, vrrp-backup]
+  interface: vrrp-lan
+watch_host_entries:
+  interval_s: 0.5
+  bridge: bridge
+  devices: [switch1, switch2]
+  macs: ["00:00:5e:00:01:14"]
+  ports: {"00:00:5e:00:01:14": bond-vrrp-primary}
+  # Capture frames entering each switch on every cable in VLAN 20, including the peer link.
+  ingress:
+    switch1:eth1: ether2
+    switch2:eth1: ether2
+    switch1:eth2: bond-vrrp-primary
+    switch2:eth2: bond-vrrp-primary
+    switch1:eth3: bond-vrrp-backup
+    switch2:eth3: bond-vrrp-backup
+    switch1:eth4: host3
+    switch2:eth4: host3
+  sync_points: [switch1:eth1, switch2:eth1]
+steps:
+  - name: Steady traffic
+    action: {observe: true}
+    hold_s: 30  # Observe three full sync frame-rate windows with no fault.
+    max_outage_s:
+      # No fault is in effect, so every ping must arrive.
+      virtual-address: 0
+      host4-to-host5-via-switch1: 0
+      host4-to-host5-via-switch2: 0
+    path:
+      host4-to-host5-via-switch1:
+        requests: [host4:eth1, host5:eth1]
+        replies: [host5:eth1, host4:eth1]
+      host4-to-host5-via-switch2:
+        requests: [host4:eth2, host5:eth2]
+        replies: [host5:eth2, host4:eth2]
+    frame_counts:
+      - {point: switch1:eth1, ethertype: 0x88B5}
+      - {point: switch2:eth1, ethertype: 0x88B5}
+    expected: Every ping arrives and the independent streams use both members in both directions. The VRRP primary keeps the virtual address and both MLAG peers learn its MAC on that router's bond.

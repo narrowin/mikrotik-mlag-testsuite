@@ -1,0 +1,45 @@
+name: brief-isolation
+purpose: Check whether a 1.5 s interruption toward the backup produces a late gratuitous ARP without MLAG or LACP.
+source: https://github.com/narrowin/mikrotik-mlag-testsuite/blob/4936a771/docs/tests/2026-12-29-vrrp-delayed-arp.md
+lab: ../lab/lab.yaml
+watch_vrrp:
+  interval_s: 0.5  # Compare role reads with the collector and the frame timestamps.
+  devices: [vrrp-primary, vrrp-backup]
+  interface: vrrp-lan
+watch_host_entries:
+  interval_s: 0.5  # Keep the cadence of the earlier MLAG measurements.
+  bridge: bridge
+  devices: [switch1]
+  macs: ["00:00:5e:00:01:14"]
+  ports: {"00:00:5e:00:01:14": ether2}
+  ingress:
+    switch1:eth1: ether2
+    switch1:eth2: ether3
+    switch1:eth3: ether4
+steps:
+  - name: Steady traffic
+    action: {observe: true}
+    hold_s: 10  # Match the steady interval before the backup events in the MLAG lab.
+    max_outage_s: &continuous
+      virtual-address: 0  # Flag every lost ping, including any during forced promotion. Compare the times separately.
+      primary-address: 0  # The host and the primary keep a working cable throughout.
+    expected: Every ping arrives and the virtual MAC stays on ether2.
+  - name: Interrupt reception at the backup
+    action:
+      impair: &port switch1:eth2
+      direction: out  # Only frames going from the bridge to the backup. Its transmissions remain visible.
+      loss_percent: 100  # Block every advertisement in this direction with carrier up.
+    hold_s: 1.5  # Miss at least one 1 s advertisement while staying below the master down interval.
+    max_outage_s: *continuous
+    expected: The backup stays in BACKUP and every ping arrives.
+  - name: Restore reception at the backup
+    action: {impair: *port, clear: true}
+    recovery_deadline_s: 30  # Allow the next advertisement and a complete set of recovery reads.
+    hold_s: 15  # Observe for three times the suspected delay after the original state returns.
+    max_outage_s: *continuous
+    expected: Only the primary advertises the virtual address after the backup steps down or remains in BACKUP.
+  - name: Check for later changes
+    action: {observe: true}
+    hold_s: 30  # Match the final observation in the MLAG lab.
+    max_outage_s: *continuous
+    expected: Both addresses remain reachable and the virtual MAC stays on ether2.

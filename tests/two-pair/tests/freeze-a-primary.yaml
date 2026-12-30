@@ -1,0 +1,68 @@
+name: freeze-a-primary
+purpose: >-
+  Stop switch-a1 from processing frames for 20 seconds without a reboot announcement
+  or a carrier change. Measure the streams through that peer and the independent path
+  through the MLAG secondaries before, during and after the pause.
+source: https://forum.mikrotik.com/t/ros-mlag-use-cases-known-issues-and-fixes/274744/63
+lab: ../lab/lab.yaml
+watch_mlag_state:
+  interval_s: 0.5  # Observe the surviving peer across the heartbeat timeout without querying the paused guest.
+  bridge: bridge
+  devices: [switch-a2, switch-b1, switch-b2]
+watch_host_bonds:
+  interval_s: 0.2  # Resolve short changes of partner system ID on both host bonds.
+  bond: bond0
+  devices: [host1, host2]
+log:
+  must_not:
+    - switch: switch-a2
+      text: peer rebooted  # The guest pauses without sending a RouterOS reboot notice. A heartbeat timeout is possible.
+steps:
+  - name: Baseline
+    action: {observe: true}
+    hold_s: &observe-hold 4  # Match the observation in the two-way inter-pair impairment test.
+    max_outage_s: &loss-free
+      host1-to-host2: 0  # Every ping must arrive before the fault and after recovery.
+      host2-to-host1: 0
+      host1-via-secondaries-to-host2: 0
+    path: &paths
+      host1-to-host2:
+        requests: &primaries [host1:eth1, switch-b1:eth2, switch-a1:eth2, host2:eth1]
+        replies: *primaries
+      host2-to-host1:
+        requests: *primaries
+        replies: *primaries
+      host1-via-secondaries-to-host2:
+        requests: &secondaries [host1:eth2, switch-b2:eth2, switch-a2:eth2, host2:eth2]
+        replies: *secondaries
+    check_state:
+      - name: All four bridges have the selected MLAG LACP fallback setting.
+        checks:
+          - device: switch-a1
+            check: property
+            params: &fallback {menu: /interface/bridge, where: {name: bridge}, name: mlag-lacp-fallback}
+            expected: &setting ${MLAG_LACP_FALLBACK:-no}
+          - {device: switch-a2, check: property, params: *fallback, expected: *setting}
+          - {device: switch-b1, check: property, params: *fallback, expected: *setting}
+          - {device: switch-b2, check: property, params: *fallback, expected: *setting}
+    expected: Every ping arrives. Two streams use switch-a1 in both directions and the third uses switch-a2.
+  - name: Pause the MLAG primary of pair A
+    action: {pause_guest: switch-a1}
+    hold_s: 20  # Match forum post 63 and observe beyond three five-second heartbeat intervals.
+    max_outage_s: &limits
+      host1-to-host2: &failover-limit 5  # Same local failover limit as power loss, three fast LACP intervals plus two for forwarding.
+      host2-to-host1: *failover-limit
+      host1-via-secondaries-to-host2: 0  # Neither direction crosses the paused peer.
+    expected: Both affected streams recover through the surviving peer while switch-a1 remains paused. The independent stream keeps delivering.
+  - name: Resume the same guest
+    action: {resume_guest: switch-a1}
+    recovery_deadline_s: 90  # Allow the 60 s MLAG initialisation delay and time to read the state of all four switches.
+    hold_s: 16  # Match the observation after power returns, beyond five fast LACP timeouts.
+    max_outage_s: *limits
+    expected: The same guest resumes without rebooting. Both MLAG pairs and the host bonds return to their original state.
+  - name: Verify the original paths
+    action: {observe: true}
+    hold_s: *observe-hold
+    max_outage_s: *loss-free
+    path: *paths
+    expected: Every ping arrives and both directions of the two primary streams cross switch-a1 again.
