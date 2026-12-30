@@ -16,11 +16,11 @@ echo "$1 $LAB_NAME for $test_name"
 case "$1" in
     deploy)
         sudo env "CHR_IMAGE=$CHR_IMAGE" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" \
-            "${wiring[@]}" timeout 900 tests/shared/start.sh "$LAB" "${profile[@]}"
+            "MLAG_HEARTBEAT=${MLAG_HEARTBEAT:-}" "${wiring[@]}" timeout 900 tests/shared/start.sh "$LAB" "${profile[@]}"
         ;;
     destroy)
         sudo env "CHR_IMAGE=$CHR_IMAGE" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" "SMALL_MAC_MOVE_AGE=$age" \
-            "${wiring[@]}" containerlab destroy -t "$LAB/lab/topology.clab.yml" --cleanup
+            "MLAG_HEARTBEAT=${MLAG_HEARTBEAT:-}" "${wiring[@]}" containerlab destroy -t "$LAB/lab/topology.clab.yml" --cleanup
         ;;
     *) exit 2 ;;
 esac

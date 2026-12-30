@@ -2,7 +2,7 @@
 # against the limits before release runs (docs/adr/0021). Started by hand. The optional
 # inputs pin a matched batch, compare mlag-lacp-fallback or select a few tests.
 name: Lab calibration
-run-name: Lab calibration ${{ inputs.lab }} ${{ inputs.image || 'current testing image' }} mlag-lacp-fallback=${{ inputs.mlag-lacp-fallback }}
+run-name: Lab calibration ${{ inputs.lab }} ${{ inputs.image || 'current testing image' }} mlag-lacp-fallback=${{ inputs.mlag-lacp-fallback }}${{ inputs.mlag-heartbeat && format(' heartbeat={0} {1}', inputs.mlag-heartbeat, inputs.tests) || '' }}
 
 on:
   workflow_dispatch:
@@ -27,6 +27,11 @@ on:
         type: choice
         options: ["default", "yes", "no"]
         default: "default"
+      mlag-heartbeat:
+        description: Optional heartbeat for the small-shared-mac-bystanders experiments only (1s or 5s)
+        required: false
+        type: string
+        default: ""
       tests:
         description: Space-separated test names of the lab, for example switch-reboot; empty runs every test
         required: false
@@ -88,6 +93,7 @@ jobs:
       image: ${{ needs.testing.outputs.image }}
       version: ${{ needs.testing.outputs.version }}
       mlag-lacp-fallback: ${{ inputs.mlag-lacp-fallback }}
+      mlag-heartbeat: ${{ inputs.mlag-heartbeat }}
       tests: ${{ inputs.tests }}
       containerlab-artifact: ${{ needs.containerlab.outputs.artifact }}
       diagnose: ${{ inputs.diagnose }}

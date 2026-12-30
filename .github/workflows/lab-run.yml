@@ -24,6 +24,11 @@ on:
         required: false
         type: string
         default: ""
+      mlag-heartbeat:
+        description: Heartbeat for the two optional duplicate MAC experiments
+        required: false
+        type: string
+        default: ""
       tests:
         description: Space-separated test names of the lab, for example switch-reboot; empty runs every test
         required: false
@@ -59,6 +64,7 @@ jobs:
       INPUT_VERSION: ${{ inputs.version }}
       INPUT_MLAG_LACP_FALLBACK: ${{ inputs.mlag-lacp-fallback }}
       INPUT_TESTS: ${{ inputs.tests }}
+      MLAG_HEARTBEAT: ${{ inputs.mlag-heartbeat }}
       RUN_DIR: test-results/lab-run
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,14 +93,22 @@ jobs:
                   || { echo "::error::tests/$LAB_NAME does not read MLAG_LACP_FALLBACK"; exit 1; } ;;
             *) echo "::error::mlag-lacp-fallback must be default, yes or no"; exit 1 ;;
           esac
+          # Keep the heartbeat comparison out of normal calibration and release runs.
+          test_dir="tests/$LAB_NAME/tests"
+          if [[ -n "$MLAG_HEARTBEAT" ]]; then
+            [[ "$LAB_NAME" == small-shared-mac-bystanders && "$MLAG_HEARTBEAT" =~ ^(1s|5s)$ ]] \
+              || { echo "::error::Use 1s or 5s on small-shared-mac-bystanders"; exit 1; }
+            test_dir="tests/$LAB_NAME/experiments"
+          fi
           for t in $INPUT_TESTS; do
             case "$t" in
               *[!a-z0-9-]*) echo "::error::test $t must be a test name without .yaml"; exit 1 ;;
             esac
-            test -f "tests/$LAB_NAME/tests/$t.yaml" || { echo "::error::tests/$LAB_NAME has no test $t"; exit 1; }
+            test -f "$test_dir/$t.yaml" || { echo "::error::$test_dir has no test $t"; exit 1; }
           done
           {
             echo "LAB=tests/$LAB_NAME"
+            echo "TEST_DIR=$test_dir"
             echo "CHR_IMAGE=$CHR_IMAGE"
             echo "CHR_VERSION=$version"
             echo "MLAG_LACP_FALLBACK=$fallback"
@@ -164,7 +178,7 @@ jobs:
         run: |
           selected="$RUNNER_TEMP/selected-tests"
           : > "$selected"
-          for test in "$LAB"/tests/*.yaml; do
+          for test in "$TEST_DIR"/*.yaml; do
             t=$(basename "$test" .yaml)
             if [[ -z "$INPUT_TESTS" || " $INPUT_TESTS " == *" $t "* ]]; then
               echo "$t" >> "$selected"
@@ -283,7 +297,7 @@ jobs:
             test=$1
             t=$(basename "$test" .yaml)
             sudo env -u SSH_AUTH_SOCK "PATH=$PATH" "CHR_IMAGE=$CHR_IMAGE" "CHR_VERSION=$CHR_VERSION" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" \
-              .venv/bin/nw test run "$test" --lab "$LAB/lab/clab-$name" --config "$config" --save "$RUN_DIR" \
+              "MLAG_HEARTBEAT=${MLAG_HEARTBEAT:-5s}" .venv/bin/nw test run "$test" --lab "$LAB/lab/clab-$name" --config "$config" --save "$RUN_DIR" \
               && run=0 || run=$?
             if sudo test -f "$RUN_DIR/$t/result.json"; then
               sudo env "PATH=$PATH" .venv/bin/nw test replay "$RUN_DIR/$t" && replay=0 || replay=$?
@@ -301,7 +315,7 @@ jobs:
               echo "ACTIVE_TEST=$t" >> "$GITHUB_ENV"
               tests/shared/lab-deployment.sh deploy "$t"
             fi
-            run_test "$LAB/tests/$t.yaml"
+            run_test "$TEST_DIR/$t.yaml"
           done
           cat "$RUN_DIR/exit-codes.tsv"
 
