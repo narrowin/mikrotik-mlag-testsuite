@@ -2,11 +2,16 @@
 # against the limits before release runs (docs/adr/0021). Started by hand. The optional
 # inputs compare another image, the bridge mlag-lacp-fallback or a few tests on the runners.
 name: Lab calibration
-run-name: Lab calibration ${{ inputs.lab }} ${{ inputs.image || 'campaign image' }} mlag-lacp-fallback=${{ inputs.mlag-lacp-fallback }}
+run-name: Lab calibration ${{ inputs.lab }} ${{ inputs.image || 'campaign image' }} mlag-lacp-fallback=${{ inputs.mlag-lacp-fallback }} trace=${{ inputs.bridge-trace }}
 
 on:
   workflow_dispatch:
     inputs:
+      bridge-trace:
+        description: Temporary RSTP comparison with packet metadata from CHR data ports
+        type: choice
+        default: "off"
+        options: ["off", "old", "release"]
       lab:
         description: Lab folder under tests/, for example small or large
         required: true
@@ -45,6 +50,8 @@ jobs:
   containerlab:
     name: Containerlab
     uses: ./.github/workflows/containerlab-build.yml
+    with:
+      old-pin: ${{ inputs.bridge-trace == 'old' }}
 
   calibrate:
     name: Calibrate
@@ -52,6 +59,7 @@ jobs:
     uses: ./.github/workflows/lab-run.yml
     with:
       lab: ${{ inputs.lab }}
+      bridge-trace: ${{ inputs.bridge-trace }}
       image: ${{ inputs.image }}
       version: ${{ inputs.version }}
       mlag-lacp-fallback: ${{ inputs.mlag-lacp-fallback }}

@@ -4,6 +4,10 @@ name: Containerlab release
 
 on:
   workflow_call:
+    inputs:
+      old-pin:
+        type: boolean
+        default: false
     outputs:
       artifact:
         description: Name of the artifact that holds the containerlab binary
@@ -21,7 +25,7 @@ jobs:
   build:
     name: Verify containerlab
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     outputs:
       artifact: containerlab
     steps:
@@ -29,7 +33,26 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: inputs.old-pin
+        with:
+          go-version: "1.26"
+          cache: false
+
+      - name: Build the previous pin for the bridge comparison
+        if: inputs.old-pin
+        env:
+          CONTAINERLAB_COMMIT: b58232c09cc1ff65f206fe1a1dab770592503540
+          CGO_ENABLED: "0"
+        run: |
+          .github/scripts/retry.sh go install "github.com/srl-labs/containerlab@$CONTAINERLAB_COMMIT"
+          mkdir -p containerlab-bin
+          cp "$(go env GOPATH)/bin/containerlab" containerlab-bin/
+          go version -m containerlab-bin/containerlab | grep 'mod.*github.com/srl-labs/containerlab'
+          containerlab-bin/containerlab version
+
       - name: Download and verify containerlab
+        if: ${{ !inputs.old-pin }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
