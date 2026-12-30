@@ -14,7 +14,7 @@
 /interface bridge port add bridge=bridge interface=host3 pvid=10
 /interface bridge vlan add bridge=bridge tagged=ether2 vlan-ids=10
 # Send the log to the collector from the management VRF via its management interface.
-/system logging action add name=collector target=remote remote={{.Env.COLLECTOR}} vrf=mgmt
+/system logging action add name=collector target=remote remote={{.Env.COLLECTOR}} vrf=clab-mgmt
 # interface records port changes and script records test markers. Severity rules capture MLAG problems across topics.
 /system logging add action=collector topics=interface
 /system logging add action=collector topics=script
@@ -23,12 +23,12 @@
 /system logging add action=collector topics=critical
 
 # RouterOS 7.26beta7 can leave remote logging silent after reboot. Reselect the VRF after its route is active.
-# Poll for 10 s to cover the management startup time seen on this CHR.
+# Allow 30 s for the route. On GitHub runners the first management reply can arrive after 10 s.
 /system scheduler add name=refresh-collector start-time=startup policy=read,write on-event={
-    :for attempt from=1 to=10 do={
-        :if ([:len [/ip route find where routing-table=mgmt dst-address=0.0.0.0/0 active]] > 0) do={
+    :for attempt from=1 to=30 do={
+        :if ([:len [/ip route find where routing-table=clab-mgmt dst-address=0.0.0.0/0 active]] > 0) do={
             /system logging action set [find where name="collector"] vrf=main
-            /system logging action set [find where name="collector"] vrf=mgmt
+            /system logging action set [find where name="collector"] vrf=clab-mgmt
             :return ""
         }
         :delay 1s

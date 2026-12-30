@@ -35,12 +35,7 @@ On 26 December 2026 a copy of the lab with only the image, its version check, th
 
 ## Run and replay
 
-Use Linux with Docker, sudo, uv, tcpdump, TShark 4.4 or newer, iputils ping, ip and nsenter. Use upstream containerlab with native `mikrotik_chr` support. To install the revision used for the verified run, use Go 1.26:
-
-```sh
-go install github.com/srl-labs/containerlab@b58232c09cc1ff65f206fe1a1dab770592503540
-sudo install "$(go env GOPATH)/bin/containerlab" /usr/local/bin/containerlab
-```
+Use Linux with Docker, sudo, uv, tcpdump, TShark 4.4 or newer, iputils ping, ip, nsenter and [containerlab 0.84.0](../../README.md#containerlab-version).
 
 From the repository root on the lab machine, check with `sudo containerlab inspect --all` that no lab named `vrrp` is deployed and that its management subnet, `172.30.121.0/24`, is free. Then deploy, run, replay and remove the lab:
 

@@ -70,7 +70,7 @@ Start with the [Small lab](tests/small/README.md): two CHRs as the MLAG pair, jo
 
 - A Linux host with Docker, sudo, tcpdump, tshark 4.4 or newer, ping, nsenter and `tc` from iproute2. `nw test run` and `nw test replay` stop at once with an older tshark. On a Mac with Apple Silicon, use a Linux VM such as one in [OrbStack](https://orbstack.dev/download).
 - [uv](https://docs.astral.sh/uv/) and [Git](https://git-scm.com/install/).
-- Containerlab built from upstream `main`, as described in [Containerlab version](#containerlab-version).
+- [Containerlab 0.84.0](#containerlab-version).
 
 ### Run a test
 
@@ -108,22 +108,28 @@ sudo containerlab destroy -t tests/small/lab/topology.clab.yml --cleanup
 
 ### Containerlab version
 
-The labs need containerlab's native `mikrotik_chr` kind from [srl-labs/containerlab#3636](https://github.com/srl-labs/containerlab/pull/3636) and its follow-ups on `main`. No release contains it yet; v0.83.0 does not. Build containerlab from upstream `main` at commit `b58232c09` or later with Go 1.26:
+Install [containerlab 0.84.0](https://github.com/srl-labs/containerlab/releases/tag/v0.84.0) for Linux. On Debian or Ubuntu with the GitHub CLI, run the following commands in an empty directory.
 
 ```sh
-go install github.com/srl-labs/containerlab@b58232c09cc1ff65f206fe1a1dab770592503540
-sudo install "$(go env GOPATH)/bin/containerlab" /usr/local/bin/containerlab
+package="containerlab_0.84.0_linux_$(dpkg --print-architecture).deb"
+gh release download v0.84.0 --repo srl-labs/containerlab --pattern "$package" --pattern checksums.txt
+sha256sum --check --ignore-missing checksums.txt && sudo apt-get install "./$package"
+containerlab version
 ```
+
+Check that `containerlab version` reports 0.84.0. If it still shows the previous build, run `type -a containerlab` and check whether the binary you installed in `/usr/local/bin` takes precedence over the package.
+
+Recreate labs deployed with the earlier build. Containerlab 0.84.0 names the RouterOS management VRF `clab-mgmt` and leaves existing nodes on `mgmt`. The MLAG startup configs use `clab-mgmt` to send switch logs to the collector on first boot and after a reboot.
 
 The MLAG topologies take the official [`mikrotik/chr`](https://hub.docker.com/r/mikrotik/chr) image as `${CHR_IMAGE}`; `tests/shared/start.sh` exports it from [`tests/shared/chr-image`](tests/shared/chr-image), which holds the tag and digest of the campaign version ([ADR 0020](docs/adr/0020-labs-run-on-upstream-containerlab-and-the-official-chr-image.md), [ADR 0021](docs/adr/0021-the-labs-run-one-campaign-build-and-every-tracked-release-gets-its-own-run.md)). A version change edits only that line; the lab files that check the version read it from `CHR_VERSION`. The standalone VRRP lab keeps its own pin.
 
-This calibration branch uses the [Networka Git source](https://github.com/narrowin/networka) for the VRRP watches and guest pause. [uv.lock](uv.lock) fixes the exact commit. Use `uv sync --locked` to install that revision. The earlier tests on the P1 branch use Networka 0.10.3 from PyPI.
+Run `uv sync --locked` to install the [Networka revision](pyproject.toml) used by the suite. This revision checks traffic at each selected cable end and measures outages after the last reboot cable returns. Use the original Networka revision to replay older evidence.
 
 The live runs of 28 November 2026 used Networka 0.5.2+chr.5, a source archive of Networka commit `8b504ba`, which is on `main`. The kind joins each data port to its QEMU tap through a bridge with MAC learning off that forwards LACP and LLDP, and it provisions the management address. The labs need no QEMU wrapper, bridge-learning step or custom CHR mounts. Historical results retain the image and client used for those runs; they are not reclassified as results of this stack.
 
 ### GitHub Codespaces and the dev container
 
-The [dev container](.devcontainer/devcontainer.json) has uv, tshark and containerlab built from upstream `main` at commit `b58232c09`. A GitHub Codespace uses the same container. Docker privileged-container support is required. You need a GitHub account and available Codespaces usage.
+The [dev container](.devcontainer/devcontainer.json) has uv, tshark and containerlab 0.84.0. A GitHub Codespace uses the same container. Docker privileged-container support is required. You need a GitHub account and available Codespaces usage.
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/narrowin/mikrotik-mlag-testsuite?quickstart=1)
 

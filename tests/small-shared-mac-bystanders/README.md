@@ -4,7 +4,7 @@ Use this lab to check whether traffic between host4 and host5 stops when host2 s
 
 The [short burst](tests/duplicate-burst-primary-short.yaml) sends 96 datagrams through the MLAG primary. The [long burst](tests/duplicate-burst-secondary-long.yaml) sends 1,400 through the MLAG secondary. Compare fallback settings within each test. Duration and ingress both change between the two tests.
 
-The [lab file](lab/lab.yaml) puts the first two ping streams on different bond members by ICMP identifier. The tests check both directions on each cable before the burst and count the datagrams on each ingress port. Every ping between host4 and host5 must arrive. A sync storm can fail the test even when those pings arrive.
+The [lab file](lab/lab.yaml) puts the first two ping streams on different bond members by ICMP identifier. The tests check both directions on each cable before the burst and count the datagrams on each ingress port. Every ping between host4 and host5 must arrive. As in the original shared MAC lab, more than 300 sync frames in any second at either peer port fail the test even when those pings arrive.
 
 Compare outages with MLAG state sampled every 500 ms, the host bonds sampled every 200 ms and the switch log. A gap in sampling can hide a short change. The switch interface counters include every frame on the peer link.
 
