@@ -5,9 +5,6 @@ name: Lab run
 on:
   workflow_call:
     inputs:
-      bridge-trace:
-        type: string
-        default: "off"
       lab:
         description: Lab folder under tests/, for example small or large
         required: true
@@ -58,7 +55,6 @@ jobs:
     timeout-minutes: 300
     env:
       LAB_NAME: ${{ inputs.lab }}
-      TRACE: ${{ inputs.bridge-trace }}
       INPUT_IMAGE: ${{ inputs.image }}
       INPUT_VERSION: ${{ inputs.version }}
       INPUT_MLAG_LACP_FALLBACK: ${{ inputs.mlag-lacp-fallback }}
@@ -162,22 +158,6 @@ jobs:
           sed -n 's/^ *image: *//p' "$LAB/lab/topology.clab.yml" | grep -v -e '\$' -e ':local$' | sort -u |
             while read -r image; do .github/scripts/retry.sh docker pull "$image"; done
           .github/scripts/retry.sh docker build -t mlag-host:local - < tests/shared/host.Dockerfile
-
-      - name: Match the startup configuration to the launcher's management VRF
-        if: inputs.bridge-trace != 'off'
-        run: |
-          case "$LAB_NAME" in
-            two-pair-rstp|two-pair-rstp-strict) config=tests/two-pair/lab/switch.rsc ;;
-            medium-rstp-access-root) config=tests/medium/lab/switch.rsc ;;
-            *) exit 1 ;;
-          esac
-          if [[ "$TRACE" == old* ]]; then sed -i 's/clab-mgmt/mgmt/g' "$config"; fi
-          if [[ "$TRACE" == *timer ]]; then
-            sed -i 's/^\/interface bridge add name=bridge /\/interface bridge add name=bridge hello-time=3s /' "$config"
-            grep 'hello-time=3s' "$config"
-          fi
-          mkdir -p lab-artifact/bridge
-          { echo "$TRACE"; sha256sum /usr/local/bin/containerlab "$config"; grep -E 'vrf=|routing-table=' "$config"; } | tee lab-artifact/bridge/build.txt
 
       # A deploy takes a few minutes; the limit ends one that hangs for another reason
       # than a failed startup config, which start.sh stops by itself.
@@ -287,141 +267,12 @@ jobs:
                 --platform mikrotik_routeros --no-strict-host-key-checking --output-mode raw < /dev/null
             done
           }
-          # Capture the two sides of each data bridge without changing promiscuity.
-          # One SLL2 socket per namespace retains interface and direction over link flaps.
-          trace_dir="$RUNNER_TEMP/bridge"
-          evidence=lab-artifact/bridge
-          case "$LAB_NAME" in
-            medium*) switches="switch1 switch2 access-switch" ;;
-            *) switches="switch-a1 switch-a2 switch-b1 switch-b2" ;;
-          esac
-          nodes="$switches host1 host2"
-          snapshot() {
-            local stage=$1 node c pid
-            for node in $nodes; do
-              c="clab-$name-$node"
-              pid=$(sudo docker inspect -f '{{.State.Pid}}' "$c")
-              sudo nsenter -t "$pid" -n ip -j -s -d link show > "$evidence/$node.$stage.json"
-              case "$node" in host*) continue ;; esac
-              sudo nsenter -t "$pid" -n bridge -j -d link show > "$evidence/$node.$stage.ports"
-              sudo nsenter -t "$pid" -n bridge -j fdb show dynamic > "$evidence/$node.$stage.learned"
-              sudo docker exec "$c" sh -c '
-                sha256sum /chr-launch.sh
-                cd /sys/class/net
-                for f in [et]*[1-9]/brport/learning [et]*[1-9]/brport/group_fwd_mask [et]*[1-9]/brport/state br[1-9]/bridge/stp_state br[1-9]/bridge/multicast_snooping br[1-9]/bridge/group_fwd_mask /proc/sys/net/bridge/bridge-nf-call-*; do
-                  if [ -f "$f" ]; then echo "$f $(cat "$f")"; fi
-                done' > "$evidence/$node.$stage.settings"
-            done
-          }
-          start_trace() {
-            mkdir -p "$trace_dir"
-            snapshot before
-            case "$LAB_NAME" in
-              medium*) guest_nodes="access-switch switch1 switch2" ;;
-              *) guest_nodes="inter-pair switch-b1 switch-b2" ;;
-            esac
-            uv run --locked python - "$name" $guest_nodes <<'PY' > "$evidence/guest.log" 2>&1 &
-          from concurrent.futures import ThreadPoolExecutor
-          from pathlib import Path
-          import json
-          import subprocess
-          import sys
-          import time
-          import paramiko
-
-          name, bond, *peers = sys.argv[1:]
-          out = Path("lab-artifact/bridge")
-          commands = {
-              "bridge": '/interface/bridge/monitor "bridge" once as-value',
-              "ports": "/interface/bridge/port/print stats as-value",
-              "lacp": f'/interface/bonding/monitor-slaves bond="{bond}" once=yes as-value',
-              "hosts": "/interface/bridge/host/print as-value",
-              "counters": "/interface/print stats as-value",
-          }
-          def watch(node):
-              address = subprocess.check_output(["docker", "inspect", "-f",
-                  "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}",
-                  f"clab-{name}-{node}"], text=True).strip()
-              client = paramiko.SSHClient()
-              client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-              client.connect(address, username="admin", password="admin", timeout=10,
-                             allow_agent=False, look_for_keys=False)
-              # Stream read-only snapshots over one SSH session, with both clocks.
-              query = ':for i from=1 to=600 do={:put ("tick=" . [:tonsec [/system/resource/get uptime]]); '
-              for key, command in commands.items():
-                  query += ':put ("' + key + '=" . [:serialize to=json options=json.no-string-conversion [' + command + ']]); '
-              query += ':delay 150ms}'
-              try:
-                  _, stdout, stderr = client.exec_command(query, timeout=15)
-                  sample = {}
-                  with (out / (node + ".guest.jsonl")).open("w") as dest:
-                      for raw in stdout:
-                          line = raw.strip()
-                          if not line:
-                              continue
-                          key, _, value = line.partition("=")
-                          if key == "tick":
-                              sample = {"received_ns": time.time_ns(), "uptime_ns": int(value)}
-                          elif key in commands:
-                              sample[key] = json.loads(value)
-                              if key == "counters":
-                                  sample["end_ns"] = time.time_ns()
-                                  print(json.dumps(sample, separators=(",", ":")), file=dest, flush=True)
-                                  if Path("guest.stop").exists():
-                                      return
-                          else:
-                              print(node, line[:160], flush=True)
-                      print(node, stderr.read()[:300])
-              finally:
-                  client.close()
-
-          with ThreadPoolExecutor(max_workers=len(peers)) as pool:
-              list(pool.map(watch, peers))
-          PY
-            guest_pid=$!
-            writers=()
-            for node in $nodes; do
-              pid=$(sudo docker inspect -f '{{.State.Pid}}' "clab-$name-$node")
-              sudo nsenter -t "$pid" -n sh -c '
-                echo $$ > "$1"
-                exec tcpdump -p -n -i any -y LINUX_SLL2 -s 512 -B 8192 -U -w - "not tcp and not udp"
-              ' sh "$trace_dir/$node.pid" > "$trace_dir/$node.pcap" 2> "$evidence/$node.counts" &
-              writers+=("$!")
-              case "$node" in host*) continue ;; esac
-              sudo nsenter -t "$pid" -n sh -c '
-                echo $$ > "$1"
-                exec stdbuf -oL bridge -t -d monitor link fdb
-              ' sh "$trace_dir/$node.monitor" > "$evidence/$node.changes" 2>&1 &
-            done
-            sleep 1
-            for node in $nodes; do
-              grep 'listening on any' "$evidence/$node.counts" || { cat "$evidence/$node.counts"; exit 1; }
-            done
-          }
-          stop_trace() {
-            touch guest.stop
-            for node in $nodes; do
-              sudo kill -INT "$(cat "$trace_dir/$node.pid")"
-            done
-            for writer in "${writers[@]}"; do wait "$writer"; done
-            for node in $switches; do
-              monitor=$(cat "$trace_dir/$node.monitor")
-              if [ "$(ps -p "$monitor" -o comm= || true)" = bridge ]; then sudo kill -TERM "$monitor"; fi
-            done
-            snapshot after
-            wait "$guest_pid" || cat "$evidence/guest.log"
-            wc -l "$evidence"/*.guest.jsonl || cat "$evidence/guest.log"
-            sudo jq -c 'select(.name=="cable_applied" or .name=="cable_start" or .name=="step_start" or .name=="step_end") | {name,epoch_ns,step,point,state,ip_link,errors}' "$RUN_DIR/$t/events.jsonl" > "$evidence/timing.jsonl"
-            cat "$evidence"/*.counts
-          }
           run_test() {
             test=$1
             t=$(basename "$test" .yaml)
-            if [ "$TRACE" != off ] && [ "$t" != baseline ]; then start_trace; fi
             sudo env -u SSH_AUTH_SOCK "PATH=$PATH" "CHR_IMAGE=$CHR_IMAGE" "CHR_VERSION=$CHR_VERSION" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" \
               .venv/bin/nw test run "$test" --lab "$LAB/lab/clab-$name" --config "$config" --save "$RUN_DIR" \
               && run=0 || run=$?
-            if [ "$TRACE" != off ] && [ "$t" != baseline ]; then stop_trace; fi
             if sudo test -f "$RUN_DIR/$t/result.json"; then
               sudo env "PATH=$PATH" .venv/bin/nw test replay "$RUN_DIR/$t" 2> replay-errors.txt && replay=0 || replay=$?
               cat replay-errors.txt >&2
@@ -447,75 +298,6 @@ jobs:
             run_test "$LAB/tests/mac-age-relearn.yaml"
           fi
           cat "$RUN_DIR/exit-codes.tsv"
-
-      - name: Extract data bridge packet metadata on the runner
-        if: inputs.bridge-trace != 'off'
-        run: |
-          uv run --offline --no-project python - "$RUNNER_TEMP/bridge" <<'PY'
-          from collections import Counter
-          import hashlib
-          import ipaddress
-          import json
-          from pathlib import Path
-          import struct
-          import sys
-
-          out = Path("lab-artifact/bridge")
-          # Only timestamps, interface, direction, protocol fields and one-way
-          # fingerprints leave the runner. No payloads or management events.
-          for pcap in sorted(Path(sys.argv[1]).glob("*.pcap")):
-              node = pcap.stem
-              ports = {p["ifindex"]: p["ifname"].split("@")[0]
-                       for p in json.loads((out / f"{node}.before.json").read_text())}
-              counts = Counter()
-              with pcap.open("rb") as src, (out / f"{node}.tsv").open("w") as dst:
-                  head = src.read(24)
-                  assert head[:4] == b"\xd4\xc3\xb2\xa1" and int.from_bytes(head[20:], "little") == 276, head
-                  while record := src.read(16):
-                      sec, usec, size, wire = struct.unpack("<IIII", record)
-                      frame = src.read(size)
-                      assert len(frame) == size and size >= 20
-                      counts["total"] += 1
-                      proto, idx, kind = struct.unpack_from("!H2xI2xB", frame)
-                      port = ports.get(idx, "")
-                      if port not in ("eth1", "eth2", "eth3", "tap1", "tap2", "tap3", "bond0", "via-switch1", "via-switch2", "via-secondaries"):
-                          continue
-                      data = frame[20:]
-                      vlan = "-"
-                      while proto in (0x8100, 0x88a8):
-                          tci, proto = struct.unpack_from("!HH", data)
-                          vlan = str(tci & 4095)
-                          data = data[4:]
-                      if proto == 0x800 and data[9] == 1:
-                          ip = data
-                          data = ip[(ip[0] & 15)*4:int.from_bytes(ip[2:4], "big")]
-                          typ, ident, seq = struct.unpack_from("!B3xHH", data)
-                          if typ not in (0, 8):
-                              continue
-                          tag = "request" if typ == 8 else "reply"
-                          source, target = (str(ipaddress.IPv4Address(ip[k:k+4])) for k in (12,16))
-                          fields = f"{source},{target},{ident},{seq}"
-                      elif data.startswith(b"\x42\x42\x03\x00\x00"):
-                          tag = "stp"
-                          fields = f"{data[7]:02x},{data[8:16].hex()},{int.from_bytes(data[16:20],'big')},{data[28:30].hex()}"
-                          data = data[:39]
-                      elif proto == 0x8809 and data[0] == 1:
-                          tag = "lacp"
-                          fields = f"{data[6:12].hex()},{data[18]:02x},{data[26:32].hex()},{data[38]:02x}"
-                          data = data[:60]
-                      elif proto in (0x88b5, 0x806):
-                          tag = "mlag" if proto == 0x88b5 else "arp"
-                          fields = "-"
-                          if tag == "arp":
-                              data = data[:28]
-                      else:
-                          continue
-                      counts[tag] += 1
-                      print(sec*1000000+usec, port, "out" if kind == 4 else "in", tag, fields,
-                            hashlib.sha256(data).hexdigest()[:24], vlan, size, wire, sep="\t", file=dst)
-              print(node, counts)
-              (out / f"{node}.summary").write_text(json.dumps(counts))
-          PY
 
       # Diagnostic only: the stream and capture logs of the first test, as text.
       - name: Diagnose the run evidence
