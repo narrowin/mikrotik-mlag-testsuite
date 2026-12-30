@@ -85,6 +85,8 @@ These are low-rate checks. See [the coverage exceptions](../../tests/releases/7.
 
 ## Lab calibration
 
+The [heartbeat comparison](2026-12-30-mlag-heartbeat.md) measures whether a sync storm continues after peer traffic resumes, with and without an observed MLAG session reset.
+
 The [29 December 2026 calibration](2026-12-29-mlag-calibration.md) compares cable behaviour on reboot, silent bond members and duplicate MAC bursts on RouterOS 7.26rc4.
 
 The [follow-up measurements](2026-12-29-mlag-follow-up.md) compare strict LACP settings and check whether a duplicate MAC burst interrupts traffic between two other hosts.
@@ -103,7 +105,8 @@ Choose the lab folder with `lab`. The remaining inputs are optional.
 
 - `image` and `version` stop the run if the current testing image or version differs from the value you supplied.
 - `mlag-lacp-fallback` is `default`, `yes` or `no` for the bridge `mlag-lacp-fallback` of the MLAG switches. With `yes` or `no`, the labs write that value. With `default`, the labs on the startup configs of Small, Medium and Two-pair leave the setting out and keep the RouterOS default, which is `yes` before 7.26rc4 and `no` from it on; the MAC-move, bonded peer link and layer 3+4 hash labs write `yes`. The [Small lab with two independent hosts](../../tests/small-shared-mac-bystanders/README.md) writes `no` by default. The Large and VRRP labs do not read the input and stop with `yes` or `no`.
-- `tests` names the tests to run, separated by spaces and without `.yaml`; empty runs every test.
+- `mlag-heartbeat` selects the [heartbeat experiments](../../tests/small-shared-mac-bystanders/README.md#compare-heartbeat-timeouts) in `small-shared-mac-bystanders` at `1s` or `5s`. Leave it empty for the ordinary tests.
+- `tests` names the tests to run, separated by spaces and without `.yaml`. An empty value runs every test in the selected group.
 - `diagnose` prints packet-path, firewall, AppArmor and collector facts to the job log.
 
 The job summary names the image and the `mlag-lacp-fallback` input. Release runs use `default`.

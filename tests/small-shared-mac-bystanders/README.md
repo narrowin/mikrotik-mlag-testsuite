@@ -14,6 +14,18 @@ Both tests send 1,400 datagrams from host2 through the MLAG secondary while host
 
 Compare the sync frame counts on the peer link in the first 10 seconds, the next 120 seconds and the last 30 seconds. The silent test verifies zero frames from the shared MAC on every data cable in those windows and reports the last matching frame at each capture point. The continuing test verifies that host1 still appears on its selected cable in each window. Use the independent streams, MLAG state and switch log to compare any interruption with session changes.
 
+## Compare heartbeat timeouts
+
+The [results on RouterOS 7.26rc4](../../docs/tests/2026-12-30-mlag-heartbeat.md) show why the sync rate matters even after both peers reconnect.
+
+Use the [control](experiments/heartbeat-control.yaml) and [interruption](experiments/heartbeat-interruption.yaml) to separate the effect of interrupting peer traffic from the effect of an MLAG session reset. Both senders stop after the same burst through the secondary. Each test checks the shared MAC is silent and measures sync traffic for eight seconds and again for the two seconds immediately before the comparison.
+
+Select `small-shared-mac-bystanders` in [Lab calibration](../../docs/tests/README.md#lab-calibration) and set `mlag-lacp-fallback=yes` to match the sender stop comparison. Set `mlag-heartbeat` to `5s` or `1s`. Select `heartbeat-control` or `heartbeat-interruption` with `tests`, or leave it empty to run both on separate deployments. Ordinary release runs skip these experiments.
+
+The control leaves the peer link open. The interruption drops frames in both directions for five seconds with carrier up. The [RouterOS bridge reference](https://manual.mikrotik.com/docs/cli-reference/interface/bridge/) describes a timeout after three missed heartbeat intervals. Check the switch log and both peers' MLAG state for an actual disconnect and reconnect. A timeout before the interruption cannot be attributed to it.
+
+Read the sync counts at one end of the peer link. The other end sees the same exchange. After a half-second transition, check the first and second ten seconds separately, then the next 70 seconds and the last 30 seconds. Compare with the baseline and check for a later timeout before interpreting the final count. The whole test can fail on the initial storm even when the exchange later returns to its baseline rate.
+
 ## Run the comparison
 
 Use [lab calibration](../../docs/tests/README.md#lab-calibration) with the lab name `small-shared-mac-bystanders` and explicit `mlag-lacp-fallback=no` and `yes` in separate runs. Each test needs a fresh deployment because [with-members.sh](lab/with-members.sh) selects the ingress peer when the cables are connected.
