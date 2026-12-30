@@ -1,0 +1,26 @@
+name: baseline
+purpose: Observe virtual MAC placement and the two addresses on one ordinary bridge.
+source: https://github.com/narrowin/mikrotik-mlag-testsuite/blob/4936a771/docs/tests/2026-12-29-vrrp-delayed-arp.md
+lab: ../lab/lab.yaml
+watch_vrrp:
+  interval_s: 0.5  # Compare role reads with the collector and the frame timestamps.
+  devices: [vrrp-primary, vrrp-backup]
+  interface: vrrp-lan
+watch_host_entries:
+  interval_s: 0.5  # Keep the cadence of the earlier MLAG measurements.
+  bridge: bridge
+  devices: [switch1]
+  macs: ["00:00:5e:00:01:14"]
+  ports: {"00:00:5e:00:01:14": ether2}
+  ingress:
+    switch1:eth1: ether2
+    switch1:eth2: ether3
+    switch1:eth3: ether4
+steps:
+  - name: Steady traffic
+    action: {observe: true}
+    hold_s: 30  # Match the no-fault comparison in the MLAG lab.
+    max_outage_s:
+      virtual-address: 0  # Flag every lost ping.
+      primary-address: 0  # The host and the primary keep a working cable throughout.
+    expected: Every ping arrives and the virtual MAC stays on ether2.

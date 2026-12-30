@@ -1,0 +1,37 @@
+name: backup-reboot
+purpose: Check for an announcement from the returning VRRP backup without bonding or MLAG.
+source: https://github.com/narrowin/mikrotik-mlag-testsuite/blob/4936a771/docs/tests/2026-12-29-vrrp-delayed-arp.md
+lab: ../lab/lab.yaml
+watch_vrrp:
+  interval_s: 0.5  # Compare role reads with the collector and the frame timestamps.
+  devices: [vrrp-primary, vrrp-backup]
+  interface: vrrp-lan
+watch_host_entries:
+  interval_s: 0.5  # Keep the cadence of the earlier MLAG measurements.
+  bridge: bridge
+  devices: [switch1]
+  macs: ["00:00:5e:00:01:14"]
+  ports: {"00:00:5e:00:01:14": ether2}
+  ingress:
+    switch1:eth1: ether2
+    switch1:eth2: ether3
+    switch1:eth3: ether4
+steps:
+  - name: Steady traffic
+    action: {observe: true}
+    hold_s: 10  # Match the steady interval before the backup events in the MLAG lab.
+    max_outage_s: &continuous
+      virtual-address: 0  # Flag every lost ping, including any during forced promotion. Compare the times separately.
+      primary-address: 0  # The host and the primary keep a working cable throughout.
+    expected: Every ping arrives and the virtual MAC stays on ether2.
+  - name: Reboot the backup
+    action: {reboot: vrrp-backup}
+    recovery_deadline_s: 180  # Use the same reboot deadline as the MLAG comparison.
+    hold_s: 10  # Cover the delayed announcement after a possible promotion.
+    max_outage_s: *continuous
+    expected: The primary keeps serving both addresses while the backup restarts and returns to BACKUP.
+  - name: Observe after recovery
+    action: {observe: true}
+    hold_s: 150  # Complete the same 160 s after the reboot recovery check as in the MLAG lab.
+    max_outage_s: *continuous
+    expected: The primary retains the virtual MAC and both addresses keep replying.

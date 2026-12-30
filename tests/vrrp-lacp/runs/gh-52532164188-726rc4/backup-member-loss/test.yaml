@@ -1,0 +1,74 @@
+name: backup-member-loss
+purpose: Take down and restore one of the VRRP backup's cables and measure virtual MAC placement and traffic across local LACP bonds.
+source: https://forum.mikrotik.com/t/ros-mlag-use-cases-known-issues-and-fixes/274744/97
+lab: ../lab/lab.yaml
+watch_vrrp:
+  interval_s: 0.5
+  devices: [vrrp-primary, vrrp-backup]
+  interface: vrrp-lan
+watch_host_entries:
+  interval_s: 0.5
+  bridge: bridge
+  devices: [switch1]
+  macs: ["00:00:5e:00:01:14"]
+  ports: {"00:00:5e:00:01:14": bond-vrrp-primary}
+  # Capture frames entering the switch on every cable in VLAN 20.
+  ingress:
+    switch1:eth1: bond-vrrp-primary
+    switch1:eth2: bond-vrrp-primary
+    switch1:eth3: bond-vrrp-backup
+    switch1:eth4: bond-vrrp-backup
+    switch1:eth5: host3
+    switch1:eth6: host3
+steps:
+  - name: Steady traffic
+    action: {observe: true}
+    hold_s: 10  # Match the Small RSTP VRRP observation before taking down the cable.
+    max_outage_s: &continuous
+      # The primary keeps the virtual address and host3 stays connected.
+      virtual-address: 0
+      primary-address: 0
+    expected: Every ping arrives and the virtual MAC stays on the VRRP primary's bond.
+  - name: Take down the backup's first cable
+    cable: vrrp-backup:eth1
+    state: down
+    hold_s: 10  # Match the Small RSTP VRRP hold across three fast LACP intervals.
+    control: primary-address
+    max_outage_s: *continuous
+    check_state:
+      - name: The backup still has a working member and both VRRP roles remain the same.
+        checks:
+          - {device: vrrp-backup, check: lacp_member, params: {bond: uplink, member: ether3}, expected: &in-use {synchronization: true, collecting: true, distributing: true}}
+          - device: vrrp-primary
+            check: property
+            params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: master}
+            expected: true
+          - device: vrrp-backup
+            check: property
+            params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: backup}
+            expected: true
+    expected: The backup uses its second cable. The VRRP primary keeps the address and every ping arrives.
+  - name: Restore the backup's first cable
+    cable: vrrp-backup:eth1
+    state: up
+    hold_s: 10  # Match the Small RSTP VRRP hold while LACP rejoins.
+    control: primary-address
+    max_outage_s: *continuous
+    check_state:
+      - name: Both of the backup's bond members collect and distribute again.
+        checks:
+          - {device: vrrp-backup, check: lacp_member, params: {bond: uplink, member: ether2}, expected: *in-use}
+          - {device: vrrp-backup, check: lacp_member, params: {bond: uplink, member: ether3}, expected: *in-use}
+    expected: Both backup members rejoin and the virtual MAC stays on the VRRP primary's bond.
+  - name: After the cable returns
+    action: {observe: true}
+    hold_s: 120  # Match the Small RSTP VRRP observation for late frames from the backup.
+    control: primary-address
+    max_outage_s: *continuous
+    expected: Every ping arrives and the virtual MAC stays on the primary router's bond.
+  - name: Final observation
+    action: {observe: true}
+    hold_s: 30  # Match the final Small RSTP VRRP observation.
+    control: primary-address
+    max_outage_s: *continuous
+    expected: Every ping arrives and the virtual MAC remains on the primary router's bond.

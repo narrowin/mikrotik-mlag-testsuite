@@ -1,0 +1,45 @@
+streams:
+  - name: virtual-address
+    from: host3:bond0
+    to: 10.0.20.254
+  - name: primary-address
+    from: host3:bond0
+    to: 10.0.20.101
+state:
+  - name: All three CHRs run the selected RouterOS build.
+    checks:
+      - {device: switch1, check: version, expected: "7.26rc4"}
+      - {device: vrrp-primary, check: version, expected: "7.26rc4"}
+      - {device: vrrp-backup, check: version, expected: "7.26rc4"}
+  - name: Switch1 is the RSTP root and has no MLAG peer port.
+    checks:
+      - {device: switch1, check: stp_mode, params: &bridge {bridge: bridge}, expected: rstp}
+      - {device: switch1, check: stp_bridge, params: *bridge, expected: {root_bridge: true}}
+      - device: switch1
+        check: property
+        params: {menu: /interface/bridge, where: {name: bridge}, name: mlag-peer-port}
+        expected: none
+  - name: Both members of each LACP bond can collect and distribute.
+    checks:
+      - {device: vrrp-primary, check: lacp_member, params: &router-first {bond: uplink, member: ether2}, expected: &in-use {synchronization: true, collecting: true, distributing: true}}
+      - {device: vrrp-primary, check: lacp_member, params: &router-second {bond: uplink, member: ether3}, expected: *in-use}
+      - {device: vrrp-backup, check: lacp_member, params: *router-first, expected: *in-use}
+      - {device: vrrp-backup, check: lacp_member, params: *router-second, expected: *in-use}
+      - {device: host3, check: lacp_member, params: {bond: bond0, member: eth1}, expected: *in-use}
+      - {device: host3, check: lacp_member, params: {bond: bond0, member: eth2}, expected: *in-use}
+  - name: The primary owns the VRRP address and the backup is ready.
+    checks:
+      - device: vrrp-primary
+        check: property
+        params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: master}
+        expected: true
+      - device: vrrp-backup
+        check: property
+        params: {menu: /interface/vrrp, where: {name: vrrp-lan}, name: backup}
+        expected: true
+  - name: Switch1 knows the virtual MAC on the VRRP primary's bond.
+    checks:
+      - {device: switch1, check: host_entry, params: {bridge: bridge, mac: "00:00:5e:00:01:14"}, expected: bond-vrrp-primary}
+switch_log: syslog/switches.log
+# Give the CHRs time to start, form their bonds and elect the VRRP master.
+start_deadline_s: 120
