@@ -13,9 +13,9 @@
 # Lower MLAG priority makes switch1 the MLAG primary. Fixed bridge MACs keep the shared LACP system ID the same in every run.
 /interface bridge add name=bridge vlan-filtering=yes protocol-mode={{.Env.STP_MODE}}{{if ne .Env.STP_MODE "none"}} priority={{if eq .Env.STP_ROOT "access-switch"}}0x8000{{else}}0x1000{{end}}{{end}} mlag-peer-port=ether2{{if ne .Env.MLAG_LACP_FALLBACK "default"}} mlag-lacp-fallback={{.Env.MLAG_LACP_FALLBACK}}{{end}} mlag-priority={{if eq .ShortName "switch1"}}10{{else}}20{{end}} auto-mac=no admin-mac=02:00:00:21:01:{{if eq .ShortName "switch1"}}01{{else}}02{{end}} frame-types=admit-only-vlan-tagged
 # MLAG carries VLAN 110 tagged on the peer link.
-# Prefer the direct root port when the peer link advertises the same RSTP path.
-/interface bridge port add bridge=bridge interface=ether2 frame-types=admit-only-vlan-tagged{{if ne .Env.STP_MODE "none"}} edge=no{{end}}{{if and (eq .Env.STP_MODE "rstp") (eq .Env.STP_ROOT "access-switch")}} priority=0x90{{end}}
-/interface bridge port add bridge=bridge interface=access-switch pvid=110{{if ne .Env.STP_MODE "none"}} edge=no{{end}}
+/interface bridge port add bridge=bridge interface=ether2 frame-types=admit-only-vlan-tagged{{if ne .Env.STP_MODE "none"}} edge=no{{end}}
+# Keep the 10G root path cost stable while the local bond member rejoins.
+/interface bridge port add bridge=bridge interface=access-switch pvid=110{{if ne .Env.STP_MODE "none"}} edge=no{{end}}{{if and (eq .Env.STP_MODE "rstp") (eq .Env.STP_ROOT "access-switch")}} path-cost=2000{{end}}
 /interface bridge port add bridge=bridge interface=host2 pvid=110{{if ne .Env.STP_MODE "none"}} edge=yes{{end}}
 /interface bridge vlan add bridge=bridge tagged=ether2 untagged=access-switch,host2 vlan-ids=110
 {{end}}
