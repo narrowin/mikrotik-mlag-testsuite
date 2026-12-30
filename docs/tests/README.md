@@ -37,7 +37,7 @@ Install [containerlab 0.84.0](../../README.md#containerlab-version) and deploy a
 
 Lab files that check the RouterOS version expect `${CHR_VERSION}`, which [tests/shared/chr-version](../../tests/shared/chr-version) prints from the tag of that pin. `lab_nw` below passes it to `nw test run`, and `nw test check` needs it too: `CHR_VERSION=$(tests/shared/chr-version) uv run --locked nw test check "$LAB"/tests/*.yaml --config "$CONFIG"`.
 
-Run `uv sync --locked` to install the [Networka release pinned by the suite](../../pyproject.toml) from PyPI. Networka uses `containerlab stop` and `containerlab start` for power loss. Replay historical runs with the Networka revision that recorded them if their evidence format differs. [Networka lab tests](https://narrowin.github.io/networka/lab-tests/).
+Run `uv sync --locked` to install the [Networka revision pinned by the suite](../../pyproject.toml). Networka uses `containerlab stop` and `containerlab start` for power loss. Replay historical runs with the Networka revision that recorded them if their evidence format or report differs. [Networka lab tests](https://narrowin.github.io/networka/lab-tests/).
 
 Check first what is running and deployed, and touch no lab you did not start.
 
