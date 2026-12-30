@@ -182,20 +182,20 @@ jobs:
           echo "$original  $RUNNER_TEMP/chr-launch.sh" | sha256sum --check
           case "$CHR_CARRIER" in
             propagate) expected=$original ;;
-            observe) expected=3c45eb874ea2d4e984a839ad4753d278b85447ab26423e42a59b26b759b25b4c ;;
-            idle) expected=facc451de7f6adf8239cca1644f0cbfc3d47928d5bdd11670709a66432b74a86 ;;
+            observe) expected=cc38a9684c10df924f4d64c8a730528c8251c316d4c4ac88f40089160a910504 ;;
+            idle) expected=1e3beffe2d63a7939cd60a93ffc2c123463e895d2ec8bc414fa4523a4e2c42c2 ;;
             *) exit 1 ;;
           esac
           launcher="$RUNNER_TEMP/chr-compare.sh"
           awk -v mode="$CHR_CARRIER" '
             mode == "observe" && NR == 475 {
-              print "            if [ -f \"$READY_FILE\" ]; then"
+              print "            if [ -f \"/tmp/carrier-comparison\" ]; then"
               print "                _set=\"$_new\""
               print "                log \"observed${_msg#,}\""
               sub(/^            if /, "            elif ")
             }
             mode == "idle" && NR == 548 {
-              print "        if [ -f \"$READY_FILE\" ]; then sleep 2; else follow_carrier; fi"
+              print "        if [ -f \"/tmp/carrier-comparison\" ]; then sleep 2; else follow_carrier; fi"
               next
             }
             { print }
@@ -210,6 +210,23 @@ jobs:
       - name: Deploy the lab
         timeout-minutes: 15
         run: sudo env "CHR_IMAGE=$CHR_IMAGE" "MLAG_LACP_FALLBACK=$MLAG_LACP_FALLBACK" tests/shared/start.sh "$LAB"
+
+      - name: Start the carrier comparison after host links have come up
+        if: inputs.chr-carrier != 'stock'
+        run: |
+          name=$(sed -n 's/^name: *//p' "$LAB/lab/topology.clab.yml")
+          case "$LAB_NAME" in
+            medium*) nodes="switch1 switch2 access-switch" ;;
+            *) nodes="switch-a1 switch-a2 switch-b1 switch-b2" ;;
+          esac
+          # Hosts start after the CHRs are ready. Keep propagation active for
+          # them through deployment, including the last bridge scan.
+          sleep 3
+          date -u +%FT%T.%NZ > lab-artifact/start.txt
+          for node in $nodes; do
+            sudo docker exec "clab-$name-$node" touch /tmp/carrier-comparison
+          done
+          sleep 3
 
       # Diagnostic only: text summaries go to the job log; no pcap leaves the runner (docs/adr/0012).
       - name: Diagnose the lab before the tests
@@ -359,6 +376,7 @@ jobs:
               c="clab-$name-$node"
               echo "=== $node ==="
               sudo docker inspect --format '{{json .Config.Entrypoint}}' "$c"
+              sudo docker exec "$c" /bin/sh -c 'test -f /tmp/carrier-comparison'
               sudo docker exec "$c" sha256sum /chr-launch.sh /chr-compare.sh
               sudo docker logs --timestamps "$c" 2>&1 | grep -E 'chr-launch: (link eth|observed eth|QMP set_link|RouterOS ready)' || true
             done
