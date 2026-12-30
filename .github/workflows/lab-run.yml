@@ -5,6 +5,9 @@ name: Lab run
 on:
   workflow_call:
     inputs:
+      chr-carrier:
+        type: string
+        default: stock
       lab:
         description: Lab folder under tests/, for example small or large
         required: true
@@ -55,6 +58,7 @@ jobs:
     timeout-minutes: 300
     env:
       LAB_NAME: ${{ inputs.lab }}
+      CHR_CARRIER: ${{ inputs.chr-carrier }}
       INPUT_IMAGE: ${{ inputs.image }}
       INPUT_VERSION: ${{ inputs.version }}
       INPUT_MLAG_LACP_FALLBACK: ${{ inputs.mlag-lacp-fallback }}
@@ -158,6 +162,48 @@ jobs:
           sed -n 's/^ *image: *//p' "$LAB/lab/topology.clab.yml" | grep -v -e '\$' -e ':local$' | sort -u |
             while read -r image; do .github/scripts/retry.sh docker pull "$image"; done
           .github/scripts/retry.sh docker build -t mlag-host:local - < tests/shared/host.Dockerfile
+
+      - name: Select CHR carrier behavior for the comparison
+        if: inputs.chr-carrier != 'stock'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$LAB_NAME" in
+            two-pair-rstp|two-pair-rstp-strict|medium-rstp-access-root) ;;
+            *) exit 1 ;;
+          esac
+          # Same 0.84.0 launcher, entrypoint and boot in each run. After boot
+          # observe skips only the QMP write, idle also skips the 100 ms poll.
+          path=nodes/mikrotik_chr/chr-launch.sh
+          ref=0a21262cccf08b9d2283d9865b585c688ee00ffe
+          .github/scripts/retry.sh gh api "repos/srl-labs/containerlab/contents/$path?ref=$ref" --jq .content > "$RUNNER_TEMP/chr.b64"
+          base64 -d "$RUNNER_TEMP/chr.b64" > "$RUNNER_TEMP/chr-launch.sh"
+          original=0fe8d5f211643a8f40bd33a14faaf69d17773268bc8c23d9086c31766e47f793
+          echo "$original  $RUNNER_TEMP/chr-launch.sh" | sha256sum --check
+          case "$CHR_CARRIER" in
+            propagate) expected=$original ;;
+            observe) expected=3c45eb874ea2d4e984a839ad4753d278b85447ab26423e42a59b26b759b25b4c ;;
+            idle) expected=facc451de7f6adf8239cca1644f0cbfc3d47928d5bdd11670709a66432b74a86 ;;
+            *) exit 1 ;;
+          esac
+          launcher="$RUNNER_TEMP/chr-compare.sh"
+          awk -v mode="$CHR_CARRIER" '
+            mode == "observe" && NR == 475 {
+              print "            if [ -f \"$READY_FILE\" ]; then"
+              print "                _set=\"$_new\""
+              print "                log \"observed${_msg#,}\""
+              sub(/^            if /, "            elif ")
+            }
+            mode == "idle" && NR == 548 {
+              print "        if [ -f \"$READY_FILE\" ]; then sleep 2; else follow_carrier; fi"
+              next
+            }
+            { print }
+          ' "$RUNNER_TEMP/chr-launch.sh" > "$launcher"
+          echo "$expected  $launcher" | sha256sum --check
+          sh -n "$launcher"
+          sed -i "/^      kind: mikrotik_chr$/a\\      entrypoint: /bin/sh /chr-compare.sh\n      binds:\n        - $launcher:/chr-compare.sh:ro" "$LAB/lab/topology.clab.yml"
+          git diff -- "$LAB/lab/topology.clab.yml"
 
       # A deploy takes a few minutes; the limit ends one that hangs for another reason
       # than a failed startup config, which start.sh stops by itself.
@@ -298,6 +344,30 @@ jobs:
             run_test "$LAB/tests/mac-age-relearn.yaml"
           fi
           cat "$RUN_DIR/exit-codes.tsv"
+
+      - name: Save launcher and Networka carrier evidence
+        if: inputs.chr-carrier != 'stock'
+        run: |
+          name=$(sed -n 's/^name: *//p' "$LAB/lab/topology.clab.yml")
+          case "$LAB_NAME" in
+            medium*) nodes="switch1 switch2 access-switch" ;;
+            *) nodes="switch-a1 switch-a2 switch-b1 switch-b2" ;;
+          esac
+          {
+            echo "$CHR_CARRIER"
+            for node in $nodes; do
+              c="clab-$name-$node"
+              echo "=== $node ==="
+              sudo docker inspect --format '{{json .Config.Entrypoint}}' "$c"
+              sudo docker exec "$c" sha256sum /chr-launch.sh /chr-compare.sh
+              sudo docker logs --timestamps "$c" 2>&1 | grep -E 'chr-launch: (link eth|observed eth|QMP set_link|RouterOS ready)' || true
+            done
+          } > lab-artifact/carrier.txt
+          cat lab-artifact/carrier.txt
+          while read -r t _; do
+            sudo jq -c 'select(.name=="cable_applied") | {point,state,ip_link,errors,qmp:(.qmp|map_values({request:.request,ack:(.reply|has("return"))}))}' "$RUN_DIR/$t/events.jsonl"
+          done < "$RUN_DIR/exit-codes.tsv" > lab-artifact/cable.jsonl
+          cat lab-artifact/cable.jsonl
 
       # Diagnostic only: the stream and capture logs of the first test, as text.
       - name: Diagnose the run evidence
