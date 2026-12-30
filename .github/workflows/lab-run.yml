@@ -171,7 +171,11 @@ jobs:
             medium-rstp-access-root) config=tests/medium/lab/switch.rsc ;;
             *) exit 1 ;;
           esac
-          if [ "$TRACE" = old ]; then sed -i 's/clab-mgmt/mgmt/g' "$config"; fi
+          if [[ "$TRACE" == old* ]]; then sed -i 's/clab-mgmt/mgmt/g' "$config"; fi
+          if [[ "$TRACE" == *timer ]]; then
+            sed -i 's/^\/interface bridge add name=bridge /\/interface bridge add name=bridge hello-time=3s /' "$config"
+            grep 'hello-time=3s' "$config"
+          fi
           mkdir -p lab-artifact/bridge
           { echo "$TRACE"; sha256sum /usr/local/bin/containerlab "$config"; grep -E 'vrf=|routing-table=' "$config"; } | tee lab-artifact/bridge/build.txt
 
